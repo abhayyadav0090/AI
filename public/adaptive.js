@@ -10,6 +10,8 @@
   const ACCENT_PRESETS = ['theme', 'cobalt', 'emerald', 'violet', 'amber'];
   const SIDEBAR_MODES = ['expanded', 'compact'];
   const GROUP_IDS = ['workspace', 'productivity'];
+  const RECENT_VISIBLE_LIMIT = 3;
+  const RECENT_HISTORY_LIMIT = VIEW_IDS.length;
 
   function normalizeGroupId(id) {
     const raw = String(id || '').trim().toLowerCase();
@@ -132,13 +134,18 @@
     },
   };
 
-  function canonicalViewId(v) {
+  function resolveValidViewId(v) {
     const raw = String(v || '').trim().toLowerCase();
+    if (!raw) return '';
     if (raw === 'pomodoro') return 'focus';
     if (raw === 'home') return 'dashboard';
     if (raw === 'tasks') return 'kanban';
     if (raw === 'insights') return 'analytics';
-    return VIEW_IDS.includes(raw) ? raw : 'dashboard';
+    return VIEW_IDS.includes(raw) ? raw : '';
+  }
+
+  function canonicalViewId(v) {
+    return resolveValidViewId(v) || 'dashboard';
   }
 
   function toClassicViewId(canonical) {
@@ -155,7 +162,7 @@
     if (Array.isArray(list)) {
       for (const item of list) {
         const raw = String(item || '').trim().toLowerCase();
-        const val = allowed === VIEW_IDS && raw === 'pomodoro' ? 'focus' : raw;
+        const val = allowed === VIEW_IDS ? resolveValidViewId(raw) : raw;
         if (allowSet.has(val) && !seen.has(val)) {
           seen.add(val);
           out.push(val);
@@ -203,7 +210,8 @@
         hidden: p.hiddenNav.slice(),
         order: p.navOrder.slice(),
         collapsedGroups: p.collapsedGroups.slice(),
-        recent: ['dashboard'],
+        recent: [],
+        recentUpdatedAt: 0,
         mobilePrimary: p.mobilePrimary.slice(),
       },
       accessibility: {
@@ -277,7 +285,8 @@
     const hiddenNav = uniqueList(nav.hidden, VIEW_IDS.filter(v => v !== 'dashboard'), []);
     const pinned = uniqueList(nav.pinned, VIEW_IDS, []).slice(0, 6);
     const collapsedGroups = migrateCollapsedGroups(nav.collapsedGroups);
-    const recent = uniqueList(nav.recent, VIEW_IDS, ['dashboard']).slice(0, 5);
+    const recent = uniqueList(nav.recent, VIEW_IDS, []).slice(0, RECENT_HISTORY_LIMIT);
+    const recentUpdatedAt = Number.isFinite(Number(nav.recentUpdatedAt)) && Number(nav.recentUpdatedAt) > 0 ? Number(nav.recentUpdatedAt) : 0;
     const mobileRaw = uniqueList(nav.mobilePrimary, VIEW_IDS, base.navigation.mobilePrimary);
     const mobilePrimary = mobileRaw.slice(0, 4);
     while (mobilePrimary.length < 4) {
@@ -318,6 +327,7 @@
         order: navOrder,
         collapsedGroups,
         recent,
+        recentUpdatedAt,
         mobilePrimary,
       },
       accessibility: {
@@ -360,7 +370,8 @@
     const next = buildDefaults(cleanId);
     const prev = sanitizePrefs(prevPrefs);
     next.updatedAt = Date.now();
-    next.navigation.recent = prev.navigation.recent.slice(0, 5);
+    next.navigation.recent = prev.navigation.recent.slice(0, RECENT_HISTORY_LIMIT);
+    next.navigation.recentUpdatedAt = prev.navigation.recentUpdatedAt || 0;
     next.onboarding = sanitizeOnboarding(prev.onboarding);
     return next;
   }
@@ -368,6 +379,7 @@
   function restoreDefaults(prevPrefs) {
     const next = buildDefaults('balanced');
     next.updatedAt = Date.now();
+    next.navigation.recentUpdatedAt = next.updatedAt;
     if (prevPrefs && typeof prevPrefs === 'object') {
       next.onboarding = sanitizeOnboarding(prevPrefs.onboarding);
     }
@@ -481,11 +493,66 @@
   }
 
   function recordVisit(prefs, viewId) {
-    const v = canonicalViewId(viewId);
+    const v = resolveValidViewId(viewId);
     const prev = sanitizePrefs(prefs);
-    const recent = [v, ...prev.navigation.recent.filter(x => x !== v)].slice(0, 4);
-    if (prev.navigation.recent[0] === v) return prev;
-    return { ...prev, navigation: { ...prev.navigation, recent } };
+    if (!v) return prev;
+    const recent = [v, ...prev.navigation.recent.filter(x => x !== v)].slice(0, RECENT_HISTORY_LIMIT);
+    if (
+      prev.navigation.recent.length === recent.length &&
+      prev.navigation.recent.every((x, i) => x === recent[i])
+    ) {
+      return prev;
+    }
+    return {
+      ...prev,
+      navigation: {
+        ...prev.navigation,
+        recent,
+        recentUpdatedAt: Date.now(),
+      },
+    };
+  }
+
+  function getVisibleRecent(prefs, opts) {
+    const o = opts && typeof opts === 'object' ? opts : {};
+    const p = sanitizePrefs(prefs);
+    const active = resolveValidViewId(o.activeView);
+    const pinSet = new Set(p.navigation.pinned);
+    const hiddenSet = new Set(p.navigation.hidden);
+    const available = Array.isArray(o.availableViews) ? new Set(o.availableViews.map(resolveValidViewId).filter(Boolean)) : null;
+    const limit = Number.isInteger(o.limit) && o.limit > 0 ? o.limit : RECENT_VISIBLE_LIMIT;
+    return p.navigation.recent
+      .filter(v =>
+        v !== active &&
+        !pinSet.has(v) &&
+        (v === 'dashboard' || !hiddenSet.has(v)) &&
+        (!available || available.has(v))
+      )
+      .slice(0, limit);
+  }
+
+  function mergePrefsWithDevice(remotePrefs, devicePrefs) {
+    const r = remotePrefs ? sanitizePrefs(remotePrefs) : null;
+    const d = devicePrefs ? sanitizePrefs(devicePrefs) : null;
+    if (!r) return d;
+    if (!d) return r;
+    const primary = Number(d.updatedAt || 0) > Number(r.updatedAt || 0) ? d : r;
+    const rRecAt = Number(r.navigation.recentUpdatedAt || r.updatedAt || 0);
+    const dRecAt = Number(d.navigation.recentUpdatedAt || d.updatedAt || 0);
+    let recSource = primary;
+    if (dRecAt > rRecAt) recSource = d;
+    else if (rRecAt > dRecAt) recSource = r;
+    else if (!primary.navigation.recent.length && (d.navigation.recent.length || r.navigation.recent.length)) {
+      recSource = d.navigation.recent.length ? d : r;
+    }
+    return {
+      ...primary,
+      navigation: {
+        ...primary.navigation,
+        recent: recSource.navigation.recent.slice(0, RECENT_HISTORY_LIMIT),
+        recentUpdatedAt: Math.max(rRecAt, dRecAt),
+      },
+    };
   }
 
   function resetNavigation(prefs) {
@@ -723,12 +790,15 @@
     SCHEMA_VERSION,
     VIEW_IDS,
     GROUP_IDS,
+    RECENT_VISIBLE_LIMIT,
+    RECENT_HISTORY_LIMIT,
     WIDGET_IDS,
     WIDGET_SIZES,
     DENSITIES,
     TEXT_SCALES,
     ACCENT_PRESETS,
     PRESETS,
+    resolveValidViewId,
     canonicalViewId,
     toClassicViewId,
     buildDefaults,
@@ -746,6 +816,8 @@
     toggleGroup,
     setMobilePrimary,
     recordVisit,
+    getVisibleRecent,
+    mergePrefsWithDevice,
     resetNavigation,
     applyDocumentTokens,
     devicePrefsKey,

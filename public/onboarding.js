@@ -147,7 +147,7 @@
       .nex-tour-nav { display: flex; gap: 6px; align-items: center; }
 
       .nex-hint-pill {
-        position: fixed; z-index: 2450; right: 20px; bottom: 24px; width: min(340px, calc(100vw - 24px));
+        position: fixed; z-index: 2800; right: 20px; bottom: 24px; width: min(340px, calc(100vw - 24px));
         padding: 12px 14px; border-radius: 14px;
         background: var(--bg-surface, var(--surface, #1e1b26));
         backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);

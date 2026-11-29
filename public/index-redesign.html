@@ -18,9 +18,9 @@
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@400;600;700;800&display=swap">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet"></noscript>
-<script src="/push-client.js?v=4.9.2" defer></script>
-<script src="/adaptive.js?v=4.9.2" defer></script>
-<script src="/onboarding.js?v=4.9.2" defer></script>
+<script src="/push-client.js?v=4.9.3" defer></script>
+<script src="/adaptive.js?v=4.9.3" defer></script>
+<script src="/onboarding.js?v=4.9.3" defer></script>
 
 <style>
 /* ==========================================================================
@@ -2008,6 +2008,10 @@ html[data-accent="cobalt"] { --accent-primary: #3B82F6; --accent-secondary: #60A
 html[data-accent="emerald"] { --accent-primary: #10B981; --accent-secondary: #34D399; --border-focus: #10B981; --accent-gradient: linear-gradient(135deg, #047857, #059669); --text-on-accent: #ffffff; --accent-glow: rgba(16, 185, 129, 0.35); }
 html[data-accent="violet"] { --accent-primary: #8B5CF6; --accent-secondary: #C084FC; --border-focus: #8B5CF6; --accent-gradient: linear-gradient(135deg, #6D28D9, #7C3AED); --text-on-accent: #ffffff; --accent-glow: rgba(139, 92, 246, 0.35); }
 html[data-accent="amber"] { --accent-primary: #F59E0B; --accent-secondary: #FBBF24; --border-focus: #F59E0B; --accent-gradient: linear-gradient(135deg, #F59E0B, #FBBF24); --text-on-accent: #111827; --accent-glow: rgba(245, 158, 11, 0.35); }
+html[data-theme="apple-light"][data-accent="cobalt"] { --accent-primary: #0B57D0; --accent-secondary: #2563EB; --border-focus: #0B57D0; --accent-gradient: linear-gradient(135deg, #0B57D0, #2563EB); --text-on-accent: #ffffff; --accent-glow: rgba(11, 87, 208, 0.25); }
+html[data-theme="apple-light"][data-accent="emerald"] { --accent-primary: #047857; --accent-secondary: #059669; --border-focus: #047857; --accent-gradient: linear-gradient(135deg, #047857, #059669); --text-on-accent: #ffffff; --accent-glow: rgba(4, 120, 87, 0.25); }
+html[data-theme="apple-light"][data-accent="violet"] { --accent-primary: #6D28D9; --accent-secondary: #7C3AED; --border-focus: #6D28D9; --accent-gradient: linear-gradient(135deg, #6D28D9, #7C3AED); --text-on-accent: #ffffff; --accent-glow: rgba(109, 40, 217, 0.25); }
+html[data-theme="apple-light"][data-accent="amber"] { --accent-primary: #9A4800; --accent-secondary: #B45309; --border-focus: #9A4800; --accent-gradient: linear-gradient(135deg, #B45309, #92400E); --text-on-accent: #ffffff; --accent-glow: rgba(180, 83, 9, 0.25); }
 html[data-minimal="1"] .ai-insight-banner,
 html[data-minimal="1"] .quick-action-strip { display: none !important; }
 
@@ -2036,6 +2040,8 @@ html[data-minimal="1"] .quick-action-strip { display: none !important; }
 .ent-sidebar-aux[hidden] { display: none !important; }
 .ent-aux-head { display: flex; align-items: center; justify-content: space-between; padding: 2px 8px 3px; }
 .ent-aux-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text-muted); }
+.ent-aux-empty { padding: 4px 10px 6px; font-size: 11.5px; color: var(--text-muted); opacity: 0.85; }
+.ent-aux-empty[hidden] { display: none !important; }
 .ent-aux-edit-btn { border: 0; background: transparent; color: var(--text-muted); font-size: 10.5px; font-weight: 600; cursor: pointer; padding: 2px 5px; border-radius: 4px; }
 .ent-aux-edit-btn:hover { background: var(--bg-card-hover); color: var(--text-main); }
 .ent-aux-item {
@@ -2147,13 +2153,18 @@ body.ent-dash-customizing .dash-card { cursor: grab; }
 .ent-widget-ctrl-btns .btn-secondary { padding: 4px 8px; font-size: 12px; }
 
 /* Settings Control Center Modal */
-.ent-settings-dialog { width: min(920px, 96vw); height: min(690px, 88dvh); display: flex; flex-direction: column; overflow: hidden; padding: 0; }
+.ent-settings-dialog { width: min(920px, 96vw); height: min(690px, 88dvh); max-height: 92dvh; display: flex; flex-direction: column; overflow: hidden; padding: 0; }
 .ent-settings-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 22px; border-bottom: 1px solid var(--border-subtle); flex-shrink: 0; }
+.ent-settings-top-copy { min-width: 0; }
+.ent-settings-subtitle { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+.ent-settings-top-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.ent-settings-save-pill { padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border-subtle); background: var(--bg-card); color: var(--text-secondary); font-size: 11px; font-weight: 600; white-space: nowrap; flex-shrink: 0; }
 .ent-settings-body { display: grid; grid-template-columns: 234px minmax(0, 1fr); flex: 1 1 0; min-height: 0; overflow: hidden; }
 .ent-settings-aside { border-right: 1px solid var(--border-subtle); display: flex; flex-direction: column; min-height: 0; background: rgba(128,128,128,0.03); }
-.ent-settings-search-box { position: relative; padding: 12px 12px 8px; border-bottom: 1px solid var(--border-subtle); flex-shrink: 0; }
-.ent-settings-search-box input { width: 100%; padding: 8px 30px 8px 11px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); background: var(--bg-surface); color: var(--text-main); font-size: 12.5px; }
-.ent-settings-search-clear { position: absolute; right: 17px; top: 50%; transform: translateY(-35%); width: 22px; height: 22px; border: 0; border-radius: 6px; background: var(--border-subtle); color: var(--text-muted); font-size: 11px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.ent-settings-search-box { padding: 12px 12px 10px; border-bottom: 1px solid var(--border-subtle); flex-shrink: 0; }
+.ent-settings-search-field { position: relative; display: flex; align-items: center; }
+.ent-settings-search-field input { width: 100%; padding: 8px 34px 8px 11px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); background: var(--bg-surface); color: var(--text-main); font-size: 12.5px; }
+.ent-settings-search-clear { position: absolute; right: 7px; top: 50%; transform: translateY(-50%); width: 22px; height: 22px; border: 0; border-radius: 6px; background: var(--border-subtle); color: var(--text-muted); font-size: 11px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
 .ent-settings-search-clear[hidden] { display: none !important; }
 .ent-settings-rail { padding: 10px 10px 14px; display: flex; flex-direction: column; gap: 3px; overflow-y: auto; flex: 1; }
 .ent-settings-tab { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 8px 11px; min-height: 36px; border: 1px solid transparent; border-radius: var(--radius-sm); background: transparent; color: var(--text-secondary); font-size: 12.5px; font-weight: 500; text-align: left; cursor: pointer; position: relative; }
@@ -2164,34 +2175,42 @@ body.ent-dash-customizing .dash-card { cursor: grab; }
 .ent-settings-tab-count[hidden] { display: none !important; }
 .ent-settings-right { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
 .ent-settings-pane-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 22px 12px; border-bottom: 1px solid var(--border-subtle); flex-shrink: 0; }
+.ent-settings-pane-header > div { min-width: 0; }
 .ent-settings-pane-header h3 { font-family: var(--font-display); font-size: 15.5px; font-weight: 700; margin: 0; }
-.ent-settings-pane-desc { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
-.ent-settings-main { padding: 14px 22px 24px; overflow-y: auto; flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 14px; }
-.ent-settings-hits { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border: 1px solid var(--border-medium); border-radius: var(--radius-md); background: var(--bg-card); }
+.ent-settings-pane-desc { font-size: 12px; color: var(--text-muted); margin-top: 2px; line-height: 1.4; }
+.ent-settings-autosave-note { font-size: 11px; color: var(--text-muted); white-space: nowrap; flex-shrink: 0; }
+.ent-settings-main { padding: 16px 22px 24px; overflow-y: auto; flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 14px; }
+.ent-settings-hits { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border: 1px solid var(--border-medium); border-radius: var(--radius-md); background: var(--bg-card); }
 .ent-settings-hits[hidden] { display: none !important; }
-.ent-settings-hits-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-.ent-settings-hit-btn { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 10px; border-radius: var(--radius-xs); border: 1px solid var(--border-subtle); background: var(--bg-surface); color: var(--text-main); font-size: 12px; text-align: left; cursor: pointer; }
+.ent-settings-hits-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.ent-settings-hit-btn { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; padding: 8px 11px; border-radius: var(--radius-xs); border: 1px solid var(--border-subtle); background: var(--bg-surface); color: var(--text-main); font-size: 12px; line-height: 1.35; text-align: left; cursor: pointer; }
+.ent-settings-hit-btn > span:first-child { min-width: 0; overflow-wrap: anywhere; }
 .ent-settings-hit-btn:hover { border-color: var(--accent-primary); background: var(--bg-card-hover); }
-.ent-settings-hit-cat { font-size: 10.5px; color: var(--text-muted); flex-shrink: 0; }
-.ent-settings-sec { padding: 15px 16px; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--bg-card); display: flex; flex-direction: column; gap: 10px; }
+.ent-settings-hit-cat { font-size: 10.5px; padding: 2px 6px; border-radius: 999px; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-muted); flex-shrink: 0; white-space: nowrap; }
+.ent-settings-sec { padding: 16px 18px; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--bg-card); display: flex; flex-direction: column; gap: 12px; }
 .ent-settings-sec[hidden] { display: none !important; }
 .ent-settings-sec h4 { font-family: var(--font-display); font-size: 14.5px; font-weight: 700; margin: 0; }
-.ent-settings-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 6px 0; font-size: 13px; }
+.ent-settings-sec-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; }
+.ent-settings-single-sub { display: none; font-size: 12.5px; color: var(--text-secondary); font-weight: 500; }
+#modal-enterprise-settings[data-single-cat="1"] .ent-settings-single-sub { display: inline; }
+.ent-settings-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; padding: 6px 0; font-size: 13px; }
+.ent-settings-row > select.audio-select { max-width: 100%; }
 .ent-settings-theme-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); gap: 8px; width: 100%; }
 .ent-settings-theme-card { display: flex; align-items: center; gap: 8px; padding: 7px 9px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); background: var(--bg-surface); color: var(--text-main); font-size: 12px; font-weight: 500; cursor: pointer; min-height: 38px; text-align: left; }
 .ent-settings-theme-card:hover { border-color: var(--border-medium); background: var(--bg-card-hover); }
 .ent-settings-theme-card.active { border-color: var(--accent-primary); background: var(--bg-card-active); font-weight: 600; box-shadow: 0 0 0 1px var(--accent-primary); }
 .ent-accent-chip { display: inline-flex; align-items: center; gap: 7px; }
 .ent-accent-dot { width: 11px; height: 11px; border-radius: 50%; flex-shrink: 0; border: 1px solid rgba(255,255,255,0.28); }
-.ent-appearance-preview { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border-medium); background: var(--bg-surface); }
+.ent-appearance-preview { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 14px; padding: 12px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border-medium); background: var(--bg-surface); }
+.ent-appearance-preview > div { min-width: 0; flex: 1 1 190px; }
 .ent-preview-sample-title { font-family: var(--font-display); font-size: 13.5px; font-weight: 700; color: var(--text-main); }
-.ent-preview-sample-sub { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
+.ent-preview-sample-sub { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; line-height: 1.4; }
 .ent-preset-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .ent-preset-card { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 10px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); background: var(--bg-surface); color: var(--text-main); cursor: pointer; text-align: left; min-height: 44px; }
 .ent-preset-card.active { border-color: var(--accent-primary); box-shadow: 0 0 0 1px var(--accent-primary); }
 .ent-preset-card span { font-size: 12px; color: var(--text-muted); }
-.ent-settings-list-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 8px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); background: var(--bg-surface); font-size: 13px; }
-.ent-shortcut-row { display: flex; align-items: center; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid var(--border-subtle); font-size: 13px; }
+.ent-settings-list-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 9px 11px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); background: var(--bg-surface); font-size: 13px; }
+.ent-shortcut-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 7px 0; border-bottom: 1px solid var(--border-subtle); font-size: 13px; }
 .ent-shortcut-row:last-child { border-bottom: 0; }
 .ent-settings-hit-flash { animation: entHitFlash 1.4s ease; }
 @keyframes entHitFlash { 0% { outline: 2px solid var(--accent-primary); outline-offset: 2px; } 100% { outline: 2px solid transparent; } }
@@ -2209,15 +2228,29 @@ body.ent-dash-customizing .dash-card { cursor: grab; }
   .toast-shelf { bottom: calc(74px + env(safe-area-inset-bottom, 0px)); right: 12px; left: 12px; }
 }
 @media (max-width: 768px) {
-  .ent-settings-dialog { height: min(92dvh, 760px); }
+  #modal-enterprise-settings { padding: 8px; }
+  .ent-settings-dialog { width: 100%; height: min(94dvh, 780px); }
+  .ent-settings-top { padding: 13px 16px; }
   .ent-settings-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
   .ent-settings-aside { border-right: 0; border-bottom: 1px solid var(--border-subtle); }
   .ent-settings-search-box { padding: 10px 14px 8px; }
   .ent-settings-rail { flex-direction: row; flex-wrap: nowrap; overflow-x: auto; padding: 8px 14px 10px; gap: 6px; scroll-snap-type: x proximity; scrollbar-width: none; -ms-overflow-style: none; }
   .ent-settings-rail::-webkit-scrollbar { display: none; }
-  .ent-settings-tab { width: auto; flex: none; white-space: nowrap; min-height: 38px; padding: 7px 12px; }
-  .ent-settings-pane-header, .ent-settings-main { padding-left: 16px; padding-right: 16px; }
+  .ent-settings-tab { width: auto; flex: none; white-space: nowrap; min-height: 36px; padding: 7px 12px; }
+  .ent-settings-pane-header { padding: 11px 16px; }
+  .ent-settings-main { padding: 12px 16px 20px; }
+  .ent-settings-sec { padding: 14px; gap: 10px; }
   .ent-settings-hits-grid, .ent-preset-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  #modal-enterprise-settings { padding: 0; align-items: flex-end; }
+  .ent-settings-dialog { width: 100%; height: 94dvh; max-height: 94dvh; border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+  .ent-settings-subtitle, .ent-settings-autosave-note { display: none; }
+  .ent-settings-top { padding: 12px 14px; }
+  .ent-settings-search-box { padding: 8px 14px; }
+  .ent-settings-rail { padding: 6px 14px 9px; }
+  .ent-settings-pane-header { padding: 10px 14px; }
+  .ent-settings-main { padding: 12px 14px 20px; }
 }
 .command-meta-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 16px; border-bottom: 1px solid var(--border-subtle); font-size: 11px; color: var(--text-muted); }
 .command-result-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
@@ -2225,7 +2258,7 @@ body.ent-dash-customizing .dash-card { cursor: grab; }
 .command-result-item.active { background: var(--bg-card-hover); color: var(--text-main); outline: 1px solid var(--accent-primary); }
 </style>
 <script>(()=>{try{var D=document.documentElement,L=localStorage,S=(k,v)=>v&&D.setAttribute('data-'+k,v),t=L.getItem('nexos_enterprise_theme');t={'fluent-dark':'apple-dark','fluent-light':'apple-light','material-dark':'apple-dark','material-light':'apple-light'}[t]||t;if(['apple-dark','apple-light','cyber-aubergine', 'cobalt-lime-dark', 'violet-orchid-dark'].indexOf(t)>-1)S('theme',t);var u=JSON.parse(L.getItem('nexos_last_user_v1')||'null'),k='nexos_adaptive_guest_v1';if(L.getItem('nexos_guest_mode_v1')!=='1'&&u&&(u.email||u._id||u.id)){var s=String(u.email||u._id||u.id).trim().toLowerCase(),h=2166136261;for(var i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);k='nexos_adaptive_user_'+(h>>>0).toString(36);}var cfg=JSON.parse(L.getItem(k)||'null')||{},p=cfg.appearance;if(p){S('density',p.interfaceDensity);S('text-scale',p.textScale&&String(p.textScale));S('reduced-motion',p.reducedMotion&&'1');S('contrast',p.highContrast&&'high');S('accent',p.accentPreset);}}catch(e){}})();</script>
-<link rel="manifest" href="/manifest.json?v=4.9.2">
+<link rel="manifest" href="/manifest.json?v=4.9.3">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 </head>
 <body>
@@ -3127,12 +3160,12 @@ body.ent-dash-customizing .dash-card { cursor: grab; }
 <div class="modal-overlay-backdrop" id="modal-enterprise-settings" onclick="handleBackdropClick(event, 'modal-enterprise-settings')">
   <div class="modal-dialog-card ent-settings-dialog" role="dialog" aria-modal="true" aria-labelledby="ent-settings-title">
     <div class="ent-settings-top">
-      <div>
+      <div class="ent-settings-top-copy">
         <h2 id="ent-settings-title" style="font-family:var(--font-display);font-size:17.5px;font-weight:700;margin:0">Settings Control Center</h2>
-        <div style="font-size:12px;color:var(--text-muted)">Tailor appearance, workspace modules, navigation, and accessibility</div>
+        <div class="ent-settings-subtitle">Tailor appearance, workspace modules, navigation, and accessibility</div>
       </div>
-      <div style="display:flex;align-items:center;gap:10px">
-        <span id="ent-settings-save-status" class="ent-preset-pill" role="status" aria-live="polite">Saved</span>
+      <div class="ent-settings-top-actions">
+        <span id="ent-settings-save-status" class="ent-settings-save-pill" role="status" aria-live="polite">Saved</span>
         <button type="button" class="modal-close-btn" onclick="closeModal('modal-enterprise-settings')" aria-label="Close settings">✕</button>
       </div>
     </div>
@@ -3140,8 +3173,10 @@ body.ent-dash-customizing .dash-card { cursor: grab; }
       <div class="ent-settings-aside">
         <div class="ent-settings-search-box">
           <label for="ent-settings-search" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)">Search settings</label>
-          <input type="search" id="ent-settings-search" placeholder="Search settings…" oninput="filterEnterpriseSettings()">
-          <button type="button" id="ent-settings-search-clear" class="ent-settings-search-clear" onclick="clearEnterpriseSettingsSearch()" aria-label="Clear search" hidden>✕</button>
+          <div class="ent-settings-search-field">
+            <input type="search" id="ent-settings-search" placeholder="Search settings…" oninput="filterEnterpriseSettings()">
+            <button type="button" id="ent-settings-search-clear" class="ent-settings-search-clear" onclick="clearEnterpriseSettingsSearch()" aria-label="Clear search" hidden>✕</button>
+          </div>
         </div>
         <nav class="ent-settings-rail" id="ent-settings-cats" aria-label="Settings categories">
           <button type="button" class="ent-settings-tab active" data-sec="all" onclick="setEnterpriseSettingsCat('all')"><span class="ent-settings-tab-label">All Settings</span><span class="ent-settings-tab-count" hidden></span></button>
@@ -3161,7 +3196,7 @@ body.ent-dash-customizing .dash-card { cursor: grab; }
             <h3 id="ent-settings-cat-heading">All Settings</h3>
             <div class="ent-settings-pane-desc" id="ent-settings-cat-desc">Browse every preference or jump straight to a setting using search.</div>
           </div>
-          <span style="font-size:11px;color:var(--text-muted);white-space:nowrap">Auto-saved instantly</span>
+          <span class="ent-settings-autosave-note">Auto-saved instantly</span>
         </div>
         <div class="ent-settings-main" id="ent-settings-main">
           <div id="ent-settings-search-hits" class="ent-settings-hits" hidden></div>
@@ -3279,8 +3314,9 @@ body.ent-dash-customizing .dash-card { cursor: grab; }
           </section>
 
           <section class="ent-settings-sec" data-sec-cat="workspace" data-keywords="workspace preset profile balanced deep work study minimal dashboard widgets order hide size chrome pomodoro timer">
-            <div class="ent-settings-row" style="padding:0">
+            <div class="ent-settings-sec-head">
               <h4>Workspace &amp; Dashboard</h4>
+              <span class="ent-settings-single-sub">Role presets &amp; sprint defaults</span>
               <button type="button" class="btn-secondary" onclick="restoreEnterpriseWorkspaceDefaults()">Restore Defaults</button>
             </div>
             <div class="ent-preset-grid" id="ent-settings-presets">
@@ -3309,8 +3345,9 @@ body.ent-dash-customizing .dash-card { cursor: grab; }
           </section>
 
           <section class="ent-settings-sec" data-sec-cat="navigation" data-keywords="navigation sidebar compact expanded pin reorder hide mobile bottom bar tabs">
-            <div class="ent-settings-row" style="padding:0">
+            <div class="ent-settings-sec-head">
               <h4>Navigation</h4>
+              <span class="ent-settings-single-sub">Sidebar mode, pins &amp; mobile tabs</span>
               <button type="button" class="btn-secondary" onclick="resetEnterpriseNavigation()">Reset Navigation</button>
             </div>
             <div class="ent-settings-row">
@@ -3744,7 +3781,7 @@ function syncTopbarHeight() {
 window.addEventListener('resize', syncTopbarHeight);
 window.addEventListener('orientationchange', syncTopbarHeight);
 let prevPaneBeforeStudy = 'dashboard';
-function activateEnterpriseStudyPane() {
+function activateEnterpriseStudyPane(opts = {}) {
   const activeId = document.querySelector('.view-pane.active')?.id || '';
   const curPane = activeId.startsWith('pane-') ? activeId.slice(5) : '';
   if (curPane && curPane !== 'study') prevPaneBeforeStudy = curPane;
@@ -3755,7 +3792,7 @@ function activateEnterpriseStudyPane() {
   document.documentElement.classList.remove('view-ai-active');
   document.documentElement.classList.add('nexos-study-active');
   syncTopbarHeight();
-  document.querySelectorAll('.sidebar-nav .nav-btn, .ent-aux-item').forEach(b => {
+  document.querySelectorAll('.sidebar-nav .nav-btn, .ent-aux-item, .ent-pin-chip').forEach(b => {
     const on = b.id === 'nav-study' || b.dataset.view === 'study';
     b.classList.toggle('active', on);
     if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
@@ -3770,17 +3807,18 @@ function activateEnterpriseStudyPane() {
   if (titleEl) titleEl.textContent = currentViewTitle;
   document.title = 'Study Studio · NexOS Enterprise';
   enterpriseAnalyticsRenderToken++;
-  if (typeof recordEnterpriseNavVisit === 'function') recordEnterpriseNavVisit('study');
+  if (!(opts && opts.skipRecent) && typeof recordEnterpriseNavVisit === 'function') recordEnterpriseNavVisit('study');
   if (typeof renderEnterpriseFocusHud === 'function') renderEnterpriseFocusHud();
   window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   document.documentElement.scrollTop = 0;
   document.body.scrollTop = 0;
 }
-function switchNexusView(name) {
+function switchNexusView(name, opts = {}) {
   if (name === 'study') { openStudyStudio(); return; }
   if (window.NexStudy && typeof window.NexStudy.close === 'function') window.NexStudy.close({ fromNav: true });
   document.documentElement.classList.remove('nexos-study-active');
-  if (!Object.prototype.hasOwnProperty.call(NEXUS_VIEWS, name)) name = 'dashboard'; // never leave the workspace blank
+  const validTarget = Object.prototype.hasOwnProperty.call(NEXUS_VIEWS, name);
+  if (!validTarget) name = 'dashboard'; // never leave the workspace blank
   const previousPane = document.querySelector('.view-pane.active')?.id;
   playTactileClick();
   closeAISheet();
@@ -3807,7 +3845,7 @@ function switchNexusView(name) {
   if (name === 'calendar') renderCalendarTimeline();
   closeSidebarDrawer();
   closePrefsPopover();
-  if (typeof recordEnterpriseNavVisit === 'function') recordEnterpriseNavVisit(name);
+  if (validTarget && !(opts && opts.skipRecent) && typeof recordEnterpriseNavVisit === 'function') recordEnterpriseNavVisit(name);
   if (typeof renderEnterpriseFocusHud === 'function') renderEnterpriseFocusHud();
   if (typeof NexOnboarding !== 'undefined') NexOnboarding.notifySignal('view-switch', name);
   if (previousPane !== 'pane-' + name) { window.scrollTo({ top: 0, left: 0, behavior: 'instant' }); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; }
@@ -4271,6 +4309,10 @@ function moveTaskStage(id, delta) {
 
 let enterpriseConfettiLoadPromise = null;
 function playCompletionConfetti(options = { particleCount: 40, spread: 60, origin: { y: 0.8 } }) {
+  if ((typeof document !== 'undefined' && document.documentElement?.getAttribute?.('data-reduced-motion') === '1')
+    || (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+    return;
+  }
   if (window.confetti) {
     window.confetti(options);
     return;
@@ -5326,7 +5368,7 @@ function deleteHabit(id) {
   const days = Object.values(habit.checks || {}).filter(Boolean).length;
   const detail = days ? ` Its ${days} check-in${days === 1 ? '' : 's'} will be removed too.` : '';
   if (!window.confirm(`Delete the habit "${habit.name}"?${detail}`)) return;
-  const trashId = trashEntry('habit', { id: habit.id, name: habit.name, color: habit.color || '#4285F4', checks: { ...(habit.checks || {}) }, streak: Number(habit.streak) || 0 });
+  const trashId = trashEntry('habit', { ...habit, id: habit.id, name: habit.name, color: habit.color || '#4285F4', checks: { ...(habit.checks || {}) }, streak: Number(habit.streak) || 0 });
   state.habits.splice(index, 1);
   saveWorkspaceState();
   renderHabits();
@@ -6925,7 +6967,13 @@ function showToast(msg, opts = {}) {
   if (opts.action) {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'toast-undo'; b.textContent = opts.action;
-    b.addEventListener('click', () => { try { if (opts.onAction) opts.onAction(); } finally { close(); } });
+    let acted = false;
+    b.addEventListener('click', () => {
+      if (acted) return;
+      acted = true;
+      b.disabled = true;
+      try { if (opts.onAction) opts.onAction(); } finally { close(); }
+    });
     t.appendChild(b);
   }
   shelf.appendChild(t);
@@ -7628,9 +7676,13 @@ function buildMergedRoot(remoteRoot) {
   const next = enterpriseToClassicRoot(remoteRoot);                     // top-level settings, Enterprise prefs
   const remoteAp = remoteRoot && remoteRoot.adaptivePrefs && typeof remoteRoot.adaptivePrefs === 'object' ? remoteRoot.adaptivePrefs : null;
   const localAp = state.adaptivePrefs && typeof state.adaptivePrefs === 'object' ? state.adaptivePrefs : null;
-  const winnerAp = Number(remoteAp && remoteAp.updatedAt || 0) > Number(localAp && localAp.updatedAt || 0) ? remoteAp : (localAp || remoteAp);
-  if (winnerAp) {
-    next.adaptivePrefs = typeof NexAdaptive !== 'undefined' ? NexAdaptive.sanitizePrefs(winnerAp) : JSON.parse(JSON.stringify(winnerAp));
+  if (remoteAp && localAp && typeof NexAdaptive !== 'undefined' && typeof NexAdaptive.mergePrefsWithDevice === 'function') {
+    next.adaptivePrefs = NexAdaptive.mergePrefsWithDevice(remoteAp, localAp);
+  } else {
+    const winnerAp = Number(remoteAp && remoteAp.updatedAt || 0) > Number(localAp && localAp.updatedAt || 0) ? remoteAp : (localAp || remoteAp);
+    if (winnerAp) {
+      next.adaptivePrefs = typeof NexAdaptive !== 'undefined' ? NexAdaptive.sanitizePrefs(winnerAp) : JSON.parse(JSON.stringify(winnerAp));
+    }
   }
   const baseRoot = enterpriseSession.rootState || {};
   const local = pickShared(enterpriseToClassicRoot(baseRoot));           // this screen's records
@@ -7656,13 +7708,26 @@ function buildMergedRoot(remoteRoot) {
 function adoptMergedIntoState(next) {
   const before = stableKey({ t: state.tasks, h: state.habits, n: state.notes, l: state.pomodoroLog });
   const apBefore = Number(state.adaptivePrefs && state.adaptivePrefs.updatedAt || 0);
+  const recBefore = Number(state.adaptivePrefs && state.adaptivePrefs.navigation && state.adaptivePrefs.navigation.recentUpdatedAt || 0);
   const fresh = classicRootToEnterprise(next, {});
   state.tasks = fresh.tasks; state.habits = fresh.habits; state.notes = fresh.notes; state.pomodoroLog = fresh.pomodoroLog;
   let apChanged = false;
-  if (fresh.adaptivePrefs && Number(fresh.adaptivePrefs.updatedAt || 0) > apBefore) {
+  const apAfter = Number(fresh.adaptivePrefs && fresh.adaptivePrefs.updatedAt || 0);
+  const recAfter = Number(fresh.adaptivePrefs && fresh.adaptivePrefs.navigation && fresh.adaptivePrefs.navigation.recentUpdatedAt || 0);
+  if (fresh.adaptivePrefs && (apAfter > apBefore || recAfter > recBefore)) {
     state.adaptivePrefs = fresh.adaptivePrefs;
-    if (fresh.density) state.density = fresh.density;
-    if (typeof initEnterpriseAdaptiveOnBoot === 'function') initEnterpriseAdaptiveOnBoot({ fromMerge: true });
+    if (apAfter > apBefore) {
+      if (fresh.density) state.density = fresh.density;
+      if (typeof initEnterpriseAdaptiveOnBoot === 'function') initEnterpriseAdaptiveOnBoot({ fromMerge: true });
+    } else {
+      if (typeof enterpriseAdaptiveIdentity === 'function' && typeof NexAdaptive !== 'undefined') {
+        NexAdaptive.writeDevicePrefs(enterpriseAdaptiveIdentity(), state.adaptivePrefs);
+      }
+      if (typeof applyEnterpriseSidebarPrefs === 'function') applyEnterpriseSidebarPrefs();
+      if (document.getElementById('modal-enterprise-settings')?.classList.contains('open') && typeof renderEnterpriseSettingsControls === 'function') {
+        renderEnterpriseSettingsControls();
+      }
+    }
     apChanged = true;
   }
   const logMins = (Array.isArray(fresh.pomodoroLog) ? fresh.pomodoroLog : []).reduce((s, l) => s + Math.max(0, Number(l && l.minutes) || 0), 0);
@@ -8656,7 +8721,16 @@ function initEnterpriseAdaptiveOnBoot(opts = {}) {
   const id = enterpriseAdaptiveIdentity();
   const deviceCopy = NexAdaptive.readDevicePrefs(id);
   const current = getEnterpriseAdaptivePrefs();
-  if (deviceCopy && Number(deviceCopy.updatedAt || 0) > Number(current.updatedAt || 0)) {
+  if (deviceCopy && typeof NexAdaptive.mergePrefsWithDevice === 'function') {
+    const merged = NexAdaptive.mergePrefsWithDevice(current, deviceCopy);
+    if (merged) {
+      const changedLayout = Number(deviceCopy.updatedAt || 0) > Number(current.updatedAt || 0);
+      state.adaptivePrefs = merged;
+      if (Number(merged.updatedAt || 0) > 0) state.density = merged.appearance.interfaceDensity;
+      NexAdaptive.writeDevicePrefs(id, merged);
+      if (changedLayout && !opts.optimistic && !opts.fromMerge && enterpriseSession.mode === 'account') saveWorkspaceState();
+    }
+  } else if (deviceCopy && Number(deviceCopy.updatedAt || 0) > Number(current.updatedAt || 0)) {
     state.adaptivePrefs = deviceCopy;
     if (Number(deviceCopy.updatedAt || 0) > 0) state.density = deviceCopy.appearance.interfaceDensity;
     if (!opts.optimistic && !opts.fromMerge && enterpriseSession.mode === 'account') saveWorkspaceState();
@@ -8691,7 +8765,7 @@ function initEnterpriseAdaptiveOnBoot(opts = {}) {
     } else if (gen.landingView && NEXUS_VIEWS[gen.landingView]) {
       targetView = gen.landingView;
     }
-    if (targetView !== 'dashboard') switchNexusView(targetView);
+    if (targetView !== 'dashboard') switchNexusView(targetView, { skipRecent: true });
   }
 }
 
@@ -9121,27 +9195,42 @@ function applyEnterpriseSidebarPrefs() {
       }).join('');
       document.body.appendChild(sp);
     }
-    const pinSet = new Set(ap.navigation.pinned);
-    const valid = ap.navigation.recent.filter(v => ENT_VIEW_META[v] && v !== activeView && !pinSet.has(v) && (v === 'dashboard' || !ap.navigation.hidden.includes(v))).slice(0, 3);
+    const valid = typeof NexAdaptive.getVisibleRecent === 'function'
+      ? NexAdaptive.getVisibleRecent(ap, { activeView, availableViews: Object.keys(ENT_VIEW_META) })
+      : ap.navigation.recent.filter(v => ENT_VIEW_META[v] && v !== activeView && !ap.navigation.pinned.includes(v) && (v === 'dashboard' || !ap.navigation.hidden.includes(v))).slice(0, 3);
     if (!recBox.dataset.entSlotsReady) {
       recBox.dataset.entSlotsReady = '1';
-      recBox.innerHTML = '<div class="ent-aux-head"><span class="ent-aux-label">Recent</span></div>' + [0, 1, 2].map(() =>
-        '<button type="button" class="ent-aux-item" hidden><span class="nav-icon" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ent-ico-dashboard"/></svg></span><span></span></button>'
-      ).join('');
+      recBox.innerHTML = '<div class="ent-aux-head"><span class="ent-aux-label">Recent</span></div>'
+        + '<div class="ent-aux-empty" hidden>No recent views yet</div>'
+        + [0, 1, 2].map(() =>
+          '<button type="button" class="ent-aux-item" hidden><span class="nav-icon" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ent-ico-dashboard"/></svg></span><span></span></button>'
+        ).join('');
     }
-    recBox.hidden = !valid.length;
+    recBox.hidden = false;
+    const emptyEl = recBox.querySelector('.ent-aux-empty');
+    if (emptyEl) emptyEl.hidden = valid.length > 0;
     recBox.querySelectorAll('.ent-aux-item').forEach((btn, i) => {
       const v = valid[i];
-      if (!v) { btn.hidden = true; btn.classList.remove('active'); btn.removeAttribute('aria-current'); return; }
+      if (!v) {
+        btn.hidden = true;
+        btn.classList.remove('active');
+        btn.removeAttribute('aria-current');
+        delete btn.dataset.view;
+        btn.removeAttribute('title');
+        btn.onclick = null;
+        if (btn.lastElementChild) btn.lastElementChild.textContent = '';
+        return;
+      }
       const m = ENT_VIEW_META[v];
       btn.hidden = false;
       btn.dataset.view = v;
+      btn.title = m.label;
       const on = activeView === v;
       btn.classList.toggle('active', on);
       if (on) btn.setAttribute('aria-current', 'page'); else btn.removeAttribute('aria-current');
       const useEl = btn.querySelector('use');
       if (useEl) useEl.setAttribute('href', '#ent-ico-' + v);
-      btn.lastElementChild.textContent = m.label;
+      if (btn.lastElementChild) btn.lastElementChild.textContent = m.label;
       btn.onclick = v === 'study' ? () => { closeSidebarDrawer(); openStudyStudio(); } : () => switchNexusView(v);
     });
   }
@@ -9167,14 +9256,35 @@ function toggleEnterpriseGroup(groupId) {
 }
 
 function recordEnterpriseNavVisit(viewName) {
-  try { localStorage.setItem('nexos_ent_last_view_v1', viewName); } catch (_) {}
+  if (typeof NexAdaptive === 'undefined') return;
+  const validCanon = typeof NexAdaptive.resolveValidViewId === 'function' ? NexAdaptive.resolveValidViewId(viewName) : '';
+  if (!validCanon) return;
+  try { if (validCanon !== 'study') localStorage.setItem('nexos_ent_last_view_v1', validCanon); } catch (_) {}
   const ap = getEnterpriseAdaptivePrefs();
-  if (!ap || typeof NexAdaptive === 'undefined') return;
-  const next = NexAdaptive.recordVisit(ap, viewName);
-  state.adaptivePrefs = next;
-  NexAdaptive.writeDevicePrefs(enterpriseAdaptiveIdentity(), next);
+  if (!ap) return;
+  const next = NexAdaptive.recordVisit(ap, validCanon);
+  if (next !== ap) {
+    state.adaptivePrefs = next;
+    NexAdaptive.writeDevicePrefs(enterpriseAdaptiveIdentity(), next);
+    safeEnterpriseStorageSet(enterpriseLocalKey(), JSON.stringify(state));
+  }
   applyEnterpriseSidebarPrefs();
   renderEnterpriseMobileNav();
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (e) => {
+    if (typeof NexAdaptive === 'undefined') return;
+    const expectedKey = NexAdaptive.devicePrefsKey(enterpriseAdaptiveIdentity());
+    if (e.key === expectedKey && e.newValue) {
+      try {
+        const next = NexAdaptive.sanitizePrefs(JSON.parse(e.newValue));
+        state.adaptivePrefs = next;
+        NexAdaptive.applyDocumentTokens(next, 'enterprise');
+        applyEnterpriseAdaptiveVisuals();
+      } catch (_) {}
+    }
+  });
 }
 
 const ENT_MOBILE_SHORT = { dashboard: 'Home', kanban: 'Kanban', calendar: 'Plan', focus: 'Focus', study: 'Study', habits: 'Habits', notes: 'Notes', analytics: 'Stats', ai: 'NexAI' };
@@ -9271,6 +9381,9 @@ function setEnterpriseSettingsCat(cat) {
     const on = btn.dataset.sec === entActiveSettingsCat;
     btn.classList.toggle('active', on);
     btn.setAttribute('aria-current', on ? 'true' : 'false');
+    if (on && typeof btn.scrollIntoView === 'function') {
+      try { btn.scrollIntoView({ inline: 'nearest', block: 'nearest' }); } catch (_) {}
+    }
   });
   const meta = ENT_SETTINGS_CAT_META[entActiveSettingsCat] || ENT_SETTINGS_CAT_META.all;
   const h = document.getElementById('ent-settings-cat-heading');
@@ -9299,7 +9412,9 @@ function jumpToEnterpriseSetting(elId, cat) {
   const el = document.getElementById(elId);
   const row = el ? (el.closest('.ent-settings-row, .ent-appearance-preview, .ent-settings-sec') || el) : null;
   if (row) {
-    row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    const reduced = (typeof document !== 'undefined' && document.documentElement?.getAttribute?.('data-reduced-motion') === '1')
+      || (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    row.scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
     row.classList.remove('ent-settings-hit-flash');
     void row.offsetWidth;
     row.classList.add('ent-settings-hit-flash');
@@ -9634,10 +9749,10 @@ window.addEventListener('DOMContentLoaded', () => {
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
 });
 </script>
-<script src="attach.js?v=4.9.2" defer></script>
-<script src="chat-tasks.js?v=4.9.2" defer></script>
-<script src="habits.js?v=4.9.2" defer></script>
-<script src="derail.js?v=4.9.2" defer></script>
-<script src="study.js?v=4.9.2" defer></script>
+<script src="attach.js?v=4.9.3" defer></script>
+<script src="chat-tasks.js?v=4.9.3" defer></script>
+<script src="habits.js?v=4.9.3" defer></script>
+<script src="derail.js?v=4.9.3" defer></script>
+<script src="study.js?v=4.9.3" defer></script>
 </body>
 </html>

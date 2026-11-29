@@ -538,13 +538,45 @@
       incCounts.set(k, c);
       if (c > (seenCounts.get(k) || 0)) extraLogs.push(l);
     });
+    const mergeAdaptive = (a, b) => {
+      const apA = a && typeof a === 'object' && !Array.isArray(a) ? a : null;
+      const apB = b && typeof b === 'object' && !Array.isArray(b) ? b : null;
+      if (!apA) return apB;
+      if (!apB) return apA;
+      const primary = Number(apB.updatedAt || 0) > Number(apA.updatedAt || 0) ? apB : apA;
+      const recA = Number(apA.navigation && apA.navigation.recentUpdatedAt || apA.updatedAt || 0);
+      const recB = Number(apB.navigation && apB.navigation.recentUpdatedAt || apB.updatedAt || 0);
+      const recSrc = recB > recA ? apB : recA > recB ? apA : primary;
+      return {
+        ...primary,
+        navigation: {
+          ...(primary.navigation || {}),
+          recent: Array.isArray(recSrc.navigation && recSrc.navigation.recent) ? recSrc.navigation.recent.slice() : [],
+          recentUpdatedAt: Math.max(recA, recB),
+        },
+      };
+    };
+    const mergedLogs = [...baseLogs, ...extraLogs];
+    const now = new Date();
+    const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const todayLogs = mergedLogs.filter((l) => l && l.date === todayKey);
+    const mergedAdaptive = mergeAdaptive(cur.adaptivePrefs, inc.adaptivePrefs);
     return {
       ...inc,
       ...cur,
+      ...(mergedAdaptive ? { adaptivePrefs: mergedAdaptive } : {}),
       tasks: mergeArr(cur.tasks, inc.tasks),
       habits: mergeArr(cur.habits, inc.habits),
       notes: mergeArr(cur.notes, inc.notes),
-      pomodoroLog: [...baseLogs, ...extraLogs],
+      pomodoroLog: mergedLogs,
+      pomodoroStats: {
+        ...(inc.pomodoroStats && typeof inc.pomodoroStats === 'object' ? inc.pomodoroStats : {}),
+        ...(cur.pomodoroStats && typeof cur.pomodoroStats === 'object' ? cur.pomodoroStats : {}),
+        totalToday: todayLogs.reduce((s, l) => s + Math.max(0, Number(l && l.minutes) || 0), 0),
+        sessionsToday: todayLogs.length,
+        longestStreak: Math.max(Number(cur.pomodoroStats && cur.pomodoroStats.longestStreak) || 0, Number(inc.pomodoroStats && inc.pomodoroStats.longestStreak) || 0),
+        lastDate: todayLogs.length ? todayKey : ((cur.pomodoroStats && cur.pomodoroStats.lastDate) || (inc.pomodoroStats && inc.pomodoroStats.lastDate) || ''),
+      },
     };
   }
 

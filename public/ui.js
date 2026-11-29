@@ -79,7 +79,13 @@
     if (opts.action) {
       const btn = document.createElement('button');
       btn.type = 'button'; btn.className = 'toast-action'; btn.textContent = opts.action;
-      btn.addEventListener('click', () => { try { opts.onAction && opts.onAction(); } finally { dismiss(); } });
+      let acted = false;
+      btn.addEventListener('click', () => {
+        if (acted) return;
+        acted = true;
+        btn.disabled = true;
+        try { opts.onAction && opts.onAction(); } finally { dismiss(); }
+      });
       el.appendChild(btn);
     }
     if (opts.sticky) {
@@ -148,7 +154,9 @@
   // ───────── dialogs ─────────
   function openSettings() {
     if (typeof openProfile === 'function') openProfile();
-    setTimeout(() => document.getElementById('profile-appearance')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60);
+    const reduced = (typeof document !== 'undefined' && document.documentElement?.getAttribute?.('data-reduced-motion') === '1')
+      || (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    setTimeout(() => document.getElementById('profile-appearance')?.scrollIntoView({ block: 'start', behavior: reduced ? 'auto' : 'smooth' }), 60);
   }
   function openShortcuts() { document.getElementById('shortcuts-modal')?.classList.add('is-open'); }
   function closeShortcuts(event) {
