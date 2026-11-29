@@ -159,9 +159,9 @@ function runUnitAndMigrationChecks() {
   assert.ok(entHtml.includes('data-group="workspace"') && entHtml.includes('id="ent-grp-list-workspace"'), 'Enterprise Workspace group container exists');
   assert.ok(entHtml.includes('data-group="productivity"') && entHtml.includes('id="ent-grp-list-productivity"'), 'Enterprise Productivity group container exists');
   assert.equal(entHtml.includes('data-group="knowledge"'), false, 'Legacy third Knowledge group must be removed');
-  assert.ok(entHtml.includes('onboarding.js?v=4.9.3'), 'Enterprise loads onboarding.js');
+  assert.ok(entHtml.includes('onboarding.js?v=5.0.0'), 'Enterprise loads onboarding.js');
   const classicHtml = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8');
-  assert.ok(classicHtml.includes('onboarding.js?v=4.9.3'), 'Classic loads onboarding.js');
+  assert.ok(classicHtml.includes('onboarding.js?v=5.0.0'), 'Classic loads onboarding.js');
 
   console.log('Unit, migration, existing-user guard & DOM structure checks passed.');
 }

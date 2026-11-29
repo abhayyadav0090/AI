@@ -495,8 +495,6 @@ function sanitizeServerAdaptivePrefs(raw) {
       hidden: sanitizeAdaptiveList(nav.hidden, hiddenNavAllowed, [], 8),
       order: sanitizeAdaptiveList(nav.order, ADAPTIVE_VIEW_IDS, ['dashboard', 'kanban', 'focus', 'habits', 'notes', 'analytics', 'calendar', 'study', 'ai'], 9),
       collapsedGroups: sanitizeAdaptiveList(rawGroups, new Set(['workspace', 'productivity']), [], 2),
-      recent: sanitizeAdaptiveList(nav.recent, ADAPTIVE_VIEW_IDS, [], 9),
-      recentUpdatedAt: Number.isFinite(Number(nav.recentUpdatedAt)) && Number(nav.recentUpdatedAt) > 0 ? Number(nav.recentUpdatedAt) : 0,
       mobilePrimary: sanitizeAdaptiveList(nav.mobilePrimary, ADAPTIVE_VIEW_IDS, ['dashboard', 'kanban', 'focus', 'notes'], 4).slice(0, 4),
     },
     accessibility: {

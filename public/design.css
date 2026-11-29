@@ -113,7 +113,7 @@ html[data-design] body {
   html[data-design="google"] body { --sidebar-w: 256px; --page-pad: 32px; }
   html[data-design="apple"] body { --sidebar-w: 288px; --page-pad: 28px; }
 }
-@media (max-width: 900px) { html[data-design] body { --page-pad: 16px; } }
+@media (max-width: 900px) { html[data-design] body { --page-pad: 12px; } }
 html[data-design] { color-scheme: light; }
 html[data-design][data-theme="dark"] { color-scheme: dark; }
 html[data-design] .ambient-bg { display: none; }
@@ -682,7 +682,7 @@ html[data-design="apple"] .task-check { border-radius: 50%; }
 html[data-design="apple"] .editor-toolbar, html[data-design="apple"] .note-footer, html[data-design="apple"] .palette-input, html[data-design="apple"] .palette-foot { border-color: var(--outline); }
 /* phones */
 @media (max-width: 900px) {
-  html[data-design="apple"] body { --page-pad: 14px; }
+  html[data-design="apple"] body { --page-pad: 12px; }
   html[data-design="apple"] .topbar { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 8px); margin: calc(env(safe-area-inset-top, 0px) + 8px) 10px 0; padding: 0 6px; height: 52px; border-radius: 22px; }
   html[data-design="apple"] .main-content { padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px)); }
   html[data-design="apple"] .sidebar { background: var(--g-bg-strong); border-radius: 0 30px 30px 0; top: 0; }
@@ -901,7 +901,20 @@ html[data-design][data-density="spacious"] .widget { padding: 26px; }
 }
 html[data-design="apple"] .focus-mode-hud { background: var(--g-bg-strong); border-color: var(--g-line); backdrop-filter: var(--g-blur); }
 @media (max-width: 900px) {
-  html[data-design] .bottom-nav { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  html[data-design] .topbar { height: 52px; }
+  html[data-design] .bottom-nav { grid-template-columns: repeat(5, minmax(0, 1fr)); transition: transform 0.16s ease; }
   html[data-design] .bottom-nav button { min-width: 0; padding: 0 2px; }
   html[data-design] .bottom-nav button span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html[data-design] .hero { margin: 0 0 6px !important; max-width: none; }
+  html[data-design] .hero-date { font-size: 11px; margin: 0; }
+  html[data-design] .hero-title,
+  html[data-design="apple"] .hero-title { font-size: clamp(19px, 5vw, 22px) !important; font-weight: 700; line-height: 1.15; margin-bottom: 6px !important; padding-bottom: 0 !important; }
+  html[data-design] .ask-box { min-height: 40px; padding: 2px 4px 2px 12px; }
+  html[data-design] .chip-row { flex-wrap: nowrap; overflow-x: auto; gap: 6px; margin-top: 6px; padding-bottom: 2px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  html[data-design] .chip-row::-webkit-scrollbar { display: none; }
+  html[data-design] .chip-row .chip { flex: 0 0 auto; min-height: 32px; padding: 4px 10px; font-size: 11.5px; }
+  html[data-design] .stats-grid { gap: 6px !important; margin-bottom: 8px !important; }
+  html[data-design] .stat-card { padding: 7px 10px !important; border-radius: 12px !important; }
+  html[data-design] .stat-value { font-size: 18px !important; line-height: 1.1; margin: 0; }
+  html[data-design] #classic-dashboard-widgets .widget { padding: 11px 12px !important; border-radius: 16px !important; }
 }

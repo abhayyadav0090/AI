@@ -1,316 +1,241 @@
 # NexOS — Backend API Reference
 
-Base URL: `http://localhost:3000` (dev) · `https://yourdomain.com` (prod)
+Updated for NexOS 5.0.0. Base URL: `http://localhost:3000` (dev) · `https://yourdomain.com` (prod).
 
-All responses use `Content-Type: application/json`.
+Responses use `Content-Type: application/json` unless noted (for example SSE streams or `.ics` downloads).
 
 ## Conventions
 
-- **Requires login:** routes marked this way read the `token` cookie (set by `POST /api/auth/google`). Without a valid cookie they answer `401`.
-- **Errors** look like `{ "error": "<message safe to show the user>", "code": "..." }`. Some simple validation errors have no `code`.
-- **Origin check:** a request whose `Origin` is neither the app's own host nor listed in `ALLOWED_ORIGINS` gets `403` with `code: "ORIGIN_NOT_ALLOWED"`. Unknown `/api/*` paths get `404` with `code: "NOT_FOUND"`.
-- **Body size:** 2 MB for every route except `POST /api/chat`, which accepts up to 9 MB, and `POST /api/study/docs`, which accepts up to 6 MB (both only after login and rate limits) because they carry files.
-- **Rate limits:** 600 requests per 15 minutes per IP on `/api`; `POST /api/chat` and `POST /api/complete` also share per-user limits of 30 per minute and 500 per day. Counters are kept in server memory.
+- **Requires login:** routes marked this way require a valid `token` `httpOnly` cookie (set by `POST /api/auth/google`), returning `401 { "error": "Not logged in" }` when missing, invalid, expired, or issued before `User.sessionsValidAfter`.
+- **Errors:** standard JSON errors use `{ "error": "<user-safe message>", "code": "..." }` (simple validation errors may omit `code`).
+- **Origin check & CORS:** any `/api/*` request with a foreign `Origin` not matching the request host or `ALLOWED_ORIGINS` receives `403` with `code: "ORIGIN_NOT_ALLOWED"`. CORS permits `GET`, `POST`, `PUT`, `PATCH`, `DELETE` with credentials. Unknown `/api/*` paths return `404` with `{ "error": "Not found", "code": "NOT_FOUND" }`.
+- **Body limits:** `2 MB` default for JSON routes; `POST /api/chat` allows `9 MB` and `POST /api/study/docs` allows `6 MB` (both parsed inside their route after `requireAuth` and rate limiters). Malformed JSON returns `400 BAD_REQUEST`; oversized bodies return `413 TOO_LARGE`.
+- **Rate limits (in-memory):** `600` requests / 15 minutes per IP across `/api` (`429 RATE_LIMIT`); AI routes share per-user limits of `30` requests/minute (`429 RATE_LIMIT`) and `500` requests/day (`429 DAILY_LIMIT`); `POST /api/study/docs` allows `12` uploads/hour per user (`429 RATE_LIMIT`).
 
 ---
 
-## `GET /api/health`
+## Health, Auth & Account
 
-Returns server health. No login needed.
-
-**Response 200:**
+### `GET /api/health`
+Returns server health. No login required.
 ```json
-{ "status": "ok", "db": "connected", "timestamp": "2026-11-10T10:30:00.000Z", "version": "4.4.0" }
+{ "status": "ok", "db": "connected", "timestamp": "2026-11-29T08:00:00.000Z", "version": "5.0.0" }
 ```
-`db` is `connected` or `idle`; `version` is the `version` in `package.json`.
+`db` is `"connected"` or `"idle"`; `version` matches `package.json`.
 
-## `GET /api/config`
+### `GET /api/config`
+Returns `{ "googleClientId": "..." }` (empty string if `GOOGLE_CLIENT_ID` is unset). No login required.
 
-Public settings for the sign-in button: `{ "googleClientId": "..." }` (an empty string when `GOOGLE_CLIENT_ID` is not set).
+### `POST /api/auth/google`
+Verifies Google ID token (`{ "credential": "..." }`) and sets 7-day `token` cookie (`httpOnly`, `SameSite=Lax`, `Secure` in production or HTTPS).
+- **200:** `{ "name", "email", "picture" }`
+- **Errors:** `400` missing credential · `401` invalid credential or unverified email · `500 AUTH_CONFIG` if `JWT_SECRET` is unset.
 
-## `POST /api/auth/google`
+### `POST /api/auth/logout`
+Clears `token` cookie and returns `{ "ok": true }`.
 
-Signs in with the credential returned by Google Sign-In.
-
-**Request body:** `{ "credential": "<Google ID token>" }`
-
-**Response 200:** `{ "name", "email", "picture" }`, and sets the `token` cookie (JWT, 7 days, `httpOnly`, `SameSite=Lax`, `Secure` in production or on HTTPS).
-
-| Status | Meaning |
-|---|---|
-| 400 | `credential` is missing |
-| 401 | Google login failed, or the Google email is not verified |
-| 500 | `code: "AUTH_CONFIG"`: `JWT_SECRET` is not set |
-
-## `POST /api/auth/logout`
-
-Clears the cookie: `{ "ok": true }`.
-
-## `GET /api/me`
-
+### `GET /api/me`
 Requires login. Returns `{ "_id", "name", "email", "picture" }`.
 
+### `PUT /api/me`
+Requires login. Updates display name (`{ "name": "..." }`, stripped of control characters, trimmed, 1–60 chars, sets `nameCustom: true`).
+- **200:** `{ "name", "email", "picture" }` · **400:** empty or > 60 chars.
+
+### `DELETE /api/me`
+Requires login. Body must be `{ "confirm": "DELETE" }` (else `400`). Deletes the user's `Chat`, `StudyChunk`, `StudyDocument`, `StudyMindmap`, `StudyReview`, `StudyExamPlan`, `StudyCalendarConnection`, `UserState`, `PushSubscription` (`app: "nexos"`), and `PushPreference` records, updates `User.sessionsValidAfter` to invalidate older tokens across devices, clears `authCache`, and clears `token` cookie.
+- **200:** `{ "ok": true }`.
+
 ---
 
-## `GET /api/bootstrap`
+## Workspace Sync & Bootstrap
 
-Returns the authenticated user's public identity and current workspace state in one request. This is used by the Classic and Enterprise startup flows to avoid serial `/api/me` and `/api/state` requests.
-
-**Response 200:**
+### `GET /api/bootstrap`
+Requires login. Sets `Cache-Control: private, no-store` and returns identity, saved workspace, timestamp, and optimistic revision in one request:
 ```json
 {
   "user": { "_id": "...", "name": "...", "email": "...", "picture": "..." },
   "state": null,
-  "workspaceUpdatedAt": null
+  "workspaceUpdatedAt": null,
+  "workspaceRev": 0
 }
 ```
-`state` is the saved workspace object or `null` for a new account. `workspaceUpdatedAt` is the server's authoritative update timestamp for that workspace, or `null` when no workspace exists. Requires the existing httpOnly login cookie. The endpoint does not modify or migrate workspace data.
+`workspaceRev` is `0` when no workspace exists yet, otherwise an integer `>= 1`. Does not mutate stored data.
 
-## `GET /api/state` and `PUT /api/state`
+### `GET /api/state`
+Requires login. Returns `{ "state": object | null, "updatedAt": timestamp | null, "rev": number }`.
 
-Read or replace the authenticated user's workspace object. `GET` returns `{ "state": object | null, "updatedAt": timestamp | null }`; `PUT` accepts `{ "state": object }` and returns `{ "ok": true, "updatedAt": timestamp }`. The timestamps are generated by MongoDB/Mongoose and can be used to reconcile a confirmed local cache. Existing clients can ignore these additional fields; `GET /api/bootstrap` remains the combined startup endpoint.
+### `PUT /api/state`
+Requires login. Saves/replaces the workspace object.
 
-## `POST /api/chat`
+**Request body:** `{ "state": object, "expectedRev": number? }`
+- **Payload sanitization (`sanitizeWorkspaceState`):** drops `__proto__`, `constructor`, `prototype`, rejects any key starting with `$` (`400 BAD_STATE`), enforces max object depth `24` (`400 BAD_STATE`), and normalizes `adaptivePrefs` via `sanitizeServerAdaptivePrefs()`:
+  - Validates `profileId` (`balanced`, `deep-work`, `study`, `minimal`, `custom`), `general` (`landingView`, `startupBehavior`), `appearance` (`accentPreset`, `textScale`, `interfaceDensity`, `reducedMotion`, `highContrast`), `workspace` (`widgets`, `hiddenWidgets`, `widgetSizes`, `minimalChrome`, `focusEmphasis`), `navigation` (`sidebarMode`, `pinned`, `hidden`, `order`, `collapsedGroups`, `mobilePrimary`), `accessibility` (`focusHighlight`), `focusMode` (`autoZenOnStart`), and `onboarding`.
+  - **5.0.0 migration behavior:** Any incoming legacy `navigation.recent` or `navigation.recentUpdatedAt` keys are ignored/stripped cleanly during sanitization without failing validation or altering `pinned`, `order`, `hidden`, `collapsedGroups`, `mobilePrimary`, or `general.startupBehavior`.
+- **Optimistic locking (`expectedRev`):**
+  - When omitted: unversioned update increments `rev` atomically.
+  - When `0`: creates initial `UserState` with `rev: 1`, returning `409 STATE_CONFLICT` if a record already exists.
+  - When integer `>= 1`: updates only if current `rev` matches (treating legacy docs missing `rev` as `1`), returning `409 STATE_CONFLICT` with current `{ state, updatedAt, rev }` on mismatch.
+  - Non-integer or negative `expectedRev` returns `400`.
+- **200:** `{ "ok": true, "updatedAt": timestamp, "rev": number }`.
 
-Sends one message to NexAI (Gemini). The server saves your message and the reply, so chats survive refreshes. Requires login. Nothing is saved if the AI call fails.
+---
 
-**Limits:** 30 requests/minute and 500/day per signed-in user. A message can be up to 4000 characters, a chat holds up to 200 messages, and each user keeps up to 100 chats (oldest are removed).
+## NexAI Chat & Completion
 
-**Request body:**
+### `POST /api/chat`
+Requires login + `aiLimiter` + `aiDailyLimiter`. Sends a message (and optional files) to Gemini, saving turns only on success (or partial streamed text if interrupted). Sets `Server-Timing` header.
+
+**Request body (`9 MB` max):**
 ```json
 {
   "chatId": "66f0c0ffee...",
   "message": "Help me prioritize my tasks",
-  "system": "You are NexAI ... (the user's task context)",
-  "attachments": [{ "name": "assignment.pdf", "data": "<base64>" }]
+  "system": "You are NexAI ... (optional context)",
+  "attachments": [{ "name": "assignment.pdf", "data": "<base64>" }],
+  "stream": true
 }
 ```
+- `chatId` (optional): 24-hex ObjectId. Bad hex returns `400`; unknown/unowned returns `404 CHAT_NOT_FOUND`.
+- `message`: string up to `4000` chars (`413 MESSAGE_TOO_LONG` if exceeded). Required unless non-empty `attachments` are attached (`400 BAD_REQUEST`). Non-attachment greetings hit a local fast-path without invoking Gemini.
+- `system`: optional context string sliced to `6000` chars.
+- `attachments`: optional array (`<= 3` files, `<= 6 MB` decoded total) verified by magic bytes (`%PDF-`, PNG, JPEG, WEBP) or non-binary text/code extensions (`MAX_TEXT_CHARS = 60,000`). Not persisted after request (`400` / `413` / `415` `BAD_ATTACHMENT`).
+- `stream`: when `true`, streams SSE `delta` (`{ "text" }`), `done` (`{ "chatId", "title", "updatedAt", "incomplete", "incompleteReason", "finishReason", "continuations" }`), or `error` (`{ "error", "code" }`).
+- **Context & storage:** Loads up to `24` latest messages (`CONTEXT_MESSAGES`) unless recall keywords switch the lookup to full saved history (`MAX_CHAT_MESSAGES = 200`, `MAX_CHATS = 100` oldest pruned). Automatically invokes retry/fallback model (`GEMINI_FALLBACK_MODEL`) and continuation (`maxContinuations`).
+- **Non-streaming 200:** `{ "text", "chatId", "title", "updatedAt", "incomplete", "incompleteReason", "finishReason", "continuations" }`.
+- **Errors:** `400 BAD_REQUEST` / `BAD_ATTACHMENT`, `404 CHAT_NOT_FOUND`, `413 MESSAGE_TOO_LONG` / `BAD_ATTACHMENT`, `415 BAD_ATTACHMENT`, `429 RATE_LIMIT` / `DAILY_LIMIT`, `500 AI_CONFIG` / `SERVER_ERROR`, `502 AI_ERROR`, `503 AI_BUSY`.
 
-| Field | Type | Required | Notes |
-|---|---|---|---|
-| `chatId` | `string` | no | Omit to start a new chat |
-| `message` | `string` | yes, unless `attachments` is sent | Max 4000 characters. With attachments and no text, the server asks the model to analyse the files. |
-| `system` | `string` | no | Context for the model, max 6000 characters |
-| `attachments` | `array` | no | Up to 3 files, 6 MB in total after decoding (see below) |
+### `GET /api/chats`
+Requires login. Returns `{ "chats": [{ "id", "title", "updatedAt" }] }` sorted newest first (up to 100).
 
-**Attachments:** each item is `{ "name": string, "data": base64 string }`. The server checks the real content of every file, not its name or reported type. Accepted: PDF, PNG, JPEG and WEBP (by their file signature) and text or code files (`txt`, `md`, `csv`, `json`, `xml`, `html`, `css`, `js`, `ts`, `py`, `java`, `c`, `cpp`, `h`, `cs`, `go`, `rs`, `php`, `rb`, `sql`, `yml`, `yaml`, `log`, `tex`) with no binary bytes. Text from a file is cut at 60,000 characters. Files are sent to the model with that one message and are not stored; the saved chat keeps your message and the file names. With attachments the model call waits up to 80 seconds and is tried once.
+### `GET /api/chats/:id`
+Requires login. Validates 24-hex ObjectId (`404` if invalid/missing/unowned) and returns `{ "chat": { "id", "title", "updatedAt", "messages": [{ "role", "content", "incomplete?", "incompleteReason?", "ts" }] } }`.
 
-The model receives the most recent 24 saved messages of a chat as context. When the message looks like a question about earlier messages or a follow-up to one (for example "what did we discuss", "what was my first message"), the server looks back through the whole saved chat, within a size limit, and tells the model how much of the chat it can see.
+### `DELETE /api/chats/:id`
+Requires login. Deletes owned chat and returns `{ "ok": true }` (`404` if invalid hex ID).
 
-**Streaming:** send `"stream": true` and the reply arrives as server-sent events (`Content-Type: text/event-stream`) instead of the JSON below: `delta` events carry `{ "text": "..." }`, a final `done` event carries `{ "chatId", "title", "updatedAt" }`, and an `error` event carries `{ "error", "code" }`. If the stream stalls after text was already sent, the text received so far is kept and saved with a short note that it was cut off. Without `stream` the server answers with the JSON below.
-
-**Response 200:**
-```json
-{ "text": "Here are your priorities...", "chatId": "66f0c0ffee...", "title": "Help me prioritize my tasks", "updatedAt": "2026-10-16T10:30:00.000Z" }
-```
-
-**Errors** always look like `{ "error": "<message safe to show the user>", "code": "..." }`:
-| Status | `code` | Meaning |
-|---|---|---|
-| 400 | `BAD_REQUEST`, `TOO_LONG`, `CHAT_FULL` | Invalid message, too long, or the chat is full |
-| 400, 413, 415 | `BAD_ATTACHMENT` | Invalid attachments, more than 3 files, more than 6 MB in total (413), or an unsupported file (415) |
-| 404 | `NOT_FOUND` | Chat does not exist |
-| 429 | `RATE_LIMIT`, `DAILY_LIMIT` | Too many messages |
-| 500 | `AI_CONFIG`, `SERVER_ERROR` | API key or server problem |
-| 502 / 503 | `AI_ERROR`, `AI_BUSY` | Gemini failed or is over its quota (a stalled first attempt is retried, then the fallback model is tried; with attachments the call is tried once) |
+### `POST /api/complete`
+Requires login + `aiLimiter` + `aiDailyLimiter`. Single-shot completion used by Action Mode, Day Derailed, insights, and note summaries (not persisted).
+- **Body:** `{ "prompt": string, "system": string? }` (`prompt` required non-empty string -> `400` if missing; sliced server-side to `12,000` chars prompt / `6,000` chars system).
+- **200:** `{ "text": "...", "incomplete": boolean, "finishReason": "..." }`.
 
 ---
 
-## `GET /api/chats`
-
-Lists the signed-in user's chats, newest first: `{ "chats": [{ "id", "title", "updatedAt" }] }`.
-
-## `GET /api/chats/:id`
-
-Returns one chat with all messages: `{ "chat": { "id", "title", "updatedAt", "messages": [{ "role", "content", "ts" }] } }`.
-
-## `DELETE /api/chats/:id`
-
-Deletes one chat: `{ "ok": true }`.
-
-## `PUT /api/me`
-
-Changes the signed-in user's display name. Body: `{ "name": "..." }` (1 to 60 characters, extra spaces are removed). Returns `{ "name", "email", "picture" }`. A name chosen here is kept when the user signs in again.
-
-## `DELETE /api/me`
-
-Deletes the signed-in user's NexOS data: workspace data, NexAI chats, study documents and sections, and push settings. The shared Google identity record is kept (other independently deployed apps may use it), but every device is signed out so none can write the deleted data back. Body must be `{ "confirm": "DELETE" }`, otherwise the server answers 400. Returns `{ "ok": true }` and clears the login cookie.
-
-## Push reminders
-
-Browser push for task reminders. Routes marked login need the cookie; `GET /api/push/config` does not.
+## Push Reminders
 
 ### `GET /api/push/config`
-`{ "enabled": true | false, "publicKey": "<VAPID public key>" | "" }`. `enabled` is `false` until the `VAPID_*` variables are set.
+No login required (`Cache-Control: no-store`). Returns `{ "enabled": boolean, "publicKey": string }`.
 
 ### `GET /api/push/preferences` and `PUT /api/push/preferences`
-Requires login. `GET` returns `{ "reminderTime": "09:00", "enabled": true, "timeZone": "Asia/Kolkata" }`. `PUT` accepts any of `reminderTime` (24-hour `HH:MM`), `enabled` (boolean) and `timeZone` (an IANA name), at least one of them, and returns `{ "ok": true, "reminderTime", "enabled", "timeZone" }`. Invalid values get `400`.
+Requires login. `GET` returns `{ "reminderTime": "09:00", "enabled": true, "timeZone": "Asia/Kolkata" }`. `PUT` validates `reminderTime` (`^([01]\d|2[0-3]):[0-5]\d$`), boolean `enabled`, and valid IANA `timeZone` (`<= 64` chars), requiring at least one field (`400` otherwise); returns `{ "ok": true, "reminderTime", "enabled", "timeZone" }`.
 
 ### `POST /api/push/subscribe` and `DELETE /api/push/subscribe`
-Requires login. `POST` body: `{ "subscription": { "endpoint": "https://...", "keys": { "p256dh": "...", "auth": "..." } } }`, answering `{ "ok": true }`. The endpoint must be `https` on a known push service, and the keys must be valid, otherwise `400`. Without `VAPID_*` the server answers `503` with `code: "PUSH_NOT_CONFIGURED"`. `DELETE` body: `{ "endpoint": "https://..." }`, answering `{ "ok": true }`.
+Requires login.
+- `POST` validates `{ "subscription": { "endpoint", "keys": { "p256dh", "auth" } } }` (`https:` URL `<= 2048` chars on known FCM, Mozilla, Windows, or Apple push hosts; 65-byte P-256 key and `>= 16`-byte auth secret), returning `400` on invalid input, `503 PUSH_NOT_CONFIGURED` if VAPID keys are unset, or `{ "ok": true }`.
+- `DELETE` expects `{ "endpoint": string }` (`400` if non-string) and returns `{ "ok": true }`.
 
 ### `POST /api/push/test`
-Requires login. Sends a test notification to the user's subscriptions: `{ "ok": true, "delivered": 1 }`. `404` when the user has no subscription, `503` with `PUSH_NOT_CONFIGURED`, and `502` when the push service rejects it.
+Requires login. Sends encrypted Web Push test alert; returns `503 PUSH_NOT_CONFIGURED`, `404` if no subscriptions, `502` if delivery failed across all subscriptions, or `200 { "ok": true, "delivered": number }`.
 
 ---
 
-## `POST /api/complete`
+## Study Studio (`/api/study`)
 
-Single-shot prompt completion. Simpler than `/api/chat`.
+All `/api/study/*` routes except `/calendar/callback` require login and scope all DB queries strictly by `req.userId`.
 
-**Limits:** shares the `/api/chat` limits (per signed-in user). Not saved.
+### Documents & Tutor (`lib/study.js`)
 
-**Request body:**
-```json
-{
-  "prompt": "Give me a one-line description for this task: 'Deep work session'",
-  "system": "You are a helpful assistant. Be concise."
-}
-```
+#### `GET /api/study/docs`
+Returns `{ "docs": [{ "id", "title", "subject", "fileName", "kind", "size", "pages", "chunkCount", "truncated", "createdAt" }], "usage": { "docs", "chunks", "maxDocs": 20, "maxChunks": 1500, "maxFileMB": 4 } }`.
 
-**Response 200:**
-```json
-{
-  "text": "Uninterrupted 90-minute focus block for high-priority work."
-}
-```
+#### `POST /api/study/docs`
+Requires login + `studyUploadLimiter` (`12/hr`) + `6 MB` body parser. Body: `{ "name", "data": "<base64>", "title"?, "subject"? }`. Sniffs `%PDF-` or UTF-8 `.txt`/`.md`/`.markdown` up to 4 MB / 300 PDF pages / 600,000 chars and splits into chunks (`<= 1,200` chars). Original bytes are not stored.
+- **201:** `{ "doc": { ... } }`
+- **Errors:** `400 BAD_DOCUMENT`, `403 STUDY_QUOTA` (20 docs or 1,500 chunks), `409 DOC_DUPLICATE`, `413 BAD_DOCUMENT`, `415 BAD_DOCUMENT`, `422 BAD_DOCUMENT` (scanned/unreadable PDF), `429 RATE_LIMIT`, `503 STUDY_BUSY` (concurrent upload in progress).
 
----
+#### `DELETE /api/study/docs/:id`
+Deletes document chunks, linked `StudyReview` items, and document record; returns `{ "ok": true }` or `404 NOT_FOUND`.
 
-## Study Studio
+#### `POST /api/study/ask`
+Requires `aiLimiter` + `aiDailyLimiter`. Body: `{ "question": string (2–600 chars), "docId"?, "history"?: [{ "role", "content" }] }` (`history` capped to 6 turns). Scopes `<= 66` chunks send full material (`mode: "full"`); larger scopes search MongoDB text index with up to 1 keyword-expansion call (`mode: "search"`).
+- **200:** `{ "found": true, "answer", "sources": [{ "n", "title", "page", "heading", "section", "snippet", "excerpt" }], "mode": "full" | "search" }` or `{ "found": false, "answer", "sources": [] }`.
+- **Errors:** `400 BAD_REQUEST`, `404 NOT_FOUND`, AI rate/upstream errors.
 
-Upload notes, then ask NexAI to tutor you from them. All routes require login and every query is filtered by the user id from the cookie, never by anything in the request body. Only the extracted text sections are stored (the original file is not kept). Study routes use the normal `{ "error", "code" }` error shape.
+#### `POST /api/study/quiz` and `POST /api/study/flashcards`
+Requires `aiLimiter` + `aiDailyLimiter`. Body: `{ "count"?, "level"? ("easy"|"medium"|"hard"), "docId"?, "topic"? }`.
+- `/quiz`: clamps `count` `3..10` (default `5`), shuffles 4-option MCQs, returns `{ "level", "questions": [{ "question", "options", "answer", "explanation", "source" }] }`.
+- `/flashcards`: clamps `count` `5..20` (default `10`), returns `{ "cards": [{ "front", "back", "source" }] }`.
+- **Errors:** `400 NO_CONTEXT` (`< 300` chars material), `404 NO_CONTEXT` / `NOT_FOUND`, `502 AI_ERROR`.
 
-### `GET /api/study/docs`
+### Mindmaps (`lib/study-mindmap.js`)
 
-Lists the user's documents, newest first.
+#### `GET /api/study/mindmaps`
+Lists up to `40` saved mindmaps newest first: `{ "mindmaps": [{ "id", "title", "topic", "sourceTitle", "documentId", "nodeCount", "updatedAt" }] }`.
 
-**Response 200:**
-```json
-{
-  "docs": [
-    { "id": "665f...", "title": "Biology ch 2", "subject": "Biology", "fileName": "ch2.pdf", "kind": "pdf",
-      "size": 482113, "pages": 12, "chunkCount": 31, "truncated": false, "createdAt": "2026-11-24T10:30:00.000Z" }
-  ],
-  "usage": { "docs": 1, "chunks": 31, "maxDocs": 20, "maxChunks": 1500, "maxFileMB": 4 }
-}
-```
+#### `GET /api/study/mindmaps/:id`
+Returns `{ "mindmap": { ...summary, "root": { "id", "label", "summary"?, "sourceRef"?, "children": [...] } } }`, or `404`.
 
-### `POST /api/study/docs`
+#### `POST /api/study/mindmaps/generate`
+Requires `aiLimiter` + `aiDailyLimiter`. Body: `{ "docId"?, "topic"? }`. Searches top 14 topic chunks or samples 24 chunks (`>= 300` chars) to generate an unsaved draft tree (`MAX_NODES = 65`, `MAX_DEPTH = 4`, `MAX_CHILDREN_PER_NODE = 8`).
+- **200:** `{ "draft": { "title", "topic", "sourceTitle", "documentId", "nodeCount", "root" } }` · **Errors:** `400 NO_CONTEXT`, `404 NO_CONTEXT` / `NOT_FOUND`, `502 AI_ERROR`.
 
-Uploads one document and reads it inside the request (no background queue). **Limits:** 6 MB JSON body, the file itself up to 4 MB, PDFs up to 300 pages, 12 uploads per hour per user, one file read at a time on the server. The body parser runs only after login and the upload limit.
+#### `POST /api/study/mindmaps`
+Saves a normalized mindmap (`MAX_MINDMAPS = 40` -> `409`). Body: `{ "title"?, "root", "topic"?, "sourceTitle"?, "documentId"? }` (`title` `>= 2` chars).
+- **201:** `{ "mindmap": { ...summary, "root" } }` · **Errors:** `400`, `404`, `409`.
 
-**Request body:**
-```json
-{ "name": "ch2.pdf", "data": "<base64 of the file>", "title": "Biology ch 2", "subject": "Biology" }
-```
-`title` and `subject` are optional (the title defaults to the file name). The type is decided from the real bytes: a text PDF (starts with `%PDF-`), or a `.txt`, `.md` or `.markdown` file in UTF-8.
+#### `PUT /api/study/mindmaps/:id`
+Updates `title`, `root`, and/or `topic` (`400` / `404`). Returns `{ "mindmap": { ...summary, "root" } }`.
 
-**Response 201:** `{ "doc": { ...same fields as in the list } }`
+#### `DELETE /api/study/mindmaps/:id`
+Deletes mindmap and returns `{ "ok": boolean }` (`404` if invalid hex ID).
 
-**Errors:** `400 BAD_DOCUMENT` (missing, empty or unreadable data), `413 BAD_DOCUMENT` (file too large, or a PDF over 300 pages), `415 BAD_DOCUMENT` (unsupported type), `422 BAD_DOCUMENT` (password-protected or damaged PDF, no readable text such as a scanned PDF, or reading took too long), `409 DOC_DUPLICATE` (the same file was uploaded before), `403 STUDY_QUOTA` (20 documents or 1,500 sections reached), `503 STUDY_BUSY` (another file is being read; try again), `429 RATE_LIMIT`.
+### Spaced Revision & Exam Planner (`lib/study-planner.js`)
 
-### `DELETE /api/study/docs/:id`
+#### `GET /api/study/reviews`
+Lists up to 300 review items ordered by `dueAt`: `{ "items": [{ "id", "topic", "prompt", "answer", "dueAt", "intervalDays", "repetitions", "lastRating", "lastReviewedAt", "documentId", "sourcePage" }], "due": number, "total": number, "nextDueAt": date | null }`.
 
-Deletes the sections first, then the document. Returns `{ "ok": true }`, or `404 NOT_FOUND` when the id is not one of the user's documents.
+#### `POST /api/study/reviews`
+Body: `{ "topic" (2–120 chars), "documentId"?, "prompt"?, "answer"?, "sourcePage"? }`. Deduplicates `{ userId, topic, documentId }` or enforces 500-item quota (`403`).
+- **201:** `{ "id", "topic", "dueAt", "updated"?: true }` · **Errors:** `400`, `403`, `404`.
 
-### `POST /api/study/ask`
+#### `POST /api/study/reviews/:id/rate`
+Body: `{ "rating": "again" | "hard" | "good", "timeZone"? }`. Schedules next due timestamp at local start-of-day (`again` 1d, `hard` 1–3d, `good` `[1, 3, 7, 14, 30]`d).
+- **200:** `{ "ok": true, "dueAt", "dueDateKey", "intervalDays", "repetitions", "lastRating" }` · **Errors:** `400`, `404`.
 
-Asks the tutor a question about the user's material. **Limits:** shares the per-user AI limits (30 per minute, 500 per day) with `/api/chat`.
+#### `DELETE /api/study/reviews/:id`
+Returns `{ "ok": boolean }` (`404` if invalid ID).
 
-**Request body:**
-```json
-{ "question": "How do plants make food?", "docId": "665f...", "history": [ { "role": "user", "content": "..." }, { "role": "assistant", "content": "..." } ] }
-```
-`docId` is optional and limits the search to one document (`404 NOT_FOUND` if it is not the user's). `history` is optional: up to the last 6 turns are used for follow-up questions. The question is 2 to 600 characters.
+#### `GET /api/study/plans`
+Lists exam plans sorted by `examDate`: `{ "plans": [{ "id", "title", "subject", "examDate", "dailyMinutes", "studyTime", "timeZone", "topics", "completedTopics" }] }`.
 
-**Small material is sent whole (4.4.0):** if the chosen scope has at most 66 sections (about 80,000 characters), every section is sent to Gemini in reading order, so a question that shares no words with the notes can still be answered. **Larger material is searched:** the best sections (up to 8) are found with a MongoDB text index (words from the question; no embeddings). If that finds fewer than 2 sections, one extra Gemini call asks for related keywords and the search is repeated with them; if the keyword call fails the request carries on without it. Either way Gemini is told to answer only from the excerpts. When there is nothing to read, no answer call is made.
+#### `POST /api/study/plans`
+Body: `{ "title" (>= 2 chars), "subject"?, "examDate", "dailyMinutes"? (clamped 10–600, default 60), "studyTime"? (HH:MM, default "18:00"), "timeZone"?, "topics" (1–80 non-empty items) }`. Rejects past dates (`< now - 1 day`) with `400`.
+- **201:** `{ "id" }`.
 
-**Response 200 (found):**
-```json
-{ "found": true, "answer": "Plants make food by photosynthesis ... [1]",
-  "sources": [ { "n": 1, "title": "Biology ch 2", "page": 4, "heading": "", "section": 7, "snippet": "Photosynthesis takes place in the chloroplasts..." } ] }
-```
-`sources` lists the sections the answer cites; if it cites none, a search answer lists all retrieved sections and a whole-material answer lists none. Each source also carries `excerpt` (up to 600 characters of the section, 4.4.0). `mode` is `"full"` (whole material sent) or `"search"`. `page` is `null` for TXT and Markdown files.
+#### `GET /api/study/plans/:id/schedule`
+Query params: `tz?`, `startTime?`. Returns `{ "planId", "title", "timeZone", "startTime", "blocks", "googleCalendarUrl" }` or `404`.
 
-**Response 200 (not found):** `{ "found": false, "answer": "I couldn't find that in your study material. ...", "sources": [] }`. This is also returned when the model reports that the sections do not contain the answer.
+#### `GET /api/study/plans/:id/calendar.ics`
+Query params: `tz?`, `startTime?`. Returns `Content-Type: text/calendar; charset=utf-8` attachment (`{slug}-revision.ics`) or `404`.
 
-**Errors:** `400 BAD_REQUEST`, `404 NOT_FOUND`, and the usual AI errors (`503 AI_BUSY`, `502 AI_ERROR`, `429 RATE_LIMIT`, `429 DAILY_LIMIT`).
+#### `PATCH /api/study/plans/:id/topics/:index`
+Toggles completion status of topic at integer `index` and returns `{ "ok": true, "completedTopics": string[] }` (`404` if plan or index missing).
 
----
+#### `POST /api/study/plans/:id/calendar/sync`
+Syncs scheduled blocks into Google Calendar (`privateExtendedProperty: nexosPlanId`), deleting stale orphaned events (`{ "ok": true, "sessions", "created", "updated", "deleted" }`). Returns `409 CALENDAR_NOT_CONNECTED`, `503 CALENDAR_NOT_CONFIGURED`, `401`, `404`, or `502`.
 
-### `POST /api/study/quiz` and `POST /api/study/flashcards` (4.4.0)
+#### `DELETE /api/study/plans/:id`
+Deletes the exam plan (and attempts Google Calendar cleanup if connected) and returns `{ "ok": true }`, or `404`.
 
-Writes practice material from the user's own sections. **Limits:** the same per-user AI limits as `/api/study/ask` (one Gemini call per request).
+### Google Calendar OAuth (`lib/study-planner.js`)
 
-**Request body:** `{ "count": 5, "level": "medium", "docId": "665f...", "topic": "osmosis" }`. `count` is clamped to 3 to 10 for a quiz (default 5) and 5 to 20 for flashcards (default 10); `level` is `easy`, `medium` (default) or `hard` and applies to quizzes only; `docId` and `topic` are optional. Without a topic the sections are spread evenly across the scope (up to 40); with a topic the best 12 matching sections are used.
+#### `GET /api/study/calendar/status`
+Requires login (`Cache-Control: private, no-store`). Returns `{ "connected": boolean, "configured": boolean }`.
 
-**Response 200 (quiz):** `{ "level": "medium", "questions": [ { "question": "...", "options": ["...", "...", "...", "..."], "answer": 2, "explanation": "...", "source": { "title": "Biology", "page": 4, "heading": "", "section": 7 } } ] }`. The options are shuffled on the server and `answer` is the 0-based index of the right one. Questions that are malformed (not exactly 4 distinct options, a bad answer index) are dropped.
+#### `GET /api/study/calendar/connect`
+Requires login. Returns `{ "url": "<Google OAuth consent URL>" }` with 10-minute signed JWT `state` (`503 CALENDAR_NOT_CONFIGURED` / `500` if misconfigured).
 
-**Response 200 (flashcards):** `{ "cards": [ { "front": "...", "back": "...", "source": { ... } } ] }`. `source` is `null` when the model gave no valid excerpt number.
+#### `GET /api/study/calendar/callback`
+Public OAuth redirect callback (`req.query.state`, `req.query.code`, or `req.query.error`). Encrypts and persists refresh token in `StudyCalendarConnection` and redirects to `/?study=revision&calendar=connected` (or `calendar=cancelled`), returning `400` / `500` / `503` on failure.
 
-**Errors:** `400 NO_CONTEXT` (too little text to write from), `404 NO_CONTEXT` (nothing matches the topic), `404 NOT_FOUND` (not the user's document), `502 AI_ERROR` (the model's reply could not be used), and the usual AI and rate-limit errors. Nothing is saved: quiz and deck progress stays in the browser.
-
----
-
-## Frontend ↔ Backend Integration
-
-When running with the backend, `app.js` calls `/api/chat` and `/api/complete` instead of hitting Gemini directly. The API key is never exposed to the browser.
-
-There is no standalone mode. All AI calls go through the backend, which calls Google Gemini with `GEMINI_API_KEY`.
-
-
-
-## Changes in 2.2.0
-- Unknown `/api/*` paths now return `404` with `{ "error": "Not found", "code": "NOT_FOUND" }` instead of the HTML page.
-- Requests whose `Origin` is neither the app's own host nor listed in `ALLOWED_ORIGINS` get `403` with `code: "ORIGIN_NOT_ALLOWED"`.
-- `GET/PUT /api/push/preferences` now include `timeZone` (an IANA name such as `Asia/Kolkata`). Reminders are evaluated in that zone; the default is `Asia/Kolkata`.
-- `POST /api/auth/logout` and `GET /api/push/config` no longer wait for the database.
-- `DELETE /api/me` also signs out every device (cookies issued before deletion are rejected).
-
-
-## Changes in 3.0.0
-- Added `GET /api/bootstrap` to return user identity and saved workspace in one authenticated startup request.
-- Workspace reads now return lean MongoDB results and select only the stored data field.
-- Versioned static assets can be cached immutably; application HTML is briefly cached with stale-while-revalidate.
-
-## Changes in 3.3.0
-- `POST /api/chat` accepts `attachments` (up to 3 files, 6 MB in total) and uses a 9 MB body limit for that route only. Other routes keep the 2 MB limit.
-- New error code `BAD_ATTACHMENT` (400, 413, 415).
-
-## Changes in 3.4.1 to 3.4.5
-- `POST /api/chat` accepts `"stream": true` and then answers with server-sent events (3.4.1); without it the JSON response is unchanged.
-- A stalled first Gemini attempt is retried after a short first-token timeout, then the fallback model is used (3.4.2).
-- Questions about earlier messages make the server look back through the whole saved chat, and the model is told how much of the chat it sees (3.4.3, 3.4.4).
-- A stream that stalls after text arrived keeps that text, saved with a short "cut off" note, instead of failing (3.4.5).
-
-## Changes in 3.4.6 to 3.5.0
-- No API changes. These releases changed Enterprise themes, the guest Sign in button and the NexAI chat buttons that add tasks, habits and notes (all in the browser; they use the existing workspace save).
-
-## Changes in 4.0.0
-- No API changes. Day derailed and the guest sample run in the browser: Day derailed sends one `POST /api/complete` request (signed-in users only) and applies approved changes to task due dates through the normal workspace save. The guest sample makes no request.
-
-## Changes in 4.1.0
-- New Study Studio routes: `GET` and `POST /api/study/docs`, `DELETE /api/study/docs/:id` and `POST /api/study/ask` (see above). `POST /api/study/docs` has its own 6 MB body limit and its own rate limit. `DELETE /api/me` now also deletes the user's study documents and sections.
-
-## Changes in 4.1.1
-- No API changes. Only the Day derailed and Study Studio dialogs changed (browser only).
-
-## Changes in 4.1.2
-- No API changes. Study Studio got a Classic sidebar entry and Enterprise sidebar/shortcut order changed (browser only).
-
-## Changes in 4.1.3
-- No API changes. Only two Enterprise sidebar icons changed (browser only).
-
-## Changes in 4.2.0
-- No API changes. Habit editing and the new habit statistics run in the browser and use the normal workspace save. A habit may now carry an optional `goal` (integer 1 to 7, days per week; missing means every day) inside the workspace document. The stored `streak` field is unchanged.
-
-## Changes in 4.3.0
-- No new routes. A habit in the workspace document may now carry `archived: true` (paused) and `remindAt` ("HH:MM" in the user's time zone). The existing push sweep also sends a habit reminder (`kind: "habit"`, `habitId`) when `remindAt` has passed, the habit is not paused or done today, and it is within three hours of that time. It follows the same on/off setting and push subscription as task alerts, and de-duplicates with the same `sentKeys` list.
-
-## Changes in 4.4.0
-- `POST /api/study/ask` now sends small material whole, adds one related-keywords call when a keyword search finds too little, and returns `excerpt` and `mode`. New routes `POST /api/study/quiz` and `POST /api/study/flashcards`.
-
-## Corrections in this revision
-- `GET /api/version` was listed here earlier, but the server has no such route. Use `GET /api/health`, which includes `version`.
-- Documented routes that were missing: `/api/config`, `/api/auth/google`, `/api/auth/logout`, `GET /api/me` and `/api/push/*`.
+#### `DELETE /api/study/calendar/connection`
+Requires login. Removes stored `StudyCalendarConnection` and returns `{ "ok": true }`.

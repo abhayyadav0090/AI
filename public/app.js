@@ -1205,6 +1205,20 @@ function clearSampleData() {
 function hideGuide() { state.hideGuide = true; saveState(); renderGuide(); }
 
 // "Getting started" checklist on the Dashboard. Steps tick themselves as the user does them.
+let classicGuideExpanded = null;
+function toggleClassicGuideExpanded() {
+  classicGuideExpanded = !Boolean(classicGuideExpanded);
+  const el = document.getElementById('guide-card');
+  if (el) {
+    el.classList.toggle('is-collapsed', !classicGuideExpanded);
+    const btn = el.querySelector('.guide-head-toggle');
+    if (btn) {
+      btn.setAttribute('aria-expanded', String(classicGuideExpanded));
+      btn.textContent = classicGuideExpanded ? 'Collapse' : 'Expand';
+    }
+  }
+}
+
 function renderGuide() {
   const el = document.getElementById('guide-card');
   if (!el) return;
@@ -1219,6 +1233,10 @@ function renderGuide() {
   const steps = allSteps.filter(s => !(isGuest() && s.view === 'ai')); // NexAI needs sign-in
   const doneCount = steps.filter(s => s.done).length;
   const hasSamples = state.tasks.some(isSampleTask) || state.habits.some(isSampleHabit) || state.notes.some(isSampleNote);
+  const isMobileViewport = typeof window !== 'undefined' && window.innerWidth <= 900;
+  if (classicGuideExpanded === null) classicGuideExpanded = !(isMobileViewport && doneCount > 0);
+  const expanded = isMobileViewport ? Boolean(classicGuideExpanded) : true;
+  el.classList.toggle('is-collapsed', !expanded);
   el.innerHTML = `
     <div class="guide-head">
       <div>
@@ -1226,6 +1244,7 @@ function renderGuide() {
         <div class="guide-sub">${doneCount} of ${steps.length} done</div>
       </div>
       <div class="guide-actions">
+        ${isMobileViewport ? `<button type="button" class="btn-sm guide-head-toggle" onclick="toggleClassicGuideExpanded()" aria-expanded="${expanded}">${expanded ? 'Collapse' : 'Expand'}</button>` : ''}
         ${hasSamples ? '<button class="btn-sm" onclick="clearSampleData()">Clear sample data</button>' : ''}
         <button class="btn-sm" onclick="hideGuide()">Hide</button>
       </div>
@@ -1638,6 +1657,8 @@ function renderKanban() {
     const tasks = state.tasks.filter(t => t.col === col && matchFn(t));
     visibleCount += tasks.length;
     if (count) count.textContent = tasks.length;
+    const tabCnt = document.getElementById('cl-kstab-' + col);
+    if (tabCnt) tabCnt.textContent = tasks.length;
     if (container) {
       container.innerHTML = tasks.map(t => `
         <div class="task-card" draggable="true" id="task-${t.id}"
@@ -1670,7 +1691,20 @@ function renderKanban() {
       emptyBanner.innerHTML = '';
     }
   }
+  const allTabCnt = document.getElementById('cl-kstab-all');
+  if (allTabCnt) allTabCnt.textContent = visibleCount;
   if (window.NexUI) NexUI.renderTaskList();
+}
+
+function setClassicKanbanStage(stage, btn) {
+  const clean = ['all', 'todo', 'inprogress', 'review', 'done'].includes(stage) ? stage : 'all';
+  const board = document.getElementById('kanban-board');
+  if (board) board.dataset.mobStage = clean;
+  document.querySelectorAll('#classic-kanban-stage-tabs .stage-tab-btn').forEach(b => {
+    const on = b.dataset.stage === clean;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-selected', String(on));
+  });
 }
 
 let classicKanbanFilter = 'all';
@@ -5223,7 +5257,10 @@ function applyClassicAdaptiveVisuals() {
   const ap = getClassicAdaptivePrefs();
   if (!ap) return;
   const pill = document.getElementById('classic-preset-pill');
-  if (pill) pill.textContent = (NexAdaptive.PRESETS[ap.profileId]?.label || 'Custom').replace(' Workspace', '');
+  const shortPreset = (NexAdaptive.PRESETS[ap.profileId]?.label || 'Custom').replace(' Workspace', '');
+  if (pill) pill.textContent = shortPreset;
+  const mobPresetLbl = document.getElementById('classic-mobile-preset-label');
+  if (mobPresetLbl) mobPresetLbl.textContent = shortPreset;
   document.querySelectorAll('#classic-dash-presets .dash-preset-btn').forEach(b => {
     const on = b.dataset.preset === ap.profileId;
     b.classList.toggle('active', on);
@@ -5565,8 +5602,6 @@ function applyClassicSidebarPrefs() {
   });
   const spacer = nav.querySelector('.nav-spacer');
   if (spacer) spacer.style.order = '90';
-  const recentHost = document.getElementById('classic-nav-recent');
-  if (recentHost) recentHost.style.order = '95';
 
   // Pinned bar
   const pinHost = document.getElementById('classic-nav-pinned');
@@ -5586,45 +5621,6 @@ function applyClassicSidebarPrefs() {
         : '';
     }
     pinHost.querySelectorAll('.sidebar-aux-item').forEach(btn => btn.classList.toggle('active', btn.dataset.cview === activeCanon));
-  }
-
-  // Recent bar (fixed 3-slot pool avoids DOM churn on view switch, excludes active & pinned)
-  if (recentHost) {
-    const rec = typeof NexAdaptive.getVisibleRecent === 'function'
-      ? NexAdaptive.getVisibleRecent(ap, { activeView: activeCanon, availableViews: Object.keys(CLASSIC_VIEW_META) })
-      : ap.navigation.recent.filter(v => CLASSIC_VIEW_META[v] && v !== activeCanon && !ap.navigation.pinned.includes(v) && (v === 'dashboard' || !ap.navigation.hidden.includes(v))).slice(0, 3);
-    if (!recentHost.dataset.clsSlotsReady) {
-      recentHost.dataset.clsSlotsReady = '1';
-      recentHost.innerHTML = '<div class="sidebar-aux-label">Recent</div>'
-        + '<div class="sidebar-aux-empty" hidden>No recent views yet</div>'
-        + [0, 1, 2].map(() =>
-          '<button type="button" class="sidebar-aux-item" hidden><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg><span></span></button>'
-        ).join('');
-    }
-    recentHost.hidden = false;
-    const emptyEl = recentHost.querySelector('.sidebar-aux-empty');
-    if (emptyEl) emptyEl.hidden = rec.length > 0;
-    recentHost.querySelectorAll('.sidebar-aux-item').forEach((btn, i) => {
-      const v = rec[i];
-      if (!v) {
-        btn.hidden = true;
-        btn.classList.remove('active');
-        btn.removeAttribute('aria-current');
-        delete btn.dataset.cview;
-        btn.onclick = null;
-        const lbl = btn.querySelector('span');
-        if (lbl) lbl.textContent = '';
-        return;
-      }
-      const m = CLASSIC_VIEW_META[v];
-      btn.hidden = false;
-      btn.dataset.cview = v;
-      btn.classList.toggle('active', activeCanon === v);
-      if (activeCanon === v) btn.setAttribute('aria-current', 'page'); else btn.removeAttribute('aria-current');
-      btn.querySelector('use')?.setAttribute('href', `#i-${m.icon}`);
-      btn.querySelector('span').textContent = m.label;
-      btn.onclick = v === 'study' ? () => { closeSidebar(); openStudyStudio(); } : () => switchView(m.classicView);
-    });
   }
 }
 
@@ -5658,16 +5654,8 @@ function renderClassicMobileNav() {
 }
 
 function recordClassicNavVisit(name) {
-  if (typeof NexAdaptive === 'undefined' || !currentUser) return;
-  const validCanon = typeof NexAdaptive.resolveValidViewId === 'function' ? NexAdaptive.resolveValidViewId(name) : '';
-  if (!validCanon) return;
-  const updated = NexAdaptive.recordVisit(getClassicAdaptivePrefs(), validCanon);
-  if (updated !== state.adaptivePrefs) {
-    state.adaptivePrefs = updated;
-    NexAdaptive.writeDevicePrefs(classicAdaptiveIdentity(), updated);
-    if (typeof cacheState === 'function') cacheState();
-  }
-  try { if (name !== 'study') localStorage.setItem('nexos_classic_last_view_v1', name); } catch (_) {}
+  if (!currentUser) return;
+  try { if (name && name !== 'study') localStorage.setItem('nexos_classic_last_view_v1', name); } catch (_) {}
 }
 
 const _origActivateClassicStudyView = activateClassicStudyView;
@@ -6222,6 +6210,10 @@ movePalette = function (delta) {
 
 document.addEventListener('keydown', e => {
   if (!currentUser) return;
+  if (e.key === 'Escape' && document.getElementById('classic-horizon-edit-modal')?.classList.contains('is-open')) {
+    closeClassicHorizonEditModal(false);
+    return;
+  }
   if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyF') {
     e.preventDefault();
     toggleClassicFocusMode();
@@ -6231,3 +6223,137 @@ document.addEventListener('keydown', e => {
     toggleClassicFocusMode(false);
   }
 });
+
+// ---------- NEXOS 5.0.0 HORIZON EDIT HOME SHEET & KEYBOARD GUARD ----------
+let classicHorizonBaseline = null;
+let classicHorizonTimerBaseline = null;
+let classicHorizonDirty = false;
+
+function openClassicHorizonEditModal() {
+  const modal = document.getElementById('classic-horizon-edit-modal');
+  if (!modal || typeof NexAdaptive === 'undefined') return;
+  classicHorizonBaseline = JSON.parse(JSON.stringify(getClassicAdaptivePrefs()));
+  classicHorizonTimerBaseline = {
+    focus: document.getElementById('focus-duration')?.value || '25',
+    short: document.getElementById('short-duration')?.value || '5',
+    long: document.getElementById('long-duration')?.value || '15',
+  };
+  classicHorizonDirty = false;
+  renderClassicHorizonEditModal();
+  modal.style.display = 'flex';
+  modal.classList.add('is-open');
+}
+
+function closeClassicHorizonEditModal(commitChanges) {
+  const modal = document.getElementById('classic-horizon-edit-modal');
+  if (!modal) return;
+  if (commitChanges) {
+    if (classicHorizonDirty) {
+      const curr = JSON.parse(JSON.stringify(getClassicAdaptivePrefs()));
+      commitClassicAdaptivePrefs(curr, { renderControls: true });
+      notify('Home layout saved.');
+    }
+  } else if (classicHorizonDirty && classicHorizonBaseline) {
+    if (classicHorizonTimerBaseline && !pomState.running) {
+      const put = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+      put('focus-duration', classicHorizonTimerBaseline.focus);
+      put('short-duration', classicHorizonTimerBaseline.short);
+      put('long-duration', classicHorizonTimerBaseline.long);
+      updateDurations();
+    }
+    commitClassicAdaptivePrefs(classicHorizonBaseline, { skipSave: true, preserveTimestamp: true, renderControls: true });
+    notify('Changes discarded.');
+  }
+  classicHorizonBaseline = null;
+  classicHorizonTimerBaseline = null;
+  classicHorizonDirty = false;
+  modal.classList.remove('is-open');
+  modal.style.display = 'none';
+}
+
+function previewClassicHorizonChange(nextPrefs) {
+  if (typeof NexAdaptive === 'undefined' || !nextPrefs) return;
+  classicHorizonDirty = true;
+  commitClassicAdaptivePrefs(nextPrefs, { skipSave: true });
+  renderClassicHorizonEditModal();
+}
+
+function previewClassicHorizonPreset(presetId) {
+  if (typeof NexAdaptive === 'undefined') return;
+  const next = NexAdaptive.applyPreset(presetId, getClassicAdaptivePrefs());
+  const p = NexAdaptive.PRESETS[presetId];
+  if (p && !pomState.running) {
+    const put = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+    put('focus-duration', p.timer.focus); put('short-duration', p.timer.short); put('long-duration', p.timer.long);
+    updateDurations();
+  }
+  previewClassicHorizonChange(next);
+}
+
+function resetClassicHorizonLayout() {
+  if (typeof NexAdaptive === 'undefined') return;
+  previewClassicHorizonChange(NexAdaptive.resetDashboardLayout(getClassicAdaptivePrefs()));
+}
+
+function renderClassicHorizonEditModal() {
+  const ap = getClassicAdaptivePrefs();
+  if (!ap || typeof NexAdaptive === 'undefined') return;
+  const badge = document.getElementById('classic-horizon-preview-badge');
+  if (badge) {
+    badge.textContent = classicHorizonDirty ? 'Previewing unsaved changes' : 'Current layout';
+    badge.dataset.dirty = classicHorizonDirty ? '1' : '0';
+  }
+  const pGrid = document.getElementById('classic-horizon-preset-grid');
+  if (pGrid) {
+    pGrid.innerHTML = Object.values(NexAdaptive.PRESETS).map(p => `
+      <button type="button" class="preset-card ${ap.profileId === p.id ? 'active' : ''}" data-horizon-preset="${p.id}" aria-pressed="${ap.profileId === p.id}" onclick="previewClassicHorizonPreset('${p.id}')">
+        <strong>${escHtml(p.label.replace(' Workspace', ''))}</strong>
+        <span>${escHtml(p.description)}</span>
+      </button>`).join('');
+  }
+  const wList = document.getElementById('classic-horizon-widget-list');
+  if (wList) {
+    wList.innerHTML = ap.workspace.widgets.map((wId, idx) => {
+      const hidden = ap.workspace.hiddenWidgets.includes(wId);
+      const size = ap.workspace.widgetSizes[wId] || 'normal';
+      const title = CLASSIC_WIDGET_NAMES[wId] || wId;
+      return `
+        <div class="settings-item-row" data-horizon-widget="${wId}">
+          <span class="settings-item-title">${escHtml(title)}</span>
+          <span class="settings-item-actions">
+            <button type="button" class="btn-sm" onclick="previewClassicHorizonChange(NexAdaptive.moveWidget(getClassicAdaptivePrefs(), '${wId}', -1))" ${idx === 0 ? 'disabled' : ''} aria-label="Move ${escHtml(title)} up">↑</button>
+            <button type="button" class="btn-sm" onclick="previewClassicHorizonChange(NexAdaptive.moveWidget(getClassicAdaptivePrefs(), '${wId}', 1))" ${idx === ap.workspace.widgets.length - 1 ? 'disabled' : ''} aria-label="Move ${escHtml(title)} down">↓</button>
+            <select class="select-inline" style="height:32px;padding:0 8px;font-size:12px" aria-label="${escHtml(title)} size" onchange="previewClassicHorizonChange(NexAdaptive.setWidgetSize(getClassicAdaptivePrefs(), '${wId}', this.value))">
+              <option value="normal" ${size === 'normal' ? 'selected' : ''}>Standard</option>
+              <option value="compact" ${size === 'compact' ? 'selected' : ''}>Compact</option>
+              <option value="wide" ${size === 'wide' ? 'selected' : ''}>Wide</option>
+            </select>
+            <button type="button" class="btn-sm" onclick="previewClassicHorizonChange(NexAdaptive.toggleWidgetHidden(getClassicAdaptivePrefs(), '${wId}', ${!hidden}))">${hidden ? 'Show' : 'Hide'}</button>
+          </span>
+        </div>`;
+    }).join('');
+  }
+}
+
+(function initClassicMobileKeyboardGuard() {
+  if (typeof document === 'undefined' || !window.addEventListener) return;
+  const syncKb = () => {
+    const active = document.activeElement;
+    const isText = Boolean(active && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName) && !['checkbox', 'radio', 'button', 'submit', 'file'].includes(active.type));
+    const narrow = window.innerWidth <= 900;
+    const vv = window.visualViewport;
+    const shrunk = Boolean(vv && vv.height < window.innerHeight * 0.78);
+    document.body.classList.toggle('mob-keyboard-open', Boolean(narrow && isText && (shrunk || /ai-input|note-content|note-title|home-ask/.test(active.id || ''))));
+  };
+  document.addEventListener('focusin', syncKb, true);
+  document.addEventListener('focusout', () => setTimeout(syncKb, 80), true);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', syncKb);
+  let wasCompact = window.innerWidth <= 900;
+  window.addEventListener('resize', () => {
+    const isCompact = window.innerWidth <= 900;
+    if (isCompact !== wasCompact) {
+      wasCompact = isCompact;
+      if (typeof renderGuide === 'function') renderGuide();
+    }
+  });
+})();

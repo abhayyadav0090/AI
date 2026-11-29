@@ -18,9 +18,9 @@
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@400;600;700;800&display=swap">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet"></noscript>
-<script src="/push-client.js?v=4.9.3" defer></script>
-<script src="/adaptive.js?v=4.9.3" defer></script>
-<script src="/onboarding.js?v=4.9.3" defer></script>
+<script src="/push-client.js?v=5.0.0" defer></script>
+<script src="/adaptive.js?v=5.0.0" defer></script>
+<script src="/onboarding.js?v=5.0.0" defer></script>
 
 <style>
 /* ==========================================================================
@@ -1023,9 +1023,9 @@ body.zen-mode .focus-main-panel {
   border: none; background: transparent; height: 100vh; height: 100dvh; justify-content: center;
 }
 .zen-exit-btn {
-  display: none; position: fixed; top: 20px; right: 20px; z-index: 100;
+  display: none !important; position: fixed; top: 20px; right: 20px; z-index: 100;
 }
-body.zen-mode .zen-exit-btn { display: inline-flex; }
+body.zen-mode .zen-exit-btn { display: inline-flex !important; }
 
 /* ==========================================================================
    HABIT TRACKER & 12-WEEK HEATMAP
@@ -2036,21 +2036,11 @@ html[data-minimal="1"] .quick-action-strip { display: none !important; }
 .ent-pin-chip:hover { background: var(--bg-card-hover); color: var(--text-main); border-color: var(--border-medium); }
 .ent-pin-chip.active { background: var(--bg-card-active); color: var(--text-main); font-weight: 600; border-color: var(--accent-primary); }
 .ent-pin-chip svg { width: 13px; height: 13px; flex-shrink: 0; }
-.ent-sidebar-aux.ent-sidebar-recent { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border-subtle); margin-bottom: 2px; }
 .ent-sidebar-aux[hidden] { display: none !important; }
 .ent-aux-head { display: flex; align-items: center; justify-content: space-between; padding: 2px 8px 3px; }
 .ent-aux-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text-muted); }
-.ent-aux-empty { padding: 4px 10px 6px; font-size: 11.5px; color: var(--text-muted); opacity: 0.85; }
-.ent-aux-empty[hidden] { display: none !important; }
 .ent-aux-edit-btn { border: 0; background: transparent; color: var(--text-muted); font-size: 10.5px; font-weight: 600; cursor: pointer; padding: 2px 5px; border-radius: 4px; }
 .ent-aux-edit-btn:hover { background: var(--bg-card-hover); color: var(--text-main); }
-.ent-aux-item {
-  display: flex; align-items: center; gap: 9px; width: 100%; padding: 6px 10px; min-height: 31px;
-  border: 1px solid transparent; border-radius: var(--radius-sm); background: transparent; color: var(--text-secondary);
-  font-size: 12.5px; font-weight: 500; cursor: pointer; text-align: left; transition: background 0.14s ease, color 0.14s ease;
-}
-.ent-aux-item:hover { background: var(--bg-card-hover); color: var(--text-main); }
-.ent-aux-item.active { background: var(--bg-card-active); color: var(--text-main); font-weight: 600; border-color: var(--border-medium); }
 
 .ent-nav-group { display: flex; flex-direction: column; gap: 2px; }
 .ent-nav-group + .ent-nav-group { margin-top: 8px; }
@@ -2217,7 +2207,6 @@ body.ent-dash-customizing .dash-card { cursor: grab; }
 .ent-dash-adaptive-bar .btn-secondary, .ent-dash-adaptive-bar .quick-action-chip { min-height: 34px; }
 .btn-secondary.active { background: var(--bg-card-active); border-color: var(--accent-primary); color: var(--text-main); font-weight: 600; }
 .ent-nav-pin-dot { font-size: 11px; opacity: 0.85; }
-.ent-aux-item[hidden] { display: none !important; }
 .modal-dialog-card { background: linear-gradient(var(--bg-surface), var(--bg-surface)), var(--bg-app); }
 .modal-overlay-backdrop { z-index: 2600; background: rgba(0, 0, 0, 0.78); backdrop-filter: blur(14px); }
 .ent-num-input { width: 62px; padding: 5px 8px; border-radius: var(--radius-xs); border: 1px solid var(--border-medium); background: var(--bg-surface); color: var(--text-main); text-align: center; font-family: var(--font-mono); font-size: 12.5px; }
@@ -2256,9 +2245,154 @@ body.ent-dash-customizing .dash-card { cursor: grab; }
 .command-result-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .command-result-sub { font-size: 11.5px; color: var(--text-muted); }
 .command-result-item.active { background: var(--bg-card-hover); color: var(--text-main); outline: 1px solid var(--accent-primary); }
+
+/* ==========================================================================
+   NEXOS 5.0.0 HORIZON — ENTERPRISE MOBILE HOME & EDIT SHEET
+   ========================================================================== */
+.ent-mobile-ask-form { display: none; }
+.ent-mobile-edit-trigger { display: none; }
+.ent-horizon-sheet { width: min(560px, 100%); max-height: 90dvh; display: flex; flex-direction: column; overflow: hidden; }
+.ent-horizon-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-right: 2px; }
+.ent-horizon-badge { display: inline-flex; align-items: center; margin-top: 3px; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; background: var(--bg-card-hover); color: var(--accent-primary); }
+.ent-horizon-badge[data-dirty="1"] { background: rgba(245, 158, 11, 0.16); color: var(--priority-medium); }
+.ent-horizon-sub { font-size: 12px; color: var(--text-secondary); margin: 0 0 8px; }
+.ent-horizon-footer { flex: 0 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border-subtle); }
+.ent-horizon-footer-end { display: flex; gap: 8px; justify-content: flex-end; }
+@media (max-width: 768px) {
+  .topbar { height: 50px !important; }
+  .view-content-wrapper { padding: 8px 12px calc(80px + env(safe-area-inset-bottom, 0px)) !important; }
+  #pane-dashboard .view-banner { margin-bottom: 6px !important; gap: 2px 8px !important; align-items: baseline; }
+  #pane-dashboard .view-headline { font-size: 19px !important; font-weight: 700 !important; line-height: 1.15 !important; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #pane-dashboard .view-subheadline { font-size: 11px !important; margin-top: 1px !important; opacity: 0.78; }
+  #pane-dashboard .view-actions-cluster { display: none !important; }
+
+  .ent-mobile-ask-form {
+    display: flex; align-items: center; gap: 8px; min-height: 40px;
+    padding: 2px 4px 2px 12px; margin-bottom: 6px; border-radius: 999px;
+    background: var(--bg-card); border: 1px solid var(--border-medium);
+  }
+  .ent-mobile-ask-form .ent-mob-sparkle { color: var(--accent-primary); font-size: 14px; flex-shrink: 0; }
+  .ent-mobile-ask-form input { flex: 1; min-width: 0; min-height: 36px; border: 0; background: transparent; color: var(--text-main); font-size: 13.5px; outline: none; }
+  .ent-mobile-ask-send { width: 34px; height: 34px; border-radius: 999px; border: 0; background: var(--accent-primary); color: var(--text-on-accent); font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; cursor: pointer; }
+
+  #pane-dashboard .quick-action-strip {
+    flex-wrap: nowrap !important; overflow-x: auto !important; overflow-y: hidden;
+    padding: 4px 6px !important; gap: 5px !important; margin-bottom: 6px !important;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch; border-radius: 12px !important;
+  }
+  #pane-dashboard .quick-action-strip::-webkit-scrollbar { display: none; }
+  #pane-dashboard .quick-action-strip .quick-action-label { display: none !important; }
+  #pane-dashboard .quick-action-strip .quick-action-chip { flex: 0 0 auto; white-space: nowrap; min-height: 32px !important; padding: 4px 10px !important; font-size: 11.5px; }
+
+  #ent-dash-adaptive-bar { padding: 0 !important; margin-bottom: 6px !important; gap: 6px !important; border: 0 !important; background: transparent !important; box-shadow: none !important; }
+  #ent-dash-adaptive-bar .ent-dash-presets { display: none !important; }
+  #ent-dash-adaptive-bar .ent-dash-actions { width: 100%; justify-content: flex-start; align-items: center; gap: 6px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  #ent-dash-adaptive-bar .ent-dash-actions::-webkit-scrollbar { display: none; }
+  #ent-dash-adaptive-bar .ent-dash-actions > button[onclick*="openEnterpriseSettingsModal"],
+  #ent-dash-adaptive-bar .ent-dash-actions > button[hidden] { display: none !important; }
+  #ent-dash-adaptive-bar .ent-mobile-edit-trigger {
+    display: inline-flex; align-items: center; gap: 4px; flex: 0 0 auto; white-space: nowrap;
+    border-color: var(--accent-primary); background: var(--bg-card-hover); color: var(--text-main); font-weight: 600;
+  }
+  #ent-dash-adaptive-bar .btn-secondary { flex: 0 0 auto; white-space: nowrap; min-height: 32px !important; padding: 4px 10px !important; font-size: 11.5px; border-radius: 999px; }
+
+  #pane-dashboard .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 6px !important; margin-bottom: 8px !important;
+  }
+  #pane-dashboard .kpi-card {
+    padding: 7px 10px !important; border-radius: 12px !important; cursor: pointer;
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "title val" "sub sub"; align-items: baseline; column-gap: 6px;
+  }
+  #pane-dashboard .kpi-header { display: contents; }
+  #pane-dashboard .kpi-title { grid-area: title; font-size: 10px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #pane-dashboard .kpi-icon { display: none; }
+  #pane-dashboard .kpi-value { grid-area: val; font-size: 18px !important; line-height: 1.1 !important; margin: 0 !important; font-variant-numeric: tabular-nums; justify-self: end; }
+  #pane-dashboard .kpi-footer { grid-area: sub; font-size: 10px !important; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; opacity: 0.85; }
+
+  #ent-dashboard-grid { grid-template-columns: minmax(0, 1fr) !important; gap: 8px !important; margin-bottom: 12px !important; }
+  #ent-dashboard-grid .dash-card { padding: 10px 12px !important; border-radius: 14px !important; min-width: 0; max-width: 100%; overflow: hidden; }
+  #ent-dashboard-grid .dash-card-header { margin-bottom: 6px !important; gap: 8px; }
+  #ent-dashboard-grid .dash-card-title { font-size: 14px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #ent-dashboard-grid .dash-card-action { flex-shrink: 0; font-size: 11.5px; }
+  #ent-dashboard-grid .dash-task-item { padding: 7px 8px !important; gap: 6px !important; min-width: 0; max-width: 100%; }
+  #ent-dashboard-grid .dash-task-main { flex: 1 1 0; min-width: 0; overflow: hidden; }
+  #ent-dashboard-grid .dash-task-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #ent-dashboard-grid .priority-badge,
+  #ent-dashboard-grid .dash-task-focus-btn { flex-shrink: 0; }
+  body.mob-keyboard-open .mobile-bottom-nav { transform: translateY(115%); pointer-events: none; }
+  .mobile-bottom-nav { transition: transform 0.16s ease; }
+
+  /* Priority 2 & 4: Mobile Bottom Nav Active Pill + Mobile Modules Polish */
+  .mobile-bottom-nav { padding: 4px 6px env(safe-area-inset-bottom, 0px); height: calc(60px + env(safe-area-inset-bottom, 0px)); }
+  .mob-nav-item { position: relative; min-width: 0; border-radius: 12px; gap: 2px; padding: 3px 2px; }
+  .mob-nav-item.active .mob-nav-icon {
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: 2px 12px; border-radius: 999px; background: rgba(139, 92, 246, 0.18);
+  }
+  .mob-nav-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  #pane-kanban .view-banner,
+  #pane-focus .view-banner,
+  #pane-habits .view-banner,
+  #pane-notes .view-banner,
+  #pane-calendar .view-banner,
+  #pane-analytics .view-banner { margin-bottom: 10px !important; gap: 6px !important; }
+  #pane-kanban .view-headline,
+  #pane-focus .view-headline,
+  #pane-habits .view-headline,
+  #pane-notes .view-headline,
+  #pane-calendar .view-headline,
+  #pane-analytics .view-headline { font-size: 20px !important; }
+  #pane-kanban .view-subheadline,
+  #pane-focus .view-subheadline,
+  #pane-habits .view-subheadline,
+  #pane-calendar .view-subheadline { display: none !important; }
+
+  .ent-kanban-stage-tabs {
+    display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; margin-bottom: 10px;
+    padding-bottom: 2px; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  .ent-kanban-stage-tabs::-webkit-scrollbar { display: none; }
+  .ent-stage-tab-btn {
+    flex: 0 0 auto; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+    min-height: 34px; padding: 4px 11px; border-radius: 999px;
+    border: 1px solid var(--border-subtle); background: var(--bg-card); color: var(--text-secondary);
+    font-size: 12px; font-weight: 500; cursor: pointer;
+  }
+  .ent-stage-tab-btn.active { border-color: var(--accent-primary); background: var(--bg-card-active); color: var(--text-main); font-weight: 600; }
+  .ent-stage-tab-cnt { font-family: var(--font-mono); font-size: 10.5px; opacity: 0.8; }
+  #pane-kanban .kanban-toolbar { margin-bottom: 8px; gap: 8px; }
+  #pane-kanban .kanban-filter-group { display: flex; flex-wrap: nowrap; overflow-x: auto; max-width: 100%; padding-bottom: 2px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  #pane-kanban .kanban-filter-group::-webkit-scrollbar { display: none; }
+  #pane-kanban .kanban-filter-group .filter-btn { flex: 0 0 auto; white-space: nowrap; }
+  #pane-kanban #kanban-search-input { max-width: none !important; width: 100%; }
+  .kanban-board-grid[data-mob-stage="todo"] .kanban-column:not([data-col="todo"]),
+  .kanban-board-grid[data-mob-stage="inprogress"] .kanban-column:not([data-col="inprogress"]),
+  .kanban-board-grid[data-mob-stage="review"] .kanban-column:not([data-col="review"]),
+  .kanban-board-grid[data-mob-stage="done"] .kanban-column:not([data-col="done"]) { display: none !important; }
+  .kanban-board-grid[data-mob-stage]:not([data-mob-stage="all"]) { display: block !important; overflow: visible !important; }
+  .kanban-board-grid[data-mob-stage]:not([data-mob-stage="all"]) .kanban-column { width: 100% !important; flex: none !important; }
+  .focus-main-panel { padding: 18px 14px; gap: 14px; }
+  .pomo-large-ring-container { width: min(215px, 62vw); margin: 4px 0; }
+  .pomo-time-display { font-size: clamp(36px, 11vw, 50px); }
+  .notes-sidebar-pane { max-height: 165px; }
+  .note-editor-pane { min-height: 360px; }
+}
+.ent-kanban-stage-tabs { display: none; }
+@media (max-width: 768px) { .ent-kanban-stage-tabs { display: flex; } }
+@media (max-width: 520px) {
+  .task-card-meta-bar > span:last-child { display: none; }
+}
+@media (max-width: 560px) {
+  #modal-ent-edit-home { padding: 0; align-items: flex-end; }
+  #modal-ent-edit-home .ent-horizon-sheet { width: 100%; max-height: 90dvh; border-radius: var(--radius-lg) var(--radius-lg) 0 0; padding: 14px; }
+  #modal-ent-edit-home .ent-settings-list-row { flex-direction: column; align-items: stretch; gap: 6px; padding: 9px 10px; }
+  #modal-ent-edit-home .ent-row-actions { justify-content: flex-start; }
+}
 </style>
 <script>(()=>{try{var D=document.documentElement,L=localStorage,S=(k,v)=>v&&D.setAttribute('data-'+k,v),t=L.getItem('nexos_enterprise_theme');t={'fluent-dark':'apple-dark','fluent-light':'apple-light','material-dark':'apple-dark','material-light':'apple-light'}[t]||t;if(['apple-dark','apple-light','cyber-aubergine', 'cobalt-lime-dark', 'violet-orchid-dark'].indexOf(t)>-1)S('theme',t);var u=JSON.parse(L.getItem('nexos_last_user_v1')||'null'),k='nexos_adaptive_guest_v1';if(L.getItem('nexos_guest_mode_v1')!=='1'&&u&&(u.email||u._id||u.id)){var s=String(u.email||u._id||u.id).trim().toLowerCase(),h=2166136261;for(var i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);k='nexos_adaptive_user_'+(h>>>0).toString(36);}var cfg=JSON.parse(L.getItem(k)||'null')||{},p=cfg.appearance;if(p){S('density',p.interfaceDensity);S('text-scale',p.textScale&&String(p.textScale));S('reduced-motion',p.reducedMotion&&'1');S('contrast',p.highContrast&&'high');S('accent',p.accentPreset);}}catch(e){}})();</script>
-<link rel="manifest" href="/manifest.json?v=4.9.3">
+<link rel="manifest" href="/manifest.json?v=5.0.0">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 </head>
 <body>
@@ -2348,8 +2482,6 @@ body.ent-dash-customizing .dash-card { cursor: grab; }
             </div>
           </section>
         </nav>
-
-        <div class="ent-sidebar-aux ent-sidebar-recent" id="ent-nav-recent" aria-label="Recently visited" hidden></div>
       </div>
     </div>
 
@@ -2489,6 +2621,12 @@ body.ent-dash-customizing .dash-card { cursor: grab; }
           </div>
         </div>
 
+        <form class="ent-mobile-ask-form" id="ent-mobile-ask-form" onsubmit="return askEnterpriseFromHome(event)" role="search" aria-label="Ask NexAI">
+          <span class="ent-mob-sparkle" aria-hidden="true">✦</span>
+          <input id="ent-mobile-ask-input" type="text" maxlength="4000" autocomplete="off" placeholder="Ask NexAI anything…" aria-label="Ask NexAI">
+          <button type="submit" class="ent-mobile-ask-send" aria-label="Send to NexAI">↑</button>
+        </form>
+
         <div id="ent-welcome-host" hidden></div>
         <!-- Quick-start (shown only for a new, empty workspace that has no goal yet) -->
         <div class="dash-card" id="qs-card" hidden style="padding:16px 18px;margin-bottom:16px">
@@ -2504,22 +2642,22 @@ body.ent-dash-customizing .dash-card { cursor: grab; }
 
         <!-- KPI Cards -->
         <div class="kpi-grid">
-          <div class="kpi-card">
+          <div class="kpi-card" role="button" tabindex="0" onclick="switchNexusView('kanban')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();switchNexusView('kanban');}" aria-label="Open Kanban board">
             <div class="kpi-header"><span class="kpi-title">Active Tasks</span><span class="kpi-icon">▦</span></div>
             <div class="kpi-value" id="kpi-tasks-val">0</div>
             <div class="kpi-footer"><span class="kpi-trend-positive" id="kpi-tasks-trend">Open sprint tasks</span></div>
           </div>
-          <div class="kpi-card">
+          <div class="kpi-card" role="button" tabindex="0" onclick="switchNexusView('focus')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();switchNexusView('focus');}" aria-label="Open Deep Focus">
             <div class="kpi-header"><span class="kpi-title">Focus Time</span><span class="kpi-icon">◎</span></div>
             <div class="kpi-value" id="kpi-focus-val">0m</div>
             <div class="kpi-footer"><span class="kpi-trend-positive" id="kpi-focus-trend">Deep work today</span></div>
           </div>
-          <div class="kpi-card">
+          <div class="kpi-card" role="button" tabindex="0" onclick="switchNexusView('habits')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();switchNexusView('habits');}" aria-label="Open Habit Mastery">
             <div class="kpi-header"><span class="kpi-title">Habits Today</span><span class="kpi-icon">◈</span></div>
             <div class="kpi-value" id="kpi-habits-val">0%</div>
             <div class="kpi-footer"><span class="kpi-trend-positive" id="kpi-habits-trend">Done today</span></div>
           </div>
-          <div class="kpi-card">
+          <div class="kpi-card" role="button" tabindex="0" onclick="switchNexusView('notes')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();switchNexusView('notes');}" aria-label="Open Smart Notes">
             <div class="kpi-header"><span class="kpi-title">Smart Notes</span><span class="kpi-icon">◧</span></div>
             <div class="kpi-value" id="kpi-notes-val">0</div>
             <div class="kpi-footer"><span>Knowledge briefs</span></div>
@@ -2547,6 +2685,7 @@ body.ent-dash-customizing .dash-card { cursor: grab; }
             <button type="button" class="quick-action-chip ent-preset-chip" data-preset="minimal" onclick="applyEnterprisePreset('minimal')">Minimal</button>
           </div>
           <div class="ent-dash-actions">
+            <button type="button" class="btn-secondary ent-mobile-edit-trigger" id="ent-mobile-edit-home-btn" onclick="openEnterpriseEditHomeSheet()" aria-haspopup="dialog">✨ <span id="ent-mobile-preset-label">Balanced</span><span class="dash-edit-suffix"> · Edit</span></button>
             <button type="button" class="btn-secondary" id="ent-dash-customize-btn" onclick="toggleEnterpriseDashCustomize()" aria-pressed="false">Customize Layout</button>
             <button type="button" class="btn-secondary" id="ent-dash-reset-btn" onclick="resetEnterpriseDashboardLayout()" hidden>Reset Layout</button>
             <button type="button" class="btn-secondary" onclick="openEnterpriseSettingsModal('workspace')" title="Open workspace settings">Settings</button>
@@ -2643,6 +2782,13 @@ body.ent-dash-customizing .dash-card { cursor: grab; }
           <input type="search" id="kanban-search-input" placeholder="Search sprint tasks or #tags…" aria-label="Search sprint tasks or tags" class="inline-add-input" style="max-width:240px" oninput="filterKanbanSearch(this.value)">
         </div>
         <div class="kanban-filter-empty" id="ent-kanban-filter-empty" hidden></div>
+        <div class="ent-kanban-stage-tabs" id="ent-kanban-stage-tabs" role="tablist" aria-label="Kanban stages">
+          <button type="button" class="ent-stage-tab-btn active" role="tab" aria-selected="true" data-stage="all" onclick="setEnterpriseKanbanStage('all', this)">All <span class="ent-stage-tab-cnt" id="ent-kstab-all">0</span></button>
+          <button type="button" class="ent-stage-tab-btn" role="tab" aria-selected="false" data-stage="todo" onclick="setEnterpriseKanbanStage('todo', this)">To Do <span class="ent-stage-tab-cnt" id="ent-kstab-todo">0</span></button>
+          <button type="button" class="ent-stage-tab-btn" role="tab" aria-selected="false" data-stage="inprogress" onclick="setEnterpriseKanbanStage('inprogress', this)">Progress <span class="ent-stage-tab-cnt" id="ent-kstab-inprogress">0</span></button>
+          <button type="button" class="ent-stage-tab-btn" role="tab" aria-selected="false" data-stage="review" onclick="setEnterpriseKanbanStage('review', this)">Review <span class="ent-stage-tab-cnt" id="ent-kstab-review">0</span></button>
+          <button type="button" class="ent-stage-tab-btn" role="tab" aria-selected="false" data-stage="done" onclick="setEnterpriseKanbanStage('done', this)">Done <span class="ent-stage-tab-cnt" id="ent-kstab-done">0</span></button>
+        </div>
 
         <!-- 4-Column Board -->
         <div class="kanban-board-grid">
@@ -3600,6 +3746,37 @@ body.ent-dash-customizing .dash-card { cursor: grab; }
   </div>
 </div>
 
+<!-- ENTERPRISE HORIZON EDIT HOME SHEET -->
+<div class="modal-overlay-backdrop" id="modal-ent-edit-home" onclick="if(event.target===this) closeEnterpriseEditHomeSheet(false)">
+  <div class="modal-dialog-card ent-horizon-sheet" role="dialog" aria-modal="true" aria-labelledby="ent-horizon-edit-title">
+    <div class="modal-dialog-header">
+      <div>
+        <h3 class="modal-dialog-title" id="ent-horizon-edit-title">Edit Home &amp; Workspace</h3>
+        <span class="ent-horizon-badge" id="ent-horizon-preview-badge">Current layout</span>
+      </div>
+      <button type="button" class="modal-close-btn" onclick="closeEnterpriseEditHomeSheet(false)" aria-label="Cancel and close edit sheet">✕</button>
+    </div>
+    <div class="ent-horizon-body">
+      <div class="ent-settings-sec" style="margin-bottom:10px">
+        <h4>Workspace Preset</h4>
+        <div class="ent-preset-grid" id="ent-horizon-preset-grid"></div>
+      </div>
+      <div class="ent-settings-sec">
+        <h4>Dashboard Widgets</h4>
+        <p class="ent-horizon-sub">Reorder, resize, or hide widgets. Changes preview live and revert if you cancel.</p>
+        <div class="ent-settings-list" id="ent-horizon-widget-list"></div>
+      </div>
+    </div>
+    <div class="ent-horizon-footer">
+      <button type="button" class="btn-secondary" onclick="resetEnterpriseHorizonSheetLayout()">Reset</button>
+      <div class="ent-horizon-footer-end">
+        <button type="button" class="btn-secondary" onclick="closeEnterpriseEditHomeSheet(false)">Cancel</button>
+        <button type="button" class="btn-primary" onclick="closeEnterpriseEditHomeSheet(true)">Done</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- TOAST SHELF -->
 <div class="toast-shelf" id="toast-shelf"></div>
 
@@ -3792,7 +3969,7 @@ function activateEnterpriseStudyPane(opts = {}) {
   document.documentElement.classList.remove('view-ai-active');
   document.documentElement.classList.add('nexos-study-active');
   syncTopbarHeight();
-  document.querySelectorAll('.sidebar-nav .nav-btn, .ent-aux-item, .ent-pin-chip').forEach(b => {
+  document.querySelectorAll('.sidebar-nav .nav-btn, .ent-pin-chip').forEach(b => {
     const on = b.id === 'nav-study' || b.dataset.view === 'study';
     b.classList.toggle('active', on);
     if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
@@ -3825,7 +4002,7 @@ function switchNexusView(name, opts = {}) {
   document.querySelectorAll('.view-pane').forEach(p => p.classList.toggle('active', p.id === 'pane-' + name));
   document.documentElement.classList.toggle('view-ai-active', name === 'ai');
   syncTopbarHeight();
-  document.querySelectorAll('.sidebar-nav .nav-btn, .ent-aux-item, .ent-pin-chip').forEach(b => {
+  document.querySelectorAll('.sidebar-nav .nav-btn, .ent-pin-chip').forEach(b => {
     const on = b.dataset.view === name;
     b.classList.toggle('active', on);
     if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
@@ -4186,6 +4363,8 @@ function renderKanban() {
 
     visibleCount += tasks.length;
     if (countEl) countEl.textContent = tasks.length;
+    const stabCnt = document.getElementById('ent-kstab-' + stage);
+    if (stabCnt) stabCnt.textContent = tasks.length;
     col.innerHTML = tasks.map(t => {
       const dueStatus = t.due ? (t.due < td ? 'overdue' : t.due === td ? 'today' : '') : '';
       const subtasks = t.subtasks || [];
@@ -4231,6 +4410,8 @@ function renderKanban() {
       `;
     }).join('') || `<div style="padding:18px 10px;text-align:center;color:var(--text-muted);font-size:12px">No tasks in this stage</div>`;
   });
+  const allStabCnt = document.getElementById('ent-kstab-all');
+  if (allStabCnt) allStabCnt.textContent = visibleCount;
   const emptyBanner = document.getElementById('ent-kanban-filter-empty');
   if (emptyBanner) {
     const filteredOut = state.tasks.length > 0 && visibleCount === 0;
@@ -4239,6 +4420,17 @@ function renderKanban() {
       ? `<span>No sprint tasks match the current search or filter (${state.tasks.length} hidden).</span><button type="button" class="btn-secondary" onclick="resetEnterpriseKanbanFilters()">Clear filters</button>`
       : '';
   }
+}
+
+function setEnterpriseKanbanStage(stage) {
+  const clean = ['all', 'todo', 'inprogress', 'review', 'done'].includes(stage) ? stage : 'all';
+  const grid = document.querySelector('#pane-kanban .kanban-board-grid');
+  if (grid) grid.dataset.mobStage = clean;
+  document.querySelectorAll('#ent-kanban-stage-tabs .ent-stage-tab-btn').forEach(b => {
+    const on = b.dataset.stage === clean;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-selected', String(on));
+  });
 }
 
 function setEnterpriseTaskStage(task, stage) {
@@ -7708,26 +7900,14 @@ function buildMergedRoot(remoteRoot) {
 function adoptMergedIntoState(next) {
   const before = stableKey({ t: state.tasks, h: state.habits, n: state.notes, l: state.pomodoroLog });
   const apBefore = Number(state.adaptivePrefs && state.adaptivePrefs.updatedAt || 0);
-  const recBefore = Number(state.adaptivePrefs && state.adaptivePrefs.navigation && state.adaptivePrefs.navigation.recentUpdatedAt || 0);
   const fresh = classicRootToEnterprise(next, {});
   state.tasks = fresh.tasks; state.habits = fresh.habits; state.notes = fresh.notes; state.pomodoroLog = fresh.pomodoroLog;
   let apChanged = false;
   const apAfter = Number(fresh.adaptivePrefs && fresh.adaptivePrefs.updatedAt || 0);
-  const recAfter = Number(fresh.adaptivePrefs && fresh.adaptivePrefs.navigation && fresh.adaptivePrefs.navigation.recentUpdatedAt || 0);
-  if (fresh.adaptivePrefs && (apAfter > apBefore || recAfter > recBefore)) {
+  if (fresh.adaptivePrefs && apAfter > apBefore) {
     state.adaptivePrefs = fresh.adaptivePrefs;
-    if (apAfter > apBefore) {
-      if (fresh.density) state.density = fresh.density;
-      if (typeof initEnterpriseAdaptiveOnBoot === 'function') initEnterpriseAdaptiveOnBoot({ fromMerge: true });
-    } else {
-      if (typeof enterpriseAdaptiveIdentity === 'function' && typeof NexAdaptive !== 'undefined') {
-        NexAdaptive.writeDevicePrefs(enterpriseAdaptiveIdentity(), state.adaptivePrefs);
-      }
-      if (typeof applyEnterpriseSidebarPrefs === 'function') applyEnterpriseSidebarPrefs();
-      if (document.getElementById('modal-enterprise-settings')?.classList.contains('open') && typeof renderEnterpriseSettingsControls === 'function') {
-        renderEnterpriseSettingsControls();
-      }
-    }
+    if (fresh.density) state.density = fresh.density;
+    if (typeof initEnterpriseAdaptiveOnBoot === 'function') initEnterpriseAdaptiveOnBoot({ fromMerge: true });
     apChanged = true;
   }
   const logMins = (Array.isArray(fresh.pomodoroLog) ? fresh.pomodoroLog : []).reduce((s, l) => s + Math.max(0, Number(l && l.minutes) || 0), 0);
@@ -8777,10 +8957,10 @@ function applyEnterpriseAdaptiveVisuals() {
   renderEnterpriseMobileNav();
   renderEnterpriseFocusHud();
   const pill = document.getElementById('ent-preset-pill');
-  if (pill) {
-    const p = NexAdaptive.PRESETS[ap.profileId];
-    pill.textContent = p ? p.label.replace(' Workspace', '') : 'Custom';
-  }
+  const shortEntPreset = NexAdaptive.PRESETS[ap.profileId] ? NexAdaptive.PRESETS[ap.profileId].label.replace(' Workspace', '') : 'Custom';
+  if (pill) pill.textContent = shortEntPreset;
+  const mobEntLbl = document.getElementById('ent-mobile-preset-label');
+  if (mobEntLbl) mobEntLbl.textContent = shortEntPreset;
   document.querySelectorAll('#ent-dash-adaptive-bar .ent-preset-chip').forEach(btn => {
     const on = btn.dataset.preset === ap.profileId;
     btn.classList.toggle('active', on);
@@ -9182,58 +9362,6 @@ function applyEnterpriseSidebarPrefs() {
       if (on) btn.setAttribute('aria-current', 'page'); else btn.removeAttribute('aria-current');
     });
   }
-  const recBox = document.getElementById('ent-nav-recent');
-  if (recBox) {
-    if (!document.getElementById('ent-icon-sprite') && document.body) {
-      const sp = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      sp.id = 'ent-icon-sprite';
-      sp.setAttribute('hidden', '');
-      sp.setAttribute('aria-hidden', 'true');
-      sp.innerHTML = Object.keys(ENT_VIEW_META).map(k => {
-        const inner = (ENT_NAV_SVG[k] || '').replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
-        return `<symbol id="ent-ico-${k}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">${inner}</symbol>`;
-      }).join('');
-      document.body.appendChild(sp);
-    }
-    const valid = typeof NexAdaptive.getVisibleRecent === 'function'
-      ? NexAdaptive.getVisibleRecent(ap, { activeView, availableViews: Object.keys(ENT_VIEW_META) })
-      : ap.navigation.recent.filter(v => ENT_VIEW_META[v] && v !== activeView && !ap.navigation.pinned.includes(v) && (v === 'dashboard' || !ap.navigation.hidden.includes(v))).slice(0, 3);
-    if (!recBox.dataset.entSlotsReady) {
-      recBox.dataset.entSlotsReady = '1';
-      recBox.innerHTML = '<div class="ent-aux-head"><span class="ent-aux-label">Recent</span></div>'
-        + '<div class="ent-aux-empty" hidden>No recent views yet</div>'
-        + [0, 1, 2].map(() =>
-          '<button type="button" class="ent-aux-item" hidden><span class="nav-icon" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ent-ico-dashboard"/></svg></span><span></span></button>'
-        ).join('');
-    }
-    recBox.hidden = false;
-    const emptyEl = recBox.querySelector('.ent-aux-empty');
-    if (emptyEl) emptyEl.hidden = valid.length > 0;
-    recBox.querySelectorAll('.ent-aux-item').forEach((btn, i) => {
-      const v = valid[i];
-      if (!v) {
-        btn.hidden = true;
-        btn.classList.remove('active');
-        btn.removeAttribute('aria-current');
-        delete btn.dataset.view;
-        btn.removeAttribute('title');
-        btn.onclick = null;
-        if (btn.lastElementChild) btn.lastElementChild.textContent = '';
-        return;
-      }
-      const m = ENT_VIEW_META[v];
-      btn.hidden = false;
-      btn.dataset.view = v;
-      btn.title = m.label;
-      const on = activeView === v;
-      btn.classList.toggle('active', on);
-      if (on) btn.setAttribute('aria-current', 'page'); else btn.removeAttribute('aria-current');
-      const useEl = btn.querySelector('use');
-      if (useEl) useEl.setAttribute('href', '#ent-ico-' + v);
-      if (btn.lastElementChild) btn.lastElementChild.textContent = m.label;
-      btn.onclick = v === 'study' ? () => { closeSidebarDrawer(); openStudyStudio(); } : () => switchNexusView(v);
-    });
-  }
 }
 
 function toggleEnterpriseSidebarCompact() {
@@ -9256,18 +9384,11 @@ function toggleEnterpriseGroup(groupId) {
 }
 
 function recordEnterpriseNavVisit(viewName) {
-  if (typeof NexAdaptive === 'undefined') return;
-  const validCanon = typeof NexAdaptive.resolveValidViewId === 'function' ? NexAdaptive.resolveValidViewId(viewName) : '';
+  const validCanon = (typeof NexAdaptive !== 'undefined' && typeof NexAdaptive.resolveValidViewId === 'function')
+    ? NexAdaptive.resolveValidViewId(viewName)
+    : (ENT_VIEW_META[viewName] ? viewName : '');
   if (!validCanon) return;
   try { if (validCanon !== 'study') localStorage.setItem('nexos_ent_last_view_v1', validCanon); } catch (_) {}
-  const ap = getEnterpriseAdaptivePrefs();
-  if (!ap) return;
-  const next = NexAdaptive.recordVisit(ap, validCanon);
-  if (next !== ap) {
-    state.adaptivePrefs = next;
-    NexAdaptive.writeDevicePrefs(enterpriseAdaptiveIdentity(), next);
-    safeEnterpriseStorageSet(enterpriseLocalKey(), JSON.stringify(state));
-  }
   applyEnterpriseSidebarPrefs();
   renderEnterpriseMobileNav();
 }
@@ -9748,11 +9869,164 @@ window.addEventListener('DOMContentLoaded', () => {
   });
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
 });
+
+// ---------- NEXOS 5.0.0 HORIZON ENTERPRISE MOBILE ASK & EDIT SHEET ----------
+function askEnterpriseFromHome(event) {
+  event.preventDefault();
+  const input = document.getElementById('ent-mobile-ask-input');
+  const text = (input?.value || '').trim();
+  if (!text) { input?.focus(); return false; }
+  if (enterpriseSession && enterpriseSession.mode === 'guest') {
+    showToast('Sign in to ask NexAI. Everything else works locally.');
+    return false;
+  }
+  input.value = '';
+  switchNexusView('ai');
+  const aiInput = document.getElementById('ai-chat-input');
+  if (aiInput) {
+    aiInput.value = text;
+    aiInput.dispatchEvent(new Event('input', { bubbles: true }));
+    sendAIChatMessage();
+  }
+  return false;
+}
+
+let entHorizonBaseline = null;
+let entHorizonTimerBaseline = null;
+let entHorizonDirty = false;
+
+function openEnterpriseEditHomeSheet() {
+  if (typeof NexAdaptive === 'undefined') return;
+  entHorizonBaseline = JSON.parse(JSON.stringify(getEnterpriseAdaptivePrefs()));
+  entHorizonTimerBaseline = {
+    focus: document.getElementById('cfg-focus-min')?.value || '25',
+    short: document.getElementById('cfg-short-min')?.value || '5',
+    long: document.getElementById('cfg-long-min')?.value || '15',
+  };
+  entHorizonDirty = false;
+  renderEnterpriseEditHomeSheet();
+  openModal('modal-ent-edit-home');
+}
+
+function closeEnterpriseEditHomeSheet(commitChanges) {
+  if (commitChanges) {
+    if (entHorizonDirty) {
+      commitEnterpriseAdaptivePrefs(JSON.parse(JSON.stringify(getEnterpriseAdaptivePrefs())), { renderControls: true });
+      showToast('Home layout saved.');
+    }
+  } else if (entHorizonDirty && entHorizonBaseline) {
+    if (entHorizonTimerBaseline && !state.pomoRunning) {
+      const f = document.getElementById('cfg-focus-min'), sh = document.getElementById('cfg-short-min'), lg = document.getElementById('cfg-long-min');
+      if (f) f.value = entHorizonTimerBaseline.focus;
+      if (sh) sh.value = entHorizonTimerBaseline.short;
+      if (lg) lg.value = entHorizonTimerBaseline.long;
+      state.pomoMode = 'focus';
+      state.pomoTotalTime = Number(entHorizonTimerBaseline.focus) * 60;
+      state.pomoTimeRemaining = state.pomoTotalTime;
+      renderPomTimerUI();
+    }
+    commitEnterpriseAdaptivePrefs(entHorizonBaseline, { skipSave: true, preserveTimestamp: true, renderControls: true });
+    showToast('Changes discarded.');
+  }
+  entHorizonBaseline = null;
+  entHorizonTimerBaseline = null;
+  entHorizonDirty = false;
+  closeModal('modal-ent-edit-home');
+}
+
+function previewEnterpriseHorizonChange(nextPrefs) {
+  if (typeof NexAdaptive === 'undefined' || !nextPrefs) return;
+  entHorizonDirty = true;
+  commitEnterpriseAdaptivePrefs(nextPrefs, { skipSave: true });
+  renderEnterpriseEditHomeSheet();
+}
+
+function previewEnterpriseHorizonPreset(presetId) {
+  if (typeof NexAdaptive === 'undefined') return;
+  const preset = NexAdaptive.PRESETS[presetId];
+  if (preset && !state.pomoRunning) {
+    const f = document.getElementById('cfg-focus-min'), sh = document.getElementById('cfg-short-min'), lg = document.getElementById('cfg-long-min');
+    if (f) f.value = preset.timer.focus;
+    if (sh) sh.value = preset.timer.short;
+    if (lg) lg.value = preset.timer.long;
+    state.pomoMode = 'focus';
+    state.pomoTotalTime = preset.timer.focus * 60;
+    state.pomoTimeRemaining = state.pomoTotalTime;
+    renderPomTimerUI();
+  }
+  previewEnterpriseHorizonChange(NexAdaptive.applyPreset(presetId, getEnterpriseAdaptivePrefs()));
+}
+
+function resetEnterpriseHorizonSheetLayout() {
+  if (typeof NexAdaptive === 'undefined') return;
+  previewEnterpriseHorizonChange(NexAdaptive.resetDashboardLayout(getEnterpriseAdaptivePrefs()));
+}
+
+function renderEnterpriseEditHomeSheet() {
+  const ap = getEnterpriseAdaptivePrefs();
+  if (!ap || typeof NexAdaptive === 'undefined') return;
+  const badge = document.getElementById('ent-horizon-preview-badge');
+  if (badge) {
+    badge.textContent = entHorizonDirty ? 'Previewing unsaved changes' : 'Current layout';
+    badge.dataset.dirty = entHorizonDirty ? '1' : '0';
+  }
+  const pGrid = document.getElementById('ent-horizon-preset-grid');
+  if (pGrid) {
+    pGrid.innerHTML = Object.values(NexAdaptive.PRESETS).map(p => `
+      <button type="button" class="ent-preset-card ${ap.profileId === p.id ? 'active' : ''}" data-ent-horizon-preset="${p.id}" aria-pressed="${ap.profileId === p.id}" onclick="previewEnterpriseHorizonPreset('${p.id}')">
+        <strong>${escapeHtml(p.label.replace(' Workspace', ''))}</strong>
+        <span>${escapeHtml(p.description)}</span>
+      </button>`).join('');
+  }
+  const wList = document.getElementById('ent-horizon-widget-list');
+  if (wList) {
+    wList.innerHTML = ap.workspace.widgets.map((wId, idx) => {
+      const hidden = ap.workspace.hiddenWidgets.includes(wId);
+      const size = ap.workspace.widgetSizes[wId] || 'normal';
+      const title = ENT_WIDGET_LABELS[wId] || wId;
+      return `
+        <div class="ent-settings-list-row" data-ent-horizon-widget="${wId}">
+          <span class="ent-row-title">${escapeHtml(title)}</span>
+          <span class="ent-row-actions" style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">
+            <button type="button" class="btn-secondary" style="padding:4px 8px;min-height:30px;font-size:12px" onclick="previewEnterpriseHorizonChange(NexAdaptive.moveWidget(getEnterpriseAdaptivePrefs(), '${wId}', -1))" ${idx === 0 ? 'disabled' : ''} aria-label="Move ${escapeHtml(title)} up">↑</button>
+            <button type="button" class="btn-secondary" style="padding:4px 8px;min-height:30px;font-size:12px" onclick="previewEnterpriseHorizonChange(NexAdaptive.moveWidget(getEnterpriseAdaptivePrefs(), '${wId}', 1))" ${idx === ap.workspace.widgets.length - 1 ? 'disabled' : ''} aria-label="Move ${escapeHtml(title)} down">↓</button>
+            <select style="height:30px;padding:0 6px;border-radius:6px;border:1px solid var(--border-medium);background:var(--bg-surface);color:var(--text-main);font-size:12px" aria-label="${escapeHtml(title)} size" onchange="previewEnterpriseHorizonChange(NexAdaptive.setWidgetSize(getEnterpriseAdaptivePrefs(), '${wId}', this.value))">
+              <option value="normal" ${size === 'normal' ? 'selected' : ''}>Standard</option>
+              <option value="compact" ${size === 'compact' ? 'selected' : ''}>Compact</option>
+              <option value="wide" ${size === 'wide' ? 'selected' : ''}>Wide</option>
+            </select>
+            <button type="button" class="btn-secondary" style="padding:4px 9px;min-height:30px;font-size:12px" onclick="previewEnterpriseHorizonChange(NexAdaptive.toggleWidgetHidden(getEnterpriseAdaptivePrefs(), '${wId}', ${!hidden}))">${hidden ? 'Show' : 'Hide'}</button>
+          </span>
+        </div>`;
+    }).join('');
+  }
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && document.getElementById('modal-ent-edit-home')?.classList.contains('open')) {
+    closeEnterpriseEditHomeSheet(false);
+  }
+});
+
+(function initEnterpriseMobileKeyboardGuard() {
+  if (typeof document === 'undefined' || !window.addEventListener) return;
+  const syncKb = () => {
+    const active = document.activeElement;
+    const isText = Boolean(active && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName) && !['checkbox', 'radio', 'button', 'submit', 'file'].includes(active.type));
+    const narrow = window.innerWidth <= 768;
+    const vv = window.visualViewport;
+    const shrunk = Boolean(vv && vv.height < window.innerHeight * 0.78);
+    document.body.classList.toggle('mob-keyboard-open', Boolean(narrow && isText && (shrunk || /ai-chat-input|floating-chat-input|note-editor|ent-mobile-ask-input/.test(active.id || ''))));
+  };
+  document.addEventListener('focusin', syncKb, true);
+  document.addEventListener('focusout', () => setTimeout(syncKb, 80), true);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', syncKb);
+})();
 </script>
-<script src="attach.js?v=4.9.3" defer></script>
-<script src="chat-tasks.js?v=4.9.3" defer></script>
-<script src="habits.js?v=4.9.3" defer></script>
-<script src="derail.js?v=4.9.3" defer></script>
-<script src="study.js?v=4.9.3" defer></script>
+<script src="attach.js?v=5.0.0" defer></script>
+<script src="chat-tasks.js?v=5.0.0" defer></script>
+<script src="habits.js?v=5.0.0" defer></script>
+<script src="derail.js?v=5.0.0" defer></script>
+<script src="study.js?v=5.0.0" defer></script>
 </body>
 </html>

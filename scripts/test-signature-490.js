@@ -228,7 +228,7 @@ async function runBrowserSignatureSuite() {
     await cdp.send('Network.enable');
 
     // Verify all declared HTTP icon/manifest assets serve 200 OK
-    for (const urlPath of ['/favicon.svg', '/favicon.ico', '/favicon-16x16.png', '/favicon-32x32.png', '/apple-touch-icon.png', '/nexos-icon-192.png', '/nexos-icon-512.png', '/nexos-icon-maskable-512.png', '/manifest.json?v=4.9.3']) {
+    for (const urlPath of ['/favicon.svg', '/favicon.ico', '/favicon-16x16.png', '/favicon-32x32.png', '/apple-touch-icon.png', '/nexos-icon-192.png', '/nexos-icon-512.png', '/nexos-icon-maskable-512.png', '/manifest.json?v=5.0.0']) {
       const res = await fetch(`${base}${urlPath}`);
       assert.equal(res.status, 200, `Asset ${urlPath} serves 200 OK`);
     }
@@ -286,14 +286,10 @@ async function runBrowserSignatureSuite() {
       hideEnterpriseRailTooltip();
       setEnterpriseSidebarMode('expanded');
 
-      // Recent deduplication + constant-node SVG sprite href check
+      // Recent section intentionally removed from sidebar in NexOS 5.0.0
       switchNexusView('calendar');
       switchNexusView('dashboard');
-      const recentBtns = [...document.querySelectorAll('#ent-nav-recent .ent-aux-item:not([hidden])')];
-      const recentViews = recentBtns.map(b => b.dataset.view);
-      const calSlot = recentBtns.find(b => b.dataset.view === 'calendar');
-      const spriteId = (calSlot?.querySelector('use')?.getAttribute('href') || '').replace('#', '');
-      const recentSpriteOk = Boolean(spriteId && document.getElementById(spriteId));
+      const hasLegacyRecentEl = Boolean(document.getElementById('ent-nav-recent'));
 
       return {
         brandSvgOk: !!(brandSvg && brandSvg.width >= 16 && brandSvg.height >= 16),
@@ -311,7 +307,7 @@ async function runBrowserSignatureSuite() {
         tipVisibleClass: tipVisBeforeHide,
         tipText,
         tipVisibleOutside: !!(tipRect && tipVisBeforeHide && tipRect.left >= sbRect.right && tipText.includes('Deep Focus')),
-        recentDedupOk: recentViews.includes('calendar') && !recentViews.includes('dashboard') && !recentViews.includes('notes') && recentSpriteOk,
+        recentRemovedOk: !hasLegacyRecentEl,
       };
     })()`);
 
@@ -326,7 +322,7 @@ async function runBrowserSignatureSuite() {
     assert.equal(sbCheck.nextFocusedView, 'kanban', 'ArrowDown keyboard navigation moves focus to next visible destination');
     assert.ok(sbCheck.compactW <= 80, `Compact rail width <= 80px (got ${sbCheck.compactW}px)`);
     assert.equal(sbCheck.tipVisibleOutside, true, `Floating rail tooltip renders outside sidebar bounds without clipping (got tipLeft=${sbCheck.tipLeft}, sbRight=${sbCheck.sbRight}, visible=${sbCheck.tipVisibleClass}, text=${sbCheck.tipText})`);
-    assert.equal(sbCheck.recentDedupOk, true, 'Recent views exclude currently active and pinned items');
+    assert.equal(sbCheck.recentRemovedOk, true, 'Sidebar Recent section removed cleanly in Enterprise');
 
     // 2. Enterprise Settings Control Center: header, swatches, live preview, timer sync, search jump + clear, z-index > toast
     const setCheck = await cdp.eval(`(() => {

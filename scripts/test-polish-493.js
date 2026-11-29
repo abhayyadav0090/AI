@@ -94,57 +94,38 @@ async function waitForDevTools(port, timeoutMs = 10000) {
   throw new Error('Chrome DevTools failed to start');
 }
 
-function testAdaptiveRecentUnitRules() {
+function testAdaptiveRecentRemovalRules() {
   const dflt = NexAdaptive.buildDefaults('balanced');
-  assert.deepEqual(dflt.navigation.recent, [], 'Default recent starts empty with no placeholder views');
-  assert.equal(dflt.navigation.recentUpdatedAt, 0);
+  assert.equal('recent' in dflt.navigation, false, 'Default navigation no longer emits sidebar recent array');
+  assert.equal('recentUpdatedAt' in dflt.navigation, false, 'Default navigation no longer emits recentUpdatedAt');
+  assert.equal(NexAdaptive.recordVisit, undefined, 'Obsolete recordVisit helper removed cleanly');
+  assert.equal(NexAdaptive.getVisibleRecent, undefined, 'Obsolete getVisibleRecent helper removed cleanly');
 
-  const sanEmpty = NexAdaptive.sanitizePrefs({ navigation: { recent: ['invalid_view', 'dashboard', 'notes', 'notes'] } });
-  assert.deepEqual(sanEmpty.navigation.recent, ['dashboard', 'notes'], 'sanitizePrefs drops unknowns & duplicates without fabricating dashboard');
+  const migrated = NexAdaptive.sanitizePrefs({
+    profileId: 'study',
+    updatedAt: 5000,
+    navigation: {
+      pinned: ['focus', 'notes'],
+      order: ['dashboard', 'study', 'focus'],
+      recent: ['invalid_view', 'calendar', 'habits'],
+      recentUpdatedAt: 99999,
+    },
+  });
+  assert.equal(migrated.profileId, 'study', 'Legacy recent migration preserves profile preset');
+  assert.deepEqual(migrated.navigation.pinned, ['focus', 'notes'], 'Legacy recent migration preserves pinned destinations');
+  assert.equal(migrated.navigation.order[1], 'study', 'Legacy recent migration preserves nav order');
+  assert.equal('recent' in migrated.navigation, false, 'sanitizePrefs drops stale legacy recent list safely');
+
   assert.equal(NexAdaptive.resolveValidViewId('bogus-view'), '', 'Unknown view ID rejected cleanly');
   assert.equal(NexAdaptive.resolveValidViewId('pomodoro'), 'focus', 'Classic pomodoro maps cleanly to focus');
 
-  let prefs = dflt;
-  const untouched = NexAdaptive.recordVisit(prefs, 'totally-unknown');
-  assert.deepEqual(untouched.navigation.recent, [], 'Visiting unknown view never records a recent entry');
-
-  prefs = NexAdaptive.recordVisit(prefs, 'focus');
-  prefs = NexAdaptive.recordVisit(prefs, 'habits');
-  prefs = NexAdaptive.recordVisit(prefs, 'analytics');
-  prefs = NexAdaptive.recordVisit(prefs, 'calendar');
-  prefs = NexAdaptive.recordVisit(prefs, 'kanban'); // pinned by default
-  prefs = NexAdaptive.recordVisit(prefs, 'notes');  // pinned by default
-  assert.ok(prefs.navigation.recentUpdatedAt > 0, 'recordVisit updates recentUpdatedAt');
-  assert.equal(prefs.updatedAt, 0, 'recordVisit preserves updatedAt === 0 so welcome/reset semantics stay intact');
-
-  // With kanban & notes & dashboard pinned, and notes active: should still show 3 non-pinned recent destinations!
-  const visible = NexAdaptive.getVisibleRecent(prefs, { activeView: 'notes' });
-  assert.deepEqual(visible, ['calendar', 'analytics', 'habits'], 'Visible recent stays 3 even after visiting pinned destinations');
-
-  // Re-visiting an older view moves it to newest without duplicating
-  prefs = NexAdaptive.recordVisit(prefs, 'focus');
-  assert.equal(prefs.navigation.recent.filter((v) => v === 'focus').length, 1);
-  assert.equal(prefs.navigation.recent[0], 'focus');
-  assert.deepEqual(NexAdaptive.getVisibleRecent(prefs, { activeView: 'dashboard' }), ['focus', 'calendar', 'analytics']);
-
-  // Preserving recent across applyPreset vs resetting in restoreDefaults
-  const presetSwitched = NexAdaptive.applyPreset('study', prefs);
-  assert.equal(presetSwitched.navigation.recent[0], 'focus', 'applyPreset preserves navigation history');
-  const restored = NexAdaptive.restoreDefaults(prefs);
-  assert.deepEqual(restored.navigation.recent, [], 'restoreDefaults clears recent history');
+  const restored = NexAdaptive.restoreDefaults(migrated);
   assert.equal(restored.appearance.accentPreset, 'theme', 'restoreDefaults restores default theme accent');
-
-  // mergePrefsWithDevice keeps newer recent even when updatedAt is older/zero
-  const remoteOlder = { ...NexAdaptive.buildDefaults('balanced'), updatedAt: 5000, navigation: { ...dflt.navigation, recent: ['analytics'], recentUpdatedAt: 100 } };
-  const merged = NexAdaptive.mergePrefsWithDevice(remoteOlder, prefs);
-  assert.deepEqual(merged.navigation.recent.slice(0, 4), ['focus', 'notes', 'kanban', 'calendar'], 'mergePrefsWithDevice picks newer recentUpdatedAt across devices/shells');
-  assert.deepEqual(NexAdaptive.getVisibleRecent(merged, { activeView: 'dashboard' }), ['focus', 'calendar', 'analytics']);
-  assert.equal(merged.updatedAt, 5000, 'mergePrefsWithDevice keeps newer layout updatedAt');
-  console.log('NexOS 4.9.3 unit Recent & Adaptive merge rules passed.');
+  console.log('NexOS 5.0.0 adaptive migration & Recent removal unit checks passed.');
 }
 
 async function main() {
-  testAdaptiveRecentUnitRules();
+  testAdaptiveRecentRemovalRules();
 
   const browserPath = findBrowser();
   if (!browserPath) {
@@ -216,58 +197,24 @@ async function main() {
     const token = jwt.sign({ id: uid }, process.env.JWT_SECRET, { expiresIn: '2h' });
     await cdp.send('Network.setCookie', { name: 'token', value: token, url: base, httpOnly: true });
 
-    // 1. ENTERPRISE RECENT LIFECYCLE + DOM NODE STABILITY + SETTINGS AUDIT
+    // 1. ENTERPRISE RECENT REMOVAL + SETTINGS AUDIT
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
     await cdp.send('Page.navigate', { url: `${base}/enterprise` });
     await cdp.waitFor('document.readyState === "complete" && typeof enterpriseSession !== "undefined" && enterpriseSession.ready === true');
 
-    const recentLifecycle = await cdp.eval(`(() => {
-      const snap = () => {
-        const box = document.getElementById('ent-nav-recent');
-        const empty = box.querySelector('.ent-aux-empty');
-        const vis = [...box.querySelectorAll('.ent-aux-item')].filter(b => !b.hidden).map(b => ({
-          view: b.dataset.view, label: b.textContent.trim(), href: b.querySelector('use')?.getAttribute('href')
-        }));
-        return { slotCount: box.querySelectorAll('.ent-aux-item').length, emptyVisible: Boolean(empty && !empty.hidden), vis };
-      };
-      const atBoot = snap();
-      switchNexusView('bogus_invalid'); // invalid view ID ignored
-      const afterInvalid = state.adaptivePrefs.navigation.recent.slice();
+    const recentRemovalCheck = await cdp.eval(`(() => {
       switchNexusView('focus');
       switchNexusView('habits');
-      switchNexusView('analytics');
-      switchNexusView('calendar');
-      const fourUnpinned = snap();
-      // Visiting pinned views keeps 3 non-pinned Recent items!
-      switchNexusView('kanban');
-      switchNexusView('notes');
-      const afterPinned = snap();
-      // Open Study Studio counts as visiting study
-      openStudyStudio();
-      switchNexusView('ai');
-      const onAi = snap();
-      // Re-visiting habits moves it to front without duplicates
-      switchNexusView('habits');
       switchNexusView('dashboard');
-      const onDash = snap();
-      return { atBoot, afterInvalid, fourUnpinned, afterPinned, onAi, onDash };
+      return {
+        entRecentEl: document.getElementById('ent-nav-recent'),
+        hasPinnedHost: Boolean(document.getElementById('ent-nav-pinned')),
+        navKeysOk: 'recent' in (state.adaptivePrefs?.navigation || {}) === false,
+      };
     })()`);
-
-    assert.equal(recentLifecycle.atBoot.emptyVisible, true, 'Empty Recent state shown on fresh boot');
-    assert.deepEqual(recentLifecycle.atBoot.vis, [], 'No fabricated recent items on boot');
-    assert.deepEqual(recentLifecycle.afterInvalid, [], 'Unknown view ID rejected');
-    assert.deepEqual(recentLifecycle.fourUnpinned.vis.map((x) => x.view), ['analytics', 'habits', 'focus']);
-    assert.deepEqual(recentLifecycle.afterPinned.vis.map((x) => x.view), ['calendar', 'analytics', 'habits'], 'Pinned views do not reduce visible recent count');
-    assert.deepEqual(recentLifecycle.onAi.vis.map((x) => x.view), ['study', 'calendar', 'analytics'], 'Study Studio included accurately in Recent');
-    assert.deepEqual(recentLifecycle.onDash.vis.map((x) => x.view), ['habits', 'ai', 'study'], 'Re-visit promotes destination to top without duplicate');
-    assert.equal(recentLifecycle.onDash.slotCount, 3, 'Fixed 3-slot Recent pool prevents DOM growth');
-    assert.ok(recentLifecycle.onDash.vis.every((x) => x.href === `#ent-ico-${x.view}` && x.label.length > 0));
-
-    // Reload persistence in Enterprise
-    await cdp.send('Page.reload', { ignoreCache: true });
-    await cdp.waitFor('document.readyState === "complete" && typeof enterpriseSession !== "undefined" && enterpriseSession.ready === true');
-    const entAfterReload = await cdp.eval(`[...document.querySelectorAll('#ent-nav-recent .ent-aux-item')].filter(b => !b.hidden).map(b => b.dataset.view)`);
-    assert.deepEqual(entAfterReload, ['habits', 'ai', 'study'], 'Recent order survives reload cleanly');
+    assert.equal(recentRemovalCheck.entRecentEl, null, 'Enterprise sidebar Recent container removed intentionally');
+    assert.equal(recentRemovalCheck.hasPinnedHost, true, 'Enterprise Pinned section stays intact');
+    assert.equal(recentRemovalCheck.navKeysOk, true, 'No stale Recent navigation array in Enterprise prefs');
 
     // Enterprise Settings 9-viewport audit @ 120% textScale + compact density + Daylight contrast check
     await cdp.eval(`updateEnterpriseAppearancePref('textScale', 120); updateEnterpriseAppearancePref('interfaceDensity', 'compact'); openEnterpriseSettingsModal('all');`);
@@ -324,12 +271,12 @@ async function main() {
     // Reset Enterprise prefs & restore reduced motion before switching to Classic
     await cdp.eval(`updateEnterpriseAppearancePref('accentPreset', 'theme'); updateEnterpriseAppearancePref('reducedMotion', false);`);
 
-    // 2. CROSS-SHELL RECENT SYNC -> CLASSIC + ACCENT EMPHASIS + CLASSIC SETTINGS + MODULE BUG FIXES
+    // 2. CLASSIC RECENT REMOVAL -> ACCENT EMPHASIS + CLASSIC SETTINGS + MODULE BUG FIXES
     await cdp.send('Page.navigate', { url: `${base}/classic` });
-    await cdp.waitFor('document.readyState === "complete" && typeof currentUser !== "undefined" && Boolean(currentUser) && document.getElementById("classic-nav-recent")?.dataset?.clsSlotsReady === "1"');
+    await cdp.waitFor('document.readyState === "complete" && typeof currentUser !== "undefined" && Boolean(currentUser)');
 
-    const classicCrossRecent = await cdp.eval(`[...document.querySelectorAll('#classic-nav-recent .sidebar-aux-item')].filter(b => !b.hidden).map(b => b.dataset.cview)`);
-    assert.deepEqual(classicCrossRecent, ['habits', 'ai', 'study'], 'Classic inherits Enterprise recent navigation history seamlessly');
+    const classicRecentEl = await cdp.eval(`document.getElementById('classic-nav-recent')`);
+    assert.equal(classicRecentEl, null, 'Classic sidebar Recent container removed intentionally');
 
     // Classic Accent Emphasis across all 4 design+theme combinations & all 5 options
     const classicAccentCheck = await cdp.eval(`(() => {
@@ -375,7 +322,7 @@ async function main() {
     // Classic Accent survives reload & theme switch; reset restores default
     await cdp.eval(`updateClassicAppearancePref('accentPreset', 'violet'); NexUI.setDesign('google'); NexUI.setTheme('light');`);
     await cdp.send('Page.reload', { ignoreCache: true });
-    await cdp.waitFor('document.readyState === "complete" && typeof currentUser !== "undefined" && Boolean(currentUser) && document.getElementById("classic-nav-recent")?.dataset?.clsSlotsReady === "1"');
+    await cdp.waitFor('document.readyState === "complete" && typeof currentUser !== "undefined" && Boolean(currentUser)');
     await cdp.eval(`NexUI.setDesign('apple'); NexUI.setTheme('dark');`);
     assert.equal(await cdp.eval(`document.documentElement.dataset.accent`), 'violet', 'Classic Accent persists across reload and theme change');
     await cdp.eval(`window.confirm = () => true; resetAllClassicPreferences();`);

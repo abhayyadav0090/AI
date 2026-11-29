@@ -208,12 +208,11 @@ async function waitWs(port) {
       const tcApple = document.getElementById('toasts').getBoundingClientRect();
       r.appleToastClear = Math.round(tcApple.left) >= Math.round(sb.getBoundingClientRect().right);
 
-      // ZD-005: Recent list deduplicates active, pinned, and hidden destinations
+      // ZD-005 (5.0.0 Horizon): Recent section intentionally removed from Classic sidebar
       switchView('habits');
       switchView('notes');
       switchView('dashboard');
-      const recLabels = [...document.querySelectorAll('#classic-nav-recent button')].map(b => b.textContent.trim());
-      r.recentExcludesHome = !recLabels.includes('Home');
+      r.recentRemovedOk = document.getElementById('classic-nav-recent') === null;
 
       // ZD-007 & ZD-009 & ZD-015: Settings Guest Notifications + 6-pin cap + Modal stacks above Toasts
       openProfile('all');
@@ -263,7 +262,7 @@ async function waitWs(port) {
     assert.equal(cRes.appleCmpW, 64, 'Glass compact rail shrinks to 64px instead of expanding');
     assert.equal(cRes.appleCmpMain, '88px');
     assert.equal(cRes.appleToastClear, true, 'Glass compact toast clears sidebar');
-    assert.equal(cRes.recentExcludesHome, true, 'Recent destinations exclude active view');
+    assert.equal(cRes.recentRemovedOk, true, 'Recent section removed cleanly from Classic sidebar');
     assert.equal(cRes.modalAboveToasts, true, 'Classic modals stack cleanly above toast shelf');
     assert.equal(cRes.guestNotifEmpty, false, 'Guest Settings Notifications never renders dead empty state');
     assert.equal(cRes.guestNotifHasInfo, true, 'Guest Settings Notifications displays push guidance card');

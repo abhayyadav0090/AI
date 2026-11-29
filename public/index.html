@@ -16,9 +16,9 @@
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap">
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="style.css?v=4.9.3">
-<link rel="stylesheet" href="design.css?v=4.9.3">
-<link rel="manifest" href="manifest.json?v=4.9.3">
+<link rel="stylesheet" href="style.css?v=5.0.0">
+<link rel="stylesheet" href="design.css?v=5.0.0">
+<link rel="manifest" href="manifest.json?v=5.0.0">
 <meta name="theme-color" content="#131314">
 <script>
   /* Apply saved design, theme and adaptive workspace tokens before first paint so there is no flash. */
@@ -145,7 +145,6 @@
       <button class="nav-item" id="nav-study" data-view="study" data-group="growth" data-tooltip="Study Studio" onclick="closeSidebar();openStudyStudio()"><svg class="ic nav-icon" aria-hidden="true"><use href="#i-book"/></svg><span class="nav-label">Study Studio</span></button>
       <button class="nav-item" data-view="ai" data-group="growth" data-tooltip="NexAI" onclick="switchView('ai')"><svg class="ic nav-icon" aria-hidden="true"><use href="#i-sparkle"/></svg><span class="nav-label">NexAI</span><span class="nav-badge">AI</span></button>
       <div class="nav-spacer"></div>
-      <div class="sidebar-aux sidebar-recent" id="classic-nav-recent" aria-label="Recently visited" hidden></div>
       <button class="nav-item" id="nav-profile" data-tooltip="Settings" onclick="openProfile('general')"><svg class="ic nav-icon" aria-hidden="true"><use href="#i-sliders"/></svg><span class="nav-label">Settings</span></button>
     </div>
     <div class="sidebar-footer">
@@ -249,6 +248,7 @@
             <button type="button" class="chip dash-preset-btn" data-preset="minimal" onclick="applyClassicPreset('minimal')">Minimal</button>
           </div>
           <div class="dash-bar-actions">
+            <button type="button" class="btn-sm dash-edit-sheet-trigger" id="classic-mobile-edit-home-btn" onclick="openClassicHorizonEditModal()" aria-haspopup="dialog">✨ <span id="classic-mobile-preset-label">Balanced</span><span class="dash-edit-suffix"> · Edit</span></button>
             <button type="button" class="btn-sm" id="classic-customize-dash-btn" onclick="toggleClassicDashCustomize()" aria-pressed="false">Customize Home</button>
             <button type="button" class="btn-sm" id="classic-reset-dash-btn" onclick="resetClassicDashLayout()" hidden>Reset layout</button>
             <button type="button" class="btn-sm" onclick="openProfile('workspace')">Workspace settings</button>
@@ -256,22 +256,22 @@
         </div>
 
         <div class="stats-grid">
-          <div class="stat-card" id="stat-tasks">
+          <div class="stat-card" id="stat-tasks" role="button" tabindex="0" onclick="switchView('kanban')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();switchView('kanban');}" aria-label="Open tasks view">
             <div class="stat-label">Open tasks</div>
             <div class="stat-value" id="stat-tasks-val">0</div>
             <div class="stat-trend" id="stat-tasks-sub">Nothing due today</div>
           </div>
-          <div class="stat-card" id="stat-focus">
+          <div class="stat-card" id="stat-focus" role="button" tabindex="0" onclick="switchView('pomodoro')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();switchView('pomodoro');}" aria-label="Open focus timer view">
             <div class="stat-label">Focus today</div>
             <div class="stat-value" id="stat-focus-val">0m</div>
             <div class="stat-trend">Completed sessions</div>
           </div>
-          <div class="stat-card">
+          <div class="stat-card" id="stat-habits" role="button" tabindex="0" onclick="switchView('habits')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();switchView('habits');}" aria-label="Open habits view">
             <div class="stat-label">Habits today</div>
             <div class="stat-value" id="stat-habits-val">0%</div>
             <div class="stat-trend" id="stat-habits-sub">No habits yet</div>
           </div>
-          <div class="stat-card">
+          <div class="stat-card" id="stat-notes" role="button" tabindex="0" onclick="switchView('notes')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();switchView('notes');}" aria-label="Open notes view">
             <div class="stat-label">Notes</div>
             <div class="stat-value" id="stat-notes-val">0</div>
             <div class="stat-trend">Saved</div>
@@ -375,6 +375,13 @@
           </div>
         </div>
         <div class="kanban-filter-empty" id="classic-kanban-filter-empty" hidden></div>
+        <div class="kanban-stage-tabs" id="classic-kanban-stage-tabs" role="tablist" aria-label="Task stages">
+          <button type="button" class="stage-tab-btn active" role="tab" aria-selected="true" data-stage="all" onclick="setClassicKanbanStage('all', this)">All <span class="stage-tab-cnt" id="cl-kstab-all">0</span></button>
+          <button type="button" class="stage-tab-btn" role="tab" aria-selected="false" data-stage="todo" onclick="setClassicKanbanStage('todo', this)">To Do <span class="stage-tab-cnt" id="cl-kstab-todo">0</span></button>
+          <button type="button" class="stage-tab-btn" role="tab" aria-selected="false" data-stage="inprogress" onclick="setClassicKanbanStage('inprogress', this)">Progress <span class="stage-tab-cnt" id="cl-kstab-inprogress">0</span></button>
+          <button type="button" class="stage-tab-btn" role="tab" aria-selected="false" data-stage="review" onclick="setClassicKanbanStage('review', this)">Review <span class="stage-tab-cnt" id="cl-kstab-review">0</span></button>
+          <button type="button" class="stage-tab-btn" role="tab" aria-selected="false" data-stage="done" onclick="setClassicKanbanStage('done', this)">Done <span class="stage-tab-cnt" id="cl-kstab-done">0</span></button>
+        </div>
         <div class="task-list-view" id="task-list-view" hidden></div>
         <div class="kanban-board" id="kanban-board">
           <div class="kanban-col" data-col="todo">
@@ -1140,16 +1147,47 @@
   </div>
 </div>
 
+<!-- HORIZON EDIT HOME SHEET -->
+<div class="modal-overlay" id="classic-horizon-edit-modal" style="display:none" onclick="if(event.target===this) closeClassicHorizonEditModal(false)">
+  <div class="modal modal-lg horizon-edit-sheet" role="dialog" aria-modal="true" aria-labelledby="classic-horizon-edit-title">
+    <div class="modal-header">
+      <div>
+        <h3 id="classic-horizon-edit-title">Edit Home &amp; Workspace</h3>
+        <span class="horizon-sheet-badge" id="classic-horizon-preview-badge">Current layout</span>
+      </div>
+      <button class="modal-close" type="button" onclick="closeClassicHorizonEditModal(false)" aria-label="Cancel and close edit sheet">✕</button>
+    </div>
+    <div class="modal-body horizon-sheet-body">
+      <section class="profile-section settings-panel-card">
+        <h4>Workspace Preset</h4>
+        <div class="preset-grid" id="classic-horizon-preset-grid"></div>
+      </section>
+      <section class="profile-section settings-panel-card">
+        <h4>Dashboard Widgets</h4>
+        <p class="horizon-sheet-sub">Reorder, resize, or hide widgets. Changes preview immediately and revert if you cancel.</p>
+        <div class="settings-list-box" id="classic-horizon-widget-list"></div>
+      </section>
+    </div>
+    <div class="modal-footer horizon-sheet-footer">
+      <button type="button" class="btn-outline" id="classic-horizon-reset-btn" onclick="resetClassicHorizonLayout()">Reset</button>
+      <div class="horizon-sheet-footer-end">
+        <button type="button" class="btn-outline" onclick="closeClassicHorizonEditModal(false)">Cancel</button>
+        <button type="button" class="btn-primary" onclick="closeClassicHorizonEditModal(true)">Done</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<script src="push-client.js?v=4.9.3" defer></script>
-<script src="attach.js?v=4.9.3" defer></script>
-<script src="chat-tasks.js?v=4.9.3" defer></script>
-<script src="habits.js?v=4.9.3" defer></script>
-<script src="derail.js?v=4.9.3" defer></script>
-<script src="study.js?v=4.9.3" defer></script>
-<script src="adaptive.js?v=4.9.3" defer></script>
-<script src="onboarding.js?v=4.9.3" defer></script>
-<script src="app.js?v=4.9.3" defer></script>
-<script src="ui.js?v=4.9.3" defer></script>
+<script src="push-client.js?v=5.0.0" defer></script>
+<script src="attach.js?v=5.0.0" defer></script>
+<script src="chat-tasks.js?v=5.0.0" defer></script>
+<script src="habits.js?v=5.0.0" defer></script>
+<script src="derail.js?v=5.0.0" defer></script>
+<script src="study.js?v=5.0.0" defer></script>
+<script src="adaptive.js?v=5.0.0" defer></script>
+<script src="onboarding.js?v=5.0.0" defer></script>
+<script src="app.js?v=5.0.0" defer></script>
+<script src="ui.js?v=5.0.0" defer></script>
 </body>
 </html>

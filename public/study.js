@@ -175,8 +175,10 @@
   #nexos-study-modal[data-shell="embedded"] .ns-title{font-size:20px!important;line-height:1.2!important}
   #nexos-study-modal[data-shell="embedded"] .ns-back{min-height:36px;height:36px;padding:0 12px;font-size:13px}
   #nexos-study-modal[data-shell="embedded"] .ns-card{-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:var(--radius-lg,16px)}
+  #nexos-study-modal[data-shell="embedded"] .ns-bar,
+  #nexos-study-modal[data-shell="embedded"] .ns-foot{padding-bottom:max(76px,calc(68px + env(safe-area-inset-bottom,0px)))}
   #nexos-study-modal .ns-tabs{width:calc(100% - 20px);margin:10px auto 6px}
-  #nexos-study-modal .ns-scroll{padding:6px 12px 14px}
+  #nexos-study-modal .ns-scroll{padding:6px 12px 76px}
   #nexos-study-modal .ns-tools,#nexos-study-modal .ns-starters,#nexos-study-modal .ns-status,#nexos-study-modal .ns-bar,#nexos-study-modal .ns-foot{padding-left:12px;padding-right:12px}
 }
 @media (max-width:560px){#nexos-study-modal .ns-fields{grid-template-columns:1fr}}

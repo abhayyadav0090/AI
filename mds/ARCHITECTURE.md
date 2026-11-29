@@ -1,162 +1,129 @@
 # NexOS — Architecture & Design Decisions
 
-Updated for NexOS 4.4.0. This document describes what the code does today. For request and response shapes see [API.md](API.md).
+Updated for NexOS 5.0.0 (**Project Horizon**). This document describes what the code does today. For exact HTTP routes and request/response shapes see [API.md](API.md).
 
 ## System overview
 
 ```text
 Browser
-  Classic     index.html + style.css + design.css + ui.js + app.js + attach.js
-  Enterprise  index-redesign.html (own inline script) + attach.js
-  Shared      sw.js (service worker), push-client.js, recover.html, privacy.html
+  Classic     index.html + style.css + design.css + ui.js + adaptive.js + onboarding.js + app.js
+              + attach.js + chat-tasks.js + habits.js + derail.js + study.js + push-client.js
+  Enterprise  index-redesign.html (inline shell script) + adaptive.js + onboarding.js + push-client.js
+              + attach.js + chat-tasks.js + habits.js + derail.js + study.js
+  Shared      sw.js (service worker), recover.html, contact.html, privacy.html
         |
-        |  HTTPS, JSON, httpOnly cookie
+        |  HTTPS, JSON, httpOnly cookie (`token`)
         v
-Express server (server.js, lib/attachments.js, lib/study.js)
+Express server (server.js, lib/attachments.js, lib/nexai-reliability.js, lib/habit-reminders.js,
+                lib/study.js, lib/study-mindmap.js, lib/study-planner.js, lib/study-reminders.js)
         |                       |                        |
         v                       v                        v
-MongoDB Atlas           Google Gemini API        Browser push services
-(users, workspace,      (key stays on the        (Web Push, VAPID keys)
- chats, push data,       server)
- study sections)
+MongoDB Atlas           Google Gemini API        Web Push / Optional OAuth
+(User, UserState,       (GEMINI_API_KEY stays    (VAPID push services,
+ Chat, Push*, Study*)    on the server)           Google Calendar API)
 ```
 
-There is no build step and no frontend framework. Classic and Enterprise are two interfaces over the same account and the same saved workspace.
+There is no build step and no frontend framework. Classic and Enterprise are two UI shells over the same user account and the same persisted workspace document (`UserState.data`).
 
 ## Frontend
 
 ### Two experiences
-- **Classic** (`/`, `/classic`): `index.html`, with Soft and Glass designs (tokens in `design.css`, each with light, dark and auto themes).
-- **Enterprise** (`/enterprise`): `index-redesign.html` with five themes chosen through `data-theme` and the `nexos_enterprise_theme` setting. It reads and writes the same saved workspace through a mapping layer (see `scripts/test-enterprise-bridge.js`).
+- **Classic** (`/`, `/classic`): [`public/index.html`](../public/index.html), paired with [`public/style.css`](../public/style.css), [`public/design.css`](../public/design.css) (Soft and Glass design systems, light/dark/system themes, and accessible accent presets), [`public/ui.js`](../public/ui.js), and [`public/app.js`](../public/app.js).
+- **Enterprise** (`/enterprise`, `/redesign`): [`public/index-redesign.html`](../public/index-redesign.html), supporting five CSS-variable themes (`apple-dark`, `apple-light`, `cyber-aubergine` default, `cobalt-lime-dark`, `violet-orchid-dark`) persisted via `nexos_enterprise_theme`. It reads and writes the shared workspace schema through a mapping layer verified by [`scripts/test-enterprise-bridge.js`](../scripts/test-enterprise-bridge.js).
 
-### State and rendering
-Classic keeps one `state` object: `tasks`, `habits`, `notes`, `pomodoroLog`, `pomodoroStats`, `dailyPlan`, `trash`, `dueNotificationsSeen`, `theme`, `design`, `currentNoteId`, `seeded`, `hideGuide`, `usedAI` and `profile`.
+### Mobile-First Architecture (5.0.0 Horizon)
+Desktop layouts (`> 900px` Classic, `> 768px` Enterprise) retain sidebar workspaces and multi-column grids, while narrow viewports switch to a touch-first mobile architecture:
 
-Every module follows **state → render → event**: an event handler changes `state`, calls `saveState()`, then calls the matching `render*()` function, which rewrites its part of the page.
+- **Unified mobile page gutter:** At `<= 900px` Classic aligns `:root` and `html[data-design] body` `--page-pad` to `12px` across Soft and Glass styles so `.view-container` padding (`var(--page-pad)`) and swipeable `.kanban-board` negative inline margins stay flush with zero horizontal overflow down to `320px`.
+- **Intentional Home hierarchy:**
+  - **Classic (`#view-dashboard.active`):** Flex column ordering places compact hero greeting + date (`hero`), slim adaptive toolbar (`#classic-dash-bar`), a 2×2 interactive `.stats-grid` KPI strip, prioritized Home widgets (`#classic-dashboard-widgets`), and secondary setup/onboarding cards (`#guide-card`) in immediate vertical succession so primary tasks sit cleanly above the fold (`~295px` below topbar on `390×844`). Only `#view-dashboard.active` displays flex so switching to Kanban/Focus/Notes completely hides Dashboard beneath.
+  - **Enterprise (`#pane-dashboard`):** Compact view banner, mobile-only NexAI quick-ask pill bar (`#ent-mobile-ask-form` submitting through `askEnterpriseFromHome()`), a single horizontally scrollable `.quick-action-strip`, slim `#ent-dash-adaptive-bar`, 2×2 `.kpi-grid`, and draggable/resizable `#ent-dashboard-grid` widgets.
+- **Collapsible mobile onboarding (`public/app.js`, `public/style.css`):** At `<= 900px`, `#guide-card` starts collapsed (`.guide-card.is-collapsed`) with an explicit expand/collapse control, while `> 900px` desktop always keeps steps expanded and synchronizes across breakpoint-crossing `resize` events.
+- **Reversible Edit Home & Workspace Sheet:** Permanent Home preset pills are hidden on narrow screens behind `#classic-mobile-edit-home-btn` and `#ent-mobile-edit-home-btn`. Tapping them opens scrollable bottom-sheet modals (`#classic-horizon-edit-modal` / `openClassicHorizonEditModal()` and `#modal-ent-edit-home` / `openEnterpriseEditHomeSheet()`). All preset switches and widget layout changes preview live against workspace prefs and non-running Pomodoro durations; **Cancel** restores both `adaptivePrefs` and timer durations cleanly, **Reset** restores default widget order/visibility, and **Done** commits the layout.
+- **Mobile navigation, layering & keyboard safety:**
+  - Fixed 4+1 bottom bars (`#bottom-nav` using `navigation.mobilePrimary` in Classic and `#mobile-bottom-nav` in Enterprise) render active pills and delegate secondary destinations to responsive slide-out drawers (Classic mobile `.sidebar` sits at `z-index: 2500`, backdrop at `2490`).
+  - `initClassicMobileKeyboardGuard()` and `initEnterpriseMobileKeyboardGuard()` watch `focusin`, `focusout`, and `window.visualViewport` resize events to toggle `body.mob-keyboard-open` during mobile text/composer focus, translating the fixed bottom navigation offscreen with `pointer-events: none` and hiding Classic `#fab`.
+- **Mobile module ergonomics:**
+  - Single-row scrollable stage-switcher tabs (`#classic-kanban-stage-tabs`, `#ent-kanban-stage-tabs`: `All`, `To Do`, `Progress`, `Review`, `Done` with live counts) isolate single columns cleanly on phones, and Enterprise hides trailing card metadata ID spans at `<= 520px`.
+  - Classic and Enterprise Focus views size rings cleanly for `<= 640px`, Enterprise keeps `.zen-exit-btn` forced hidden (`display: none !important`) unless `body.zen-mode` is active, Classic `#note-editor.is-open` respects bottom safe-area clearance, and embedded Study Studio adds `max(76px, calc(68px + env(safe-area-inset-bottom, 0px)))` bottom bar clearance at `<= 768px`.
 
-Persistence:
-- **Guest:** the browser only (`localStorage`). NexAI is disabled.
-- **Signed in:** a local copy for fast first paint, synchronised to the server with `PUT /api/state`. Startup uses `GET /api/bootstrap` (identity and workspace in one request).
+### State, Adaptive Preferences & Recent Removal (4.9.0–5.0.0)
+Classic holds one core `state` object: `tasks`, `habits`, `notes`, `pomodoroLog`, `pomodoroStats`, `dailyPlan`, `dueNotificationsSeen`, `theme`, `design`, `currentNoteId`, `seeded`, `hideGuide`, `usedAI`, `profile` (plus `adaptivePrefs` and `trash` when populated). Every module follows **state → render → event**: handlers mutate `state`, persist via `saveState()` / `scheduleCloudSave()`, and invoke matching `render*()` functions.
+
+- **Adaptive personalization (`public/adaptive.js`, `public/onboarding.js`):**
+  - `NexAdaptive` (`SCHEMA_VERSION = 1`) manages workspace profiles (`balanced`, `deep-work`, `study`, `minimal`, plus `custom`) and strict normalized `adaptivePrefs` sections:
+    - `general`: `landingView` (`dashboard`, `kanban`, `focus`, `habits`, `notes`, `analytics`, `calendar`, `study`, `ai`), `startupBehavior` (`landing` | `last`).
+    - `appearance`: `accentPreset` (`theme`, `cobalt`, `emerald`, `violet`, `amber`), `textScale` (`90`, `100`, `110`, `120`), `interfaceDensity` (`compact`, `comfortable`, `spacious`), `reducedMotion`, `highContrast`.
+    - `workspace`: ordered `widgets` / `hiddenWidgets` (`tasks`, `pomodoro`, `habits`, `notes`), `widgetSizes` (`compact`, `normal`, `wide`), `minimalChrome`, `focusEmphasis`.
+    - `navigation`: `sidebarMode` (`expanded` | `compact`), `pinned` (up to 6 views), `hidden` (optional non-dashboard views), `order`, `collapsedGroups` (`['workspace', 'productivity']`), and `mobilePrimary` (4 fixed mobile bottom-nav slots).
+    - `accessibility`: `focusHighlight` (`standard` | `strong`).
+    - `focusMode`: `autoZenOnStart`.
+    - `onboarding`: `welcomeCompleted`, `welcomeSkippedAt`, `tourCompleted`, `tourSkippedAt`, `dismissedHints` (`cmd-center`, `sidebar-compact`, `pin-nav`, `dash-customize`, `settings-search`, `focus-mode`), `neverShowHints`, `version`.
+  - Both shells include a `Ctrl+K` Command Center, tabbed Settings Control Center with live keyword filtering, two-group sidebar navigation (`Workspace` and `Productivity` in Enterprise; compact icon rail support in both), and server-validated `adaptivePrefs` via `sanitizeServerAdaptivePrefs()` in `server.js`.
+- **Intentional Removal of Sidebar `Recent` (5.0.0):**
+  - Sidebar `#classic-nav-recent` and `#ent-nav-recent` DOM containers, sidebar empty-state/slot styles, visit tracking helpers (`recordVisit`, `getVisibleRecent`, `RECENT_VISIBLE_LIMIT`, `RECENT_HISTORY_LIMIT` in `public/adaptive.js`), and server `navigation.recent` / `navigation.recentUpdatedAt` output (`sanitizeServerAdaptivePrefs()` in `server.js`) were completely removed.
+  - Both client `NexAdaptive.sanitizePrefs()` and server `sanitizeServerAdaptivePrefs()` silently drop legacy `navigation.recent` and `recentUpdatedAt` fields on load or save without rejecting payloads or modifying `pinned`, `order`, `hidden`, `collapsedGroups`, `mobilePrimary`, or `general.startupBehavior === 'last'` (`nexos_classic_last_view_v1` / `nexos_ent_last_view_v1`).
+
+Persistence & Optimistic Sync:
+- **Guest:** Browser only (`localStorage`). NexAI is disabled; Action Mode and Day derailed present scripted demos.
+- **Signed in:** Account-scoped `localStorage` cache hydrates first paint, startup loads `GET /api/bootstrap` (returning user, workspace `state`, `workspaceUpdatedAt`, and `workspaceRev`), and writes use `PUT /api/state` with `expectedRev` revision checks (`409 STATE_CONFLICT` triggers 3-way merge / conflict resolution).
 
 ### Service worker and installability
-`sw.js` caches the Classic app shell (cache name `nexos-shell-vN`, bumped every release) so the installed app starts quickly. Versioned assets (`?v=x.y.z`) are cached immutably by the server; `/enterprise` and other pages are fetched from the network first; `/api/*` requests are never cached as app-shell content.
+`public/sw.js` precaches the Classic app shell and shared scripts (currently `CACHE = 'nexos-shell-v44'` with `?v=5.0.0` query strings covering `/`, CSS, `push-client.js`, `adaptive.js`, `onboarding.js`, `attach.js`, `chat-tasks.js`, `habits.js`, `derail.js`, `study.js`, `app.js`, `ui.js`, `manifest.json`, and vector/PNG/ICO brand icons). Versioned assets (`?v=x.y.z`) use `Cache-Control: public, max-age=31536000, immutable`; HTML uses `public, max-age=60, stale-while-revalidate=300`; `/enterprise` stays network-first; `/api/*` requests bypass SW caching.
 
-### Voice and attachments
-- **Voice (3.2.0):** the browser's speech recognition fills the input. Results are merged without repeating, and nothing is submitted automatically.
-- **Study Studio answers, quizzes and cards (4.4.0):** `lib/study.js` decides per request how to read the material. If the scope has at most `FULL_CONTEXT_CHUNKS` (66) sections, estimated from the document records without reading text, every section is sent to Gemini in order; otherwise a MongoDB text search finds up to 8 sections, and when it finds fewer than 2 one extra Gemini call returns related keywords for a second search. `/quiz` and `/flashcards` sample up to 40 sections (or 12 topic matches), ask Gemini for JSON, and validate it (4 distinct options, a valid answer index, a valid excerpt number) before sending it; options are shuffled on the server. Quiz and deck progress lives only in the dialog (`public/study.js`), so there is no new collection. Study answers, quizzes and decks are each one Gemini call under the existing AI rate limits.
-- **Habit pause, order, details and reminders (4.3.0):** a paused habit carries `archived: true` and stays in the workspace with all its check-ins; both pages draw only active habits in lists, counts, the plan and NexAI context, and show paused ones under "Paused habits". Order is the order of the `habits` array (`NexHabits.move`). `remindAt` is read by the server's push sweep through `lib/habit-reminders.js`, which reuses `habits.js` so the reminder logic and the on-screen stats agree.
-- **Habit statistics (4.2.0):** `habits.js` holds pure functions over a habit's `checks` map and optional `goal`: current and best streak (days for daily habits, Monday-to-Sunday weeks for weekly goals), 30-day rate, total, this-week count and milestones. Both pages call it when drawing habits and fall back to the stored `streak` if it has not loaded. It never writes data, so the stored `streak` field and NexAI's view of habits are unchanged.
-- **Day derailed and the guest sample (4.0.0):** `derail.js` is shared by Classic and Enterprise. It draws its own dialog and talks to each page through a small adapter (`getTasks`, `applyMoves`, `askAI`, `isGuest`, `signIn`, `toast`). Day derailed sends open tasks due today or earlier (title, priority, stage, date, at most 20) in one `/api/complete` request, keeps only proposals that name task IDs it supplied (at most 8), and after approval changes only the due date to tomorrow. Guests and Enterprise preview never reach the AI: they see scripted sample proposals that save nothing.
-- **Study Studio (4.1.0):** `study.js` is shared by Classic and Enterprise and draws its own dialog (upload form, document list with delete, a scope selector and the tutor conversation). Each page passes an adapter (`isGuest`, `signIn`, `toast`). It reads the chosen file in the browser as base64, calls the `/api/study` routes, escapes all text before showing it (only `**bold**` and `` `code` `` become tags) and lists the cited sources under each answer. Guests see a scripted sample and make no request. The conversation lives in memory while the dialog is open; nothing from it is saved.
-- **Attachments (3.3.0):** `attach.js` picks files, shrinks large photos on the device and sends base64 data with the chat message (see below).
+### Shared Feature Modules
+- **Voice (`3.2.0`+):** Browser Web Speech API recognition fills chat/task/Action Mode inputs without duplicate transcript appending or auto-submit.
+- **Attachments (`3.3.0`, `public/attach.js`, `lib/attachments.js`):** Client compresses/validates up to 3 files (6 MB combined) as base64 on `POST /api/chat`; server sniffs file bytes/extensions and injects inline binary or truncated UTF-8 text (60,000 chars max) without storing files.
+- **Chat Task/Habit/Note Quick Actions (`3.4.9`–`3.5.0`, `public/chat-tasks.js`):** Parses actionable assistant replies into one-tap buttons across both shells with idempotent undo support.
+- **Day Derailed (`4.0.0`, `public/derail.js`):** Sends up to 20 open due/overdue tasks in one `POST /api/complete` request and shifts approved tasks (`<= 8`) to tomorrow via the normal workspace save.
+- **Habits (`4.2.0`–`4.3.0`, `public/habits.js`, `lib/habit-reminders.js`):** Computes daily and Monday–Sunday weekly-goal streaks, 30-day completion rates, milestones, paused (`archived: true`) habits, reordering, and due push checks while leaving stored `streak` unchanged.
+- **Study Studio (`4.1.0`–`4.7.0`, `public/study.js`, `lib/study.js`, `lib/study-mindmap.js`, `lib/study-planner.js`, `lib/study-reminders.js`):** Native shell-integrated workspace across Classic and Enterprise providing document library upload/search, tutor Q&A, quizzes, flashcards, editable hierarchical mindmaps, SM-style spaced revision queue, exam checklists, `.ics` export, and optional Google Calendar OAuth sync.
 
 ## Backend
 
-### Routes and limits
-See [API.md](API.md). Body limit: 2 MB for every route, 9 MB for `POST /api/chat` and 6 MB for `POST /api/study/docs`, applied after login and rate limits (both skip the small parser in `server.js` and use their own inside the route). Rate limits: 600 requests per 15 minutes per IP on `/api`; AI routes also allow 30 per minute and 500 per day per signed-in user.
+### Routes, middleware & limits
+See [API.md](API.md). General middleware order in `server.js`: `helmet` CSP, `compression`, `morgan`, conditional JSON parser (`2mb` default; `POST /api/chat` uses `9mb` and `POST /api/study/docs` uses `6mb` inside their routes after auth & limiters), `cookieParser`, `/api` `Origin` allow-list + CORS (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`), `/api` `globalLimiter` (`600` reqs / 15 min / IP), optional `LEGACY_REDIRECTS_JSON` 302 HTTPS redirects, static asset headers, and deferred DB connection check for stateful `/api/*` paths.
 
 ### Data model
 | Collection | Holds | Indexes |
 |---|---|---|
-| `User` | Google id, email, name, picture, session cut-off date | `googleId` (unique) |
-| `UserState` | The user's whole workspace as one document | `userId` (unique) |
-| `Chat` | Title and up to 200 messages (`role`, `content`, `ts`); up to 100 chats per user | `{ userId, updatedAt: -1 }` |
-| `PushSubscription` | Browser push subscription | `endpoint` (unique), `userId`, `{ userId, updatedAt: -1 }` |
-| `PushPreference` | Reminder time, on/off, time zone | `userId` (unique) |
-| `StudyDocument` (4.1.0) | One uploaded study file: title, subject, file name, type, size, page count, section count, content hash | `{ userId, createdAt: -1 }`, `{ userId, contentHash }` (unique, catches duplicates) |
-| `StudyChunk` (4.1.0) | One section of a document: `userId`, `documentId`, order, page (or none), heading, text | `{ userId, documentId, idx }`, and a text index `{ userId, text, heading }` so a search stays inside one user's sections |
+| `User` | Google ID, email, name, `nameCustom`, picture, `sessionsValidAfter` | `googleId` (unique) |
+| `UserState` | Workspace document (`data`) and integer revision (`rev`) | `userId` (unique) |
+| `Chat` | Title and up to 200 messages (`role`, `content`, `incomplete`, `incompleteReason`, `ts`); max 100 chats per user | `{ userId, updatedAt: -1 }` |
+| `PushSubscription` | Browser Web Push endpoint, `keys` (`p256dh`, `auth`), `app: 'nexos'`, `sentKeys`, `lastSeenAt` | `endpoint` (unique), `userId`, `{ userId, updatedAt: -1 }` |
+| `PushPreference` | `reminderTime` (`HH:MM`), `enabled`, `timeZone` (default `Asia/Kolkata`) | `userId` (unique) |
+| `StudyDocument` | Study upload metadata (`title`, `subject`, `fileName`, `kind`, `size`, `pages`, `chunkCount`, `contentHash`, `truncated`) | `{ userId, createdAt: -1 }`, `{ userId, contentHash }` (unique) |
+| `StudyChunk` | Extracted document chunk (`userId`, `documentId`, `idx`, `page`, `heading`, `text`) | `{ userId, documentId, idx }`, `{ userId, text, heading }` text index (`study_text`) |
+| `StudyMindmap` | Saved hierarchical study mindmap (`title`, `topic`, `sourceTitle`, `documentId`, normalized `root` tree) | `userId`, `{ userId, updatedAt: -1 }` |
+| `StudyReview` | Spaced revision card (`topic`, `prompt`, `answer`, `dueAt`, `intervalDays`, `repetitions`, `ease`, `lastRating`, `sourcePage`) | `userId`, `{ userId, dueAt: 1 }`, `{ userId, topic, documentId }` |
+| `StudyExamPlan` | Exam target & checklist (`title`, `subject`, `examDate`, `dailyMinutes`, `studyTime`, `timeZone`, `topics`, `completedTopics`) | `userId`, `{ userId, examDate: 1 }` |
+| `StudyCalendarConnection` | AES-GCM encrypted Google Calendar OAuth `refreshToken` and granted `scope` | `userId` (unique) |
 
-### NexAI flow
-1. The browser builds a context summary from the workspace and sends the message, with attachments if any, to `POST /api/chat`.
-2. The server loads the chat, takes the latest 40 messages as history and calls Gemini with the server-side key. It retries a temporary failure and can switch to `GEMINI_FALLBACK_MODEL`.
-3. Only if the call succeeds, the message and reply are saved. A failure leaves the chat unchanged.
-4. **Action Mode** asks for proposed changes and applies only the ones the user approves.
+### NexAI flow (`server.js`, `lib/nexai-reliability.js`)
+1. The browser builds a workspace context snapshot (`<= 6,000` chars `system`) and posts `{ chatId?, message, system?, attachments?, stream? }` to `POST /api/chat`. Simple non-attachment greetings return a fast local response without hitting Gemini or sending workspace context.
+2. `requireAuth` checks the `token` JWT cookie against the in-memory `authCache` (`AUTH_CACHE_TTL_MS = 60000`, `AUTH_CACHE_MAX = 500`, invalidated on sign-in, rename, or deletion).
+3. The server loads the latest `CONTEXT_MESSAGES = 24` messages from MongoDB (or the full chat when look-back recall triggers or its short follow-up window is active), sanitizes history, detects continuation/diagnostic/deictic follow-ups, and calls `GEMINI_MODEL` (`gemini-3.5-flash` default) via `streamWithAutoContinuation` (SSE) or `askWithAutoContinuation` (JSON), retrying first-token timeouts and failing over to `GEMINI_FALLBACK_MODEL`.
+4. Only when text is produced (or partial streamed text arrived before interruption) does `persistChatTurn()` append the turn (`incomplete`, `incompleteReason`) and prune old chats above `100`.
+5. **Action Mode** calls `POST /api/complete` and applies only user-approved mutations via client state.
 
-### Attachments
-`lib/attachments.js` accepts up to 3 files and 6 MB in total. It identifies each file by its content (PDF, PNG, JPEG and WEBP signatures; text and code files by extension with no binary bytes), cuts text at 60,000 characters and sends the files to Gemini with that one message. File bytes are never saved; the chat keeps the message and file names. File text is treated as data, not as instructions.
-
-### Study Studio (4.1.0)
-`lib/study.js` holds the whole feature on the server: file checks, text extraction, chunking, the Mongoose models and the router mounted at `/api/study`.
-
-```mermaid
-flowchart LR
-  U[Student] -->|upload PDF/TXT/MD| API[POST /api/study/docs]
-  API --> V[Check bytes, size, duplicate, quota]
-  V --> P[Extract text and pages]
-  P --> C[Split into sections, keep page numbers]
-  C --> DB[(MongoDB Atlas: StudyDocument + StudyChunk)]
-  U -->|question| Q[POST /api/study/ask]
-  Q --> R[MongoDB text search, filtered by userId]
-  R --> DB
-  R -->|nothing found| N[Not found, no Gemini call]
-  R --> G[Gemini: answer only from the sections]
-  G -->|answer + page references or NOT_FOUND| U
-```
-
-- **Upload:** one JSON request with the file as base64 (up to 4 MB, 6 MB body). The file type comes from the real bytes: text PDFs are read with `pdfjs-dist`, TXT and Markdown as UTF-8. Scanned PDFs have no text and are refused with a clear message. The file is read inside the request, one file at a time (a second upload at the same moment gets `STUDY_BUSY`), so a restart can never leave a half-processed document behind. The original file is never stored, only its text sections.
-- **Chunking:** sections of up to 1,200 characters that never cross a page, so the page number is exact. Markdown headings are kept with their sections. TXT and Markdown have no page numbers.
-- **Retrieval:** a MongoDB text index, not embeddings. This needs no vector index, no extra Gemini quota and no embedding-model choice, so it works on the free Atlas tier with nothing to configure. The trade-off is that it matches words, not meaning, so a question that shares no words with the notes can report "not found". Embeddings and Atlas Vector Search are the planned upgrade if that proves too limiting.
-- **Isolation:** every route filters by the `userId` from the login cookie; the text index starts with `userId` so a search cannot leave one user's sections. A document id from another user answers `404`.
-- **Tutor prompt:** the best 6 sections are numbered and sent to Gemini with an instruction to answer only from them, treat them as data (not instructions), cite them like `[1]`, and reply `NOT_FOUND` when they are not enough. The server turns `NOT_FOUND`, or no matching section at all, into the same "not found in your material" answer. A follow-up question that is very short borrows words from the previous question for the search.
-- **Limits:** 20 documents and 1,500 sections per user, 300 PDF pages and 600,000 characters per file, 12 uploads per hour per user. Asking uses the same per-user AI limits as chat. Deleting a document removes its sections first; deleting the workspace (`DELETE /api/me`) removes all of the user's study data.
-- **Storage estimate:** a section is about 1.2 KB of text plus index entries, so a user at the 1,500-section cap uses a few MB. That is small next to the 500 MB free Atlas limit, but it is an estimate: check the collection sizes in Atlas after real use.
-- **Security note:** `pdfjs-dist` 3.11 is pinned because it still ships a CommonJS build. Versions before 4.2.67 have a published advisory about running script from a crafted font when a PDF is rendered; NexOS only extracts text and creates the document with `isEvalSupported: false`, which is the documented mitigation. Moving to a current pdf.js is a good follow-up.
+### Study Studio (`lib/study.js`, `lib/study-mindmap.js`, `lib/study-planner.js`)
+- **Library & Chunking (`lib/study.js`):** Accepts up to 4 MB raw base64 PDF (via `pdfjs-dist` with `isEvalSupported: false`, up to 300 pages, 600,000 chars) or UTF-8 `.txt`/`.md`, enforcing one synchronous parse at a time (`STUDY_BUSY` 503 if busy) and user quotas (20 docs / 1,500 chunks of `<= 1,200` chars). Original file bytes are never stored.
+- **Tutor Retrieval:** Scopes under `<= FULL_CONTEXT_CHUNKS` (`66`) chunks send whole excerpts (`mode: "full"`); larger scopes run MongoDB `$text` search (with optional 1-call keyword expansion) strictly prefixed by `userId` (`mode: "search"`).
+- **Quizzes, Flashcards & Mindmaps:** `/quiz` and `/flashcards` sample up to 40 chunks (or 12 topic-matched chunks), shuffle MCQ options server-side, and return validated source citations. `/mindmaps/generate` samples up to 24 chunks (or 14 topic chunks) into a draft tree (`MAX_NODES = 65`, `MAX_DEPTH = 4`, `MAX_CHILDREN_PER_NODE = 8`), saved up to `MAX_MINDMAPS = 40` in `StudyMindmap`.
+- **Revision Queue, Exam Plans & Calendar (`lib/study-planner.js`):** Manages up to 500 spaced-revision items (`POST /reviews` deduplicates `{ userId, topic, documentId }`), exam time-block schedules (`StudyExamPlan`), `.ics` exports, and optional Google Calendar API sync via encrypted refresh tokens (`StudyCalendarConnection`).
 
 ### Reminders
-A timer inside the server process runs every five minutes (it also announces per-habit reminders from `lib/habit-reminders.js`, 4.3.0), finds users whose reminder time has arrived in their own time zone and sends Web Push messages. Push needs the three `VAPID_*` variables.
+An in-process scheduler (`server.js:943`) runs every 5 minutes across signed-in Web Push subscribers (`app: 'nexos'`), evaluating due tasks, overdue/due habit reminders (`lib/habit-reminders.js`), and due study revision reminders (`lib/study-reminders.js`) inside each user's configured `timeZone` (`DEFAULT_TIME_ZONE = 'Asia/Kolkata'`), de-duplicated via `PushSubscription.sentKeys`.
 
 ## Security model
 
-- **API key:** the Gemini key lives only on the server.
-- **Sign-in:** the server verifies the Google credential and issues a 7-day JWT in an `httpOnly`, `SameSite=Lax` cookie, `Secure` in production or on HTTPS. Deleting a workspace invalidates earlier cookies.
-- **Origin check:** other origins get `403` unless listed in `ALLOWED_ORIGINS`.
-- **CSP:** set with Helmet; the full list is in the README's Security notes.
-- **Output escaping:** user and AI text is escaped (`escHtml`) before it is placed in the page.
-- **Attachments:** validated by content on the server, limited by count and size, never stored.
+- **API key:** `GEMINI_API_KEY` remains strictly server-side.
+- **Sign-in & deletion invalidation:** Google ID tokens are verified via `google-auth-library`; NexOS issues a 7-day `token` JWT in an `httpOnly`, `SameSite=Lax` cookie (`Secure` in production or HTTPS). `DELETE /api/me` wipes all NexOS user collections (`Chat`, `StudyChunk`, `StudyDocument`, `StudyMindmap`, `StudyReview`, `StudyExamPlan`, `StudyCalendarConnection`, `UserState`, `PushSubscription`, `PushPreference`), advances `User.sessionsValidAfter`, invalidates `authCache`, and clears cookies.
+- **Origin & XSS defense:** Foreign origins not in `ALLOWED_ORIGINS` receive `403 ORIGIN_NOT_ALLOWED`; `sanitizeWorkspaceState()` strips `__proto__`, `constructor`, `prototype`, rejects `$`-prefixed keys (`400 BAD_STATE`), caps nesting at depth 24, and enforces server-side schema normalization on `adaptivePrefs`; user/AI strings are HTML-escaped (`escHtml`) in UI rendering.
+- **CSP (`helmet` in `server.js`):** Allows `'self'`, `'unsafe-inline'` scripts/styles (needed by current inline scripts/event handlers), `cdn.jsdelivr.net`, Google Sign-In (`accounts.google.com`), Google Fonts, and `https:`/`data:`/`blob:` images. Eliminating `'unsafe-inline'` via nonces/hashes and event delegation remains a future hardening pass.
 
-### Security hardening plan (planned, not implemented)
-The current CSP allows inline scripts and inline event handlers (`'unsafe-inline'`). A stricter policy would be shipped as its own release, so it can be reverted on its own:
-1. List every inline `<script>` block and inline event handler in `index.html`, `index-redesign.html` and `recover.html`.
-2. Move the handlers to `addEventListener`, and put each remaining inline script under a nonce or hash.
-3. Remove `'unsafe-inline'` from `script-src` and `script-src-attr`, then look at `style-src`.
-4. Remove the Gemini address from `connect-src` once nothing in the browser calls it, and review `img-src https:`.
-5. Check the effective header in browser DevTools and test Google sign-in, Chart.js loading, the service worker, push, attachments, both designs and both experiences.
-6. Add a regression test that fails if `'unsafe-inline'` comes back.
+## Scaling & performance notes
 
-## Performance decisions
-
-**3.0.0**
-- **One startup request:** `GET /api/bootstrap` returns identity and workspace together.
-- **Lean reads:** authentication and workspace reads use Mongoose `lean()`; workspace reads select only `data`.
-- **On-demand charts:** Chart.js loads the first time Analytics opens.
-- **Scoped observers:** mutation observers watch dialog roots, not the whole document.
-- **Asset caching:** versioned CSS and JS use immutable caching; HTML uses a short cache lifetime.
-- **Reduced background work:** the Enterprise clock refreshes every 15 seconds, and independent startup requests run concurrently.
-
-**Later**
-- **3.0.1:** account-scoped cache-first startup and lighter mobile effects.
-- **3.1.1:** cache-first app shell, deferred Classic scripts and correct semantic-version cache headers.
-- **3.3.3 and 3.3.4:** the phone NexAI page is sized from the real space between the top bar and the bottom nav, so the page itself does not scroll.
-- **4.1.0:** Study Studio adds `study.js`, which the service worker precaches (cache `nexos-shell-v31`). Uploads are read in one request without a queue, and the search is a text-index query filtered by user, so asking costs one database search plus one Gemini call.
-- **3.4.x to 4.0.0:** streaming chat replies, retry then fallback model, look-back through the whole chat on request, Enterprise theme cards, chat buttons that add tasks, habits and notes, and `derail.js` (see the release notes). The service worker now precaches `derail.js`.
-
-No load tests or benchmarks have been run, so NexOS makes no throughput claims. Measure in the deployed browser with DevTools Performance and Network panels.
-
-## Scaling notes
-
-Current design: one server instance, one MongoDB database, no cache layer such as Redis (none is needed at this scale).
-
-- **Indexes:** every read is by `userId`, `googleId` or `endpoint`, and all three are indexed (table above). Listing chats uses the compound index.
-- **Workspace size:** each user's workspace is one document. A save request is limited to 2 MB, and a MongoDB document is limited to 16 MB. A very large workspace would need splitting into several documents.
-- **Chats:** capped at 200 messages per chat and 100 chats per user.
-- **Study sections:** stored in their own collections (never in the workspace document), capped at 1,500 per user. Reading a PDF uses server memory for that one file; the 4 MB file limit and one-at-a-time reading are there for a small free instance.
-- **Rate limits** use the default in-memory store: they reset on restart and are per instance. With more than one instance, use a shared store.
-- **Reminders** run from an in-process timer, and each sweep reads the distinct users with a subscription. With more than one instance, run the timer on one instance only (or move it to a separate worker) so reminders are not sent twice.
-- **Sessions** are stateless JWTs, so they work across instances.
-- **Render Free** sleeps when idle, so the first request can take up to a minute and reminders can be delayed.
-
-## Design system
-
-- **Classic:** two designs, **Soft** (rounded and tonal) and **Glass** (liquid glass), each with light, dark or match-device themes. Colours, spacing and shapes are tokens in `design.css`.
-- **Enterprise:** five themes: Glass, Daylight, Ember (default), Cobalt Lime and Violet Orchid, chosen from preview cards. Older Midnight and Tonal saves open as Glass and Daylight.
-- **Motion:** transitions use `transform` and `opacity`, and heavy visual effects are reduced on phones.
+- **Startup & caching:** Combined `GET /api/bootstrap` + account-scoped local hydration + `lean()` queries keep initial loads single-round-trip; `PUT /api/state` uses integer `rev` checks for conflict-safe multi-tab sync; Chart.js lazy-loads on Analytics open; Enterprise clock updates every 15 seconds.
+- **Single-instance constraints:** Rate-limit buckets (`600/15m`, AI `30/min`, `500/day`, Study uploads `12/hr`), `authCache`, recall windows, and the 5-minute push reminder timer live in Node process memory; horizontal scaling requires externalizing counters and running reminders on a single worker. Each user workspace sits in one MongoDB document (`2 MB` body cap; MongoDB 16 MB doc cap).
+- **Render Free cold starts:** Idle free instances sleep, so initial startup and scheduled background reminders can pause until traffic resumes.
