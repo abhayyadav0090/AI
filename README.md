@@ -4,7 +4,7 @@
 
 NexOS is a web workspace for planning your day and staying focused. It combines a Kanban board, focus timer, habit tracker, notes and analytics with **NexAI**, an assistant powered by Google Gemini that can work with your tasks, habits, focus activity and notes.
 
-**Current source release: 5.0.0.** NexOS 5 (**Project Horizon**) introduces a mobile-first UI/UX redesign across both **Classic** and **Enterprise** shells while preserving desktop workflows and workspace data: an intentional mobile Home hierarchy placing greeting, quick NexAI ask entry, scrollable quick actions, compact 2×2 KPI strip, and primary tasks immediately above the fold; the reversible **Edit Home & Workspace** bottom sheet (with live preview and Cancel/Reset/Done); crisp mobile bottom navigation with focus/keyboard input safety (`mob-keyboard-open`) and topbar/drawer layering; mobile Kanban stage-switcher tabs with live counts; clean sidebar navigation removing the `Recent` clutter across UI, `adaptive.js`, and server schema (with safe migration of legacy data); and refined mobile ergonomics across Focus, Notes, Study Studio, and Settings. Builds on NexOS 4's **Day derailed**, **Study Studio**, `Ctrl+K` Global Command Center, and tabbed Settings Control Center. Existing features and workspace data are preserved.
+**Current source release: 5.1.0.** NexOS 5.1 (**Focus Reliability & Navigation Simplification**) builds on the 5.0.0 mobile-first redesign with session-based Focus tracking that persists paused/running work across refreshes, updates daily totals before completion, splits sessions at local midnight, and synchronizes stable session records across Classic and Enterprise. Both sidebars now use a flat view list without Pinned or Workspace/Focus & Growth sections; the duplicate Home Study Studio shortcut is removed while its dedicated sidebar entry remains. The Horizon browser test now runs Node/API checks before optionally skipping browser-only CDP checks when Chrome is unavailable. Existing 5.0.0 mobile workflows and workspace data remain supported.
 
 **Live demo:** [https://ai-aqit.onrender.com](https://ai-aqit.onrender.com)
 
@@ -270,6 +270,20 @@ Setup notes:
 
 ---
 
+## Study Studio API overview
+
+Study Studio routes are mounted under `/api/study`. All endpoints require the signed-in user session except the Google Calendar OAuth callback. The detailed request/response schemas, limits and error codes are documented in [API.md](mds/API.md).
+
+| Capability | Main endpoints | Purpose |
+|---|---|---|
+| Study material & tutor | `GET/POST /api/study/docs`, `DELETE /api/study/docs/:id`, `POST /api/study/ask`, `/quiz`, `/flashcards` | Upload and manage text-based material, ask questions, and generate quizzes or flashcards. |
+| Mindmaps | `GET /api/study/mindmaps`, `GET /api/study/mindmaps/:id`, `POST /api/study/mindmaps/generate`, `POST /api/study/mindmaps`, `PUT/DELETE /api/study/mindmaps/:id` | Generate, save, retrieve, edit and delete personal study mindmaps. |
+| Spaced revision | `GET/POST /api/study/reviews`, `POST /api/study/reviews/:id/rate`, `DELETE /api/study/reviews/:id` | Maintain a review queue and schedule the next review using Again/Hard/Good ratings. |
+| Exam plans | `GET/POST /api/study/plans`, `GET /api/study/plans/:id/schedule`, `PATCH /api/study/plans/:id/topics/:index`, `DELETE /api/study/plans/:id` | Create exam plans, calculate study blocks, and track topic completion. |
+| Calendar connection | `GET /api/study/calendar/status`, `GET /api/study/calendar/connect`, `GET /api/study/calendar/callback`, `DELETE /api/study/calendar/connection`, `POST /api/study/plans/:id/calendar/sync`, `GET /api/study/plans/:id/calendar.ics` | Connect Google Calendar through OAuth, sync plan blocks, or export an `.ics` calendar file. |
+
+AI generation routes (`/ask`, `/quiz`, `/flashcards`, and `/mindmaps/generate`) use the per-user AI rate limits. Mindmaps are capped at 40 per user, the revision queue at 500 items, and each exam plan accepts up to 80 topics. Calendar OAuth requires the server-side Google Calendar client ID, secret and redirect URI; its signed state expires after 10 minutes.
+
 ## Project structure
 
 ```text
@@ -281,6 +295,7 @@ Setup notes:
 │   ├── design.css              # Soft and Glass designs, light/dark tokens
 │   ├── ui.js                   # Shared UI interactions and Classic controls
 │   ├── adaptive.js             # Adaptive workspace profiles, layout customization and Command Center engine
+│   ├── focus-session.js        # Shared stable Focus session persistence and local-day accounting
 │   ├── app.js                  # Tasks, timer, habits, notes, analytics and NexAI
 │   ├── attach.js               # NexAI attachment-picker/client handling
 │   ├── habits.js               # Habit statistics: streaks, best streak, rates, goals (shared by Classic and Enterprise)
@@ -517,6 +532,7 @@ One line per release. The linked notes have the details.
 - **4.9.1** — Intermediate refinement milestone: uniform SVG Enterprise navigation icons and Settings jump-hit search, refreshed NexOS brand vector/PWA icons (`maskable` 512px, Apple/favicon suite), updated documentation screenshots, Classic sidebar collapse/expand & compact-rail repairs, and reliability fixes across pinning limits, async note summarization, midnight Pomodoro rollover, and Recovery backup sanitization. [Notes](RELEASE-NOTES/RELEASE-NOTES%20NexOS%204.0/RELEASE-NOTES-4.9.1.md)
 - **4.9.2** — Workspace personalization (`Balanced`, `Deep Work`, `Study`, `Minimal` profiles and Focus Mode), interactive Command Center (`Ctrl+K`), two-group nested Enterprise sidebar navigation (`Workspace` and `Productivity`) with legacy migration, unified Settings Control Center with category search, non-blocking Smart Onboarding & 6-step Guided Product Tour with Contextual Hints, refreshed vector SVG & PWA icons (`nexos-icon-maskable-512.png`), Classic/Enterprise sidebar collapse & reliability fixes, and full documentation/release alignment. [Notes](RELEASE-NOTES/RELEASE-NOTES%20NexOS%204.0/RELEASE-NOTES-4.9.2.md)
 - **4.9.3** — Project Polish: deterministic chronological Recent navigation across Enterprise and Classic (with empty state, fixed 3-slot pool, Study Studio tracking, pinned-view stability, and cross-shell/cross-tab sync), unified responsive Settings Control Center card spacing and mobile header/overflow fixes across 9 viewports, repaired Classic Accent Emphasis across Google Soft and Apple Glass light/dark modes with accessible contrast and SVG/chart updates, and cross-module bug fixes across Smart Notes filters, Kanban modal/drag cleanup, live NexAI Continue parity, Undo double-tap protection, reduced-motion compliance, and Recovery backup merges. [Notes](RELEASE-NOTES/RELEASE-NOTES%20NexOS%204.0/RELEASE-NOTES-4.9.3.md)
+- **5.1.0** — Focus Reliability & Navigation Simplification: persistent session-based Focus accounting (including pause/refresh/resume, live daily totals, stable session IDs, and local-midnight splitting), flat Classic/Enterprise sidebars without Pinned or category sections, removal of the duplicate Home Study Studio shortcut, and browser-independent Horizon Node/API checks with optional CDP gating. [Notes](RELEASE-NOTES/RELEASE-NOTES%20NexOS%205.1/RELEASE-NOTES-5.1.0.md)
 - **5.0.0** — Project Horizon: mobile-first UX/UI overhaul across Classic and Enterprise shells (compact greeting, NexAI quick-ask on mobile Home including Enterprise, scrollable quick actions, compact 2×2 KPI strip, primary tasks immediately above the fold, collapsible mobile onboarding guide), reversible **Edit Home & Workspace** bottom sheet with live preview (`Reset`/`Cancel`/`Done`), mobile bottom navigation active pills and keyboard/composer auto-hide guard (`mob-keyboard-open`), mobile Kanban stage switcher tabs (`All`, `To Do`, `Progress`, `Review`, `Done` with live counts), intentional removal of sidebar `Recent` UI/tracking/schema fields with backward-compatible migration of legacy persisted preferences, Study Studio & Notes mobile safe-area clearance, and desktop (`>900px` / `>768px`) workflow preservation. [Notes](RELEASE-NOTES/RELEASE-NOTES%20NexOS%205.0/RELEASE-NOTES-5.0.0.md)
 
 ---

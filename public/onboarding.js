@@ -10,10 +10,6 @@
       title: 'Compact Sidebar Rail',
       body: 'Collapse navigation into a slim icon rail using the sidebar toggle button (⇄) for extra workspace room.',
     },
-    'pin-nav': {
-      title: 'Pin Favorite Destinations',
-      body: 'Pin up to 6 views to keep quick-access chips at the top of your sidebar.',
-    },
     'dash-customize': {
       title: 'Customize Dashboard Cards',
       body: 'Drag dashboard cards to reorder them, or toggle Standard, Compact, and Wide layouts.',
@@ -385,8 +381,8 @@
         },
         {
           id: 'sidebar',
-          title: 'Two-Group Sidebar Navigation',
-          body: 'Sidebar views are organized cleanly under Workspace and Focus & Growth. Click headings to collapse, or click the sidebar button to switch to a compact icon rail.',
+          title: 'Simplified Sidebar Navigation',
+          body: 'All views appear in one clean ordered list. Reorder or hide destinations in Settings, or switch to a compact icon rail.',
           needDrawer: true,
           getTarget: () => document.getElementById('classic-sidebar-nav') || document.getElementById('sidebar'),
         },
@@ -413,7 +409,7 @@
         {
           id: 'settings',
           title: 'Settings & Personalization',
-          body: 'Customize theme, density, navigation pins, keyboard shortcuts, and replay this tour anytime inside Settings.',
+          body: 'Customize theme, density, sidebar ordering and visibility, keyboard shortcuts, and replay this tour anytime inside Settings.',
           needDrawer: true,
           getTarget: () => document.getElementById('nav-profile') || document.getElementById('top-avatar'),
         },
@@ -430,19 +426,10 @@
       },
       {
         id: 'sidebar',
-        title: 'Two Expandable Sidebar Groups',
-        body: 'Navigation is streamlined into two inline groups: Workspace (Dashboard, Kanban Board) and Productivity (Deep Focus, Habit Mastery, Smart Notes, Analytics, Timeblocking, Study Studio, NexAI).',
+        title: 'Simplified Sidebar Navigation',
+        body: 'All views are available in one ordered list. Reorder or hide destinations in Settings, or use the compact icon rail for a smaller sidebar.',
         needDrawer: true,
         getTarget: () => document.getElementById('ent-sidebar-nav') || document.getElementById('app-sidebar'),
-        prepare: () => {
-          const prefs = getPrefs();
-          if (prefs && (prefs.navigation.collapsedGroups || []).length) {
-            const A = getAdaptive();
-            if (A && adapter?.commitPrefs) {
-              adapter.commitPrefs({ ...prefs, navigation: { ...prefs.navigation, collapsedGroups: [] } }, { skipSave: true });
-            }
-          }
-        },
       },
       {
         id: 'cmd',
@@ -455,7 +442,7 @@
         title: 'Kanban Board & Timeblocking',
         body: 'Organize sprint tasks on the Kanban Board and use Timeblocking to map tasks directly onto hourly calendar blocks.',
         needDrawer: true,
-        getTarget: () => document.querySelector('#ent-sidebar-nav [data-view="calendar"]') || document.getElementById('ent-grp-list-workspace'),
+        getTarget: () => document.querySelector('#ent-sidebar-nav [data-view="calendar"]') || document.querySelector('#ent-sidebar-nav [data-view="dashboard"]'),
       },
       {
         id: 'study-focus',
@@ -467,7 +454,7 @@
       {
         id: 'settings',
         title: 'Settings & Workspace Control',
-        body: 'Open Settings to adjust themes, compact sidebar mode, pinned links, accessibility scales, or replay onboarding anytime.',
+        body: 'Open Settings to adjust themes, compact sidebar mode, view ordering and visibility, accessibility scales, or replay onboarding anytime.',
         needDrawer: true,
         getTarget: () => document.getElementById('ent-sb-settings-btn'),
       },
@@ -767,8 +754,7 @@
       if (detail === 'focus' && Date.now() - bootedAt > 2500) maybeShowHint('focus-mode');
       else if (viewNavCount >= 4 && Date.now() - bootedAt > 2500) maybeShowHint('sidebar-compact');
     } else if (eventName === 'settings-tab') {
-      if (detail === 'navigation') maybeShowHint('pin-nav', { immediate: true });
-      else maybeShowHint('settings-search');
+      maybeShowHint('settings-search');
     } else if (eventName === 'dash-customize') {
       maybeShowHint('dash-customize', { immediate: true });
     } else if (eventName === 'cmd-used') {

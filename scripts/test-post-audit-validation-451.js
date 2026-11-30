@@ -13,6 +13,7 @@ const habitsLib = require('../public/habits.js');
 const planner = require('../lib/study-planner.js');
 const study = require('../lib/study.js');
 const nexaiReliability = require('../lib/nexai-reliability.js');
+require('../public/focus-session.js');
 
 const root = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
@@ -95,7 +96,9 @@ function extractSlice(src, startMarker, endMarker) {
     ].join('\n');
 
     const ctx = vm.createContext({
-      window: { confirm: () => confirmReply, NexHabits: habitsLib },
+      NexFocusSession: globalThis.NexFocusSession,
+      enterpriseFocusSession: null,
+      window: { confirm: () => confirmReply, NexHabits: habitsLib, NexFocusSession: globalThis.NexFocusSession },
       document: {
         getElementById: (id) => els.get(id) || null,
         head: { appendChild: () => {} },
@@ -119,7 +122,6 @@ function extractSlice(src, startMarker, endMarker) {
       nexFocusMinutesMap: () => ({}),
       renderHabits: () => {},
       renderFocusTask: () => {},
-      focusLogSession: (mins) => { ctx.state.pomodoroLog.push({ date: '2026-11-25', minutes: mins }); },
       renderPomTimerUI: () => {},
       updatePomoButtonUI: () => {},
       pausePomodoro: () => { ctx.state.pomoRunning = false; },
@@ -154,6 +156,18 @@ function extractSlice(src, startMarker, endMarker) {
     });
     ctx.window.addEventListener = () => {};
     vm.runInContext(slices, ctx);
+    vm.runInContext(`
+      function persistEnterprisePomodoroSession() {}
+      function finishEnterpriseFocusSession(now, completed) {
+        if (!enterpriseFocusSession) return;
+        enterpriseFocusSession.completed = !!completed;
+        const rows = NexFocusSession.dailyEntries(enterpriseFocusSession, now);
+        state.pomodoroLog = NexFocusSession.upsertEntries(state.pomodoroLog, rows);
+        state.pomodoroStats.totalMins = state.pomodoroLog.reduce((sum, row) => sum + row.minutes, 0);
+        state.pomodoroStats.sessions = NexFocusSession.completedSessionCount(state.pomodoroLog);
+        enterpriseFocusSession = null;
+      }
+    `, ctx);
 
     // 1a) Tasks + Calendar + KPI sync
     promptReply = '   Write architecture audit report   ';
@@ -192,6 +206,8 @@ function extractSlice(src, startMarker, endMarker) {
     assert.equal(els.get('cfg-short-min').value, 1, 'short break clamped to 1');
     ctx.state.pomoMode = 'focus';
     ctx.state.pomoTotalTime = 25 * 60;
+    const focusStart = new Date('2026-11-25T10:00:00+05:30').getTime();
+    ctx.enterpriseFocusSession = { id: 'focus_post_audit', segments: [{ startAt: focusStart, endAt: focusStart + 25 * 60000 }], activeSince: 0, running: false, completed: false, taskId: '' };
     ctx.completePomodoroInterval();
     assert.equal(ctx.state.pomodoroStats.sessions, 1);
     assert.equal(ctx.state.pomodoroStats.totalMins, 25);
@@ -447,7 +463,7 @@ function extractSlice(src, startMarker, endMarker) {
       assert.equal(hRes.status, 200);
       const hJson = await hRes.json();
       assert.equal(hJson.status, 'ok');
-      assert.equal(hJson.version, '5.0.0');
+      assert.equal(hJson.version, '5.1.0');
 
       for (const p of ['/', '/enterprise', '/style.css', '/app.js', '/study.js', '/recover.html']) {
         const r = await fetch(urlBase + p);

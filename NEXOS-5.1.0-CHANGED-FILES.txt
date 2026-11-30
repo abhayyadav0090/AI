@@ -1,0 +1,57 @@
+NexOS 5.1.0 — changed files relative to the uploaded NexOS 5.0.0.zip
+
+This archive contains only files changed by this ChatGPT work session. It excludes .git and node_modules. Extract over a copy of the 5.0.0 project. The uploaded original ZIP was not modified.
+
+Changed files (42):
+- README.md
+- RELEASE-NOTES/RELEASE-NOTES NexOS 5.1/RELEASE-NOTES-5.1.0.md
+- docker-compose.yml
+- mds/API.md
+- mds/ARCHITECTURE.md
+- package-lock.json
+- package.json
+- public/adaptive.js
+- public/app.js
+- public/contact.html
+- public/design.css
+- public/focus-session.js
+- public/index-redesign.html
+- public/index.html
+- public/onboarding.js
+- public/privacy.html
+- public/style.css
+- public/sw.js
+- scripts/test-api-docs-510.js
+- scripts/test-attachments-v33.js
+- scripts/test-audit-modules-451.js
+- scripts/test-classic-nexai-mobile.js
+- scripts/test-derail-400.js
+- scripts/test-enterprise-bridge.js
+- scripts/test-focus-lifecycle-510.js
+- scripts/test-focus-session-510.js
+- scripts/test-focus-task.js
+- scripts/test-habit-stats-420.js
+- scripts/test-horizon-500.js
+- scripts/test-horizon-gate-510.js
+- scripts/test-html-pages-451.js
+- scripts/test-multitab-sync-451.js
+- scripts/test-nexai-recall-343.js
+- scripts/test-nexai-stability-342.js
+- scripts/test-nexai-streaming-341.js
+- scripts/test-performance-v3.js
+- scripts/test-polish-493.js
+- scripts/test-post-audit-validation-451.js
+- scripts/test-signature-490.js
+- scripts/test-study-410.js
+- scripts/test-study-fullpage-460.js
+- scripts/test-welcome-nav-490.js
+
+Verification status:
+- Focus session helper unit tests: passed
+- Classic + Enterprise pause/refresh/resume/complete lifecycle tests: passed
+- Focus midnight split and merge/idempotency tests: passed
+- Study API route/documentation checks: passed
+- Horizon Node health + authenticated PUT /api/state checks: passed with NEXOS_SKIP_BROWSER=1
+- Horizon strict browser gate: verified
+- Full npm test: not fully completed; browser-based product-v480 test cannot access localhost/127.0.0.1 because the provided Chromium environment blocks local sites by organization policy. No tests were weakened to hide this.
+- No commit, push, or deployment performed.

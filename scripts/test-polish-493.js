@@ -121,7 +121,7 @@ function testAdaptiveRecentRemovalRules() {
 
   const restored = NexAdaptive.restoreDefaults(migrated);
   assert.equal(restored.appearance.accentPreset, 'theme', 'restoreDefaults restores default theme accent');
-  console.log('NexOS 5.0.0 adaptive migration & Recent removal unit checks passed.');
+  console.log('NexOS 5.1.0 adaptive migration & sidebar simplification unit checks passed.');
 }
 
 async function main() {
@@ -213,7 +213,7 @@ async function main() {
       };
     })()`);
     assert.equal(recentRemovalCheck.entRecentEl, null, 'Enterprise sidebar Recent container removed intentionally');
-    assert.equal(recentRemovalCheck.hasPinnedHost, true, 'Enterprise Pinned section stays intact');
+    assert.equal(recentRemovalCheck.hasPinnedHost, false, 'Enterprise sidebar Pinned section is removed');
     assert.equal(recentRemovalCheck.navKeysOk, true, 'No stale Recent navigation array in Enterprise prefs');
 
     // Enterprise Settings 9-viewport audit @ 120% textScale + compact density + Daylight contrast check

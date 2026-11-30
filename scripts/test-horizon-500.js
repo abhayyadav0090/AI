@@ -109,22 +109,23 @@ function runReleaseAndUnitChecks() {
   const contactHtml = fs.readFileSync(path.join(ROOT, 'public', 'contact.html'), 'utf8');
   const privacyHtml = fs.readFileSync(path.join(ROOT, 'public', 'privacy.html'), 'utf8');
   const studyJs = fs.readFileSync(path.join(ROOT, 'public', 'study.js'), 'utf8');
-  const releaseNotesPath = path.join(ROOT, 'RELEASE-NOTES', 'RELEASE-NOTES NexOS 5.0', 'RELEASE-NOTES-5.0.0.md');
+  const releaseNotesPath = path.join(ROOT, 'RELEASE-NOTES', 'RELEASE-NOTES NexOS 5.1', 'RELEASE-NOTES-5.1.0.md');
 
-  assert.equal(pkg.version, '5.0.0', 'package.json must declare version 5.0.0');
-  assert.equal(lock.version, '5.0.0', 'package-lock.json must declare version 5.0.0');
-  assert.equal(lock.packages[''].version, '5.0.0', 'package-lock root package must declare 5.0.0');
+  assert.equal(pkg.version, '5.1.0', 'package.json must declare version 5.1.0');
+  assert.equal(lock.version, '5.1.0', 'package-lock.json must declare version 5.1.0');
+  assert.equal(lock.packages[''].version, '5.1.0', 'package-lock root package must declare 5.1.0');
   assert.ok(pkg.scripts.test.includes('node scripts/test-horizon-500.js'), 'npm test script runs test-horizon-500.js');
-  assert.ok(compose.includes('com.nexos.version=5.0.0'), 'docker-compose label aligned to 5.0.0');
-  assert.ok(readme.includes('Current source release: 5.0.0.'), 'README identifies 5.0.0 as current release');
-  assert.ok(readme.includes('[Notes](RELEASE-NOTES/RELEASE-NOTES%20NexOS%205.0/RELEASE-NOTES-5.0.0.md)'), 'README links 5.0.0 release notes');
-  assert.ok(fs.existsSync(releaseNotesPath), 'RELEASE-NOTES-5.0.0.md exists');
-  assert.ok(fs.readFileSync(releaseNotesPath, 'utf8').startsWith('# NexOS 5.0.0'), 'RELEASE-NOTES-5.0.0.md header present');
-  assert.ok(sw.includes("const CACHE = 'nexos-shell-v44';"), 'SW cache bumped to nexos-shell-v44');
-  assert.ok(sw.includes("'/app.js?v=5.0.0'") && sw.includes("'/adaptive.js?v=5.0.0'") && sw.includes("'/study.js?v=5.0.0'"), 'SW precaches 5.0.0 assets');
-  assert.ok(classicHtml.includes('style.css?v=5.0.0') && classicHtml.includes('app.js?v=5.0.0'), 'Classic HTML uses 5.0.0 assets');
-  assert.ok(entHtml.includes('adaptive.js?v=5.0.0') && entHtml.includes('study.js?v=5.0.0'), 'Enterprise HTML uses 5.0.0 assets');
-  assert.ok(contactHtml.includes('/style.css?v=5.0.0') && privacyHtml.includes('/style.css?v=5.0.0'), 'Contact & Privacy pages reference 5.0.0 CSS');
+  assert.ok(pkg.scripts.test.includes('node scripts/test-focus-session-510.js'), 'npm test script runs Focus session regression tests');
+  assert.ok(compose.includes('com.nexos.version=5.1.0'), 'docker-compose label aligned to 5.1.0');
+  assert.ok(readme.includes('Current source release: 5.1.0.'), 'README identifies 5.1.0 as current release');
+  assert.ok(readme.includes('[Notes](RELEASE-NOTES/RELEASE-NOTES%20NexOS%205.1/RELEASE-NOTES-5.1.0.md)'), 'README links 5.1.0 release notes');
+  assert.ok(fs.existsSync(releaseNotesPath), 'RELEASE-NOTES-5.1.0.md exists');
+  assert.ok(fs.readFileSync(releaseNotesPath, 'utf8').startsWith('# NexOS 5.1.0'), 'RELEASE-NOTES-5.1.0.md header present');
+  assert.ok(sw.includes("const CACHE = 'nexos-shell-v45';"), 'SW cache bumped to nexos-shell-v45');
+  assert.ok(sw.includes("'/app.js?v=5.1.0'") && sw.includes("'/adaptive.js?v=5.1.0'") && sw.includes("'/study.js?v=5.1.0'") && sw.includes("'/focus-session.js?v=5.1.0'"), 'SW precaches 5.1.0 assets');
+  assert.ok(classicHtml.includes('style.css?v=5.1.0') && classicHtml.includes('app.js?v=5.1.0'), 'Classic HTML uses 5.1.0 assets');
+  assert.ok(entHtml.includes('adaptive.js?v=5.1.0') && entHtml.includes('focus-session.js?v=5.1.0') && entHtml.includes('study.js?v=5.1.0'), 'Enterprise HTML uses 5.1.0 assets');
+  assert.ok(contactHtml.includes('/style.css?v=5.1.0') && privacyHtml.includes('/style.css?v=5.1.0'), 'Contact & Privacy pages reference 5.1.0 CSS');
   assert.ok(!/v=4\.9\.3\b/.test(sw) && !/v=4\.9\.3\b/.test(classicHtml) && !/v=4\.9\.3\b/.test(entHtml), 'No leftover 4.9.3 asset queries');
   assert.ok(studyJs.includes('padding-bottom:max(76px'), 'Study Studio embedded mobile safe-area padding present');
 
@@ -156,12 +157,11 @@ function runReleaseAndUnitChecks() {
   assert.equal(migrated.general.startupBehavior, 'last', 'startupBehavior=last preserved on migration');
   assert.deepEqual(migrated.navigation.mobilePrimary, ['dashboard', 'kanban', 'focus', 'notes'], 'mobilePrimary preserved');
 
-  console.log('Release alignment & NexAdaptive 5.0.0 migration unit checks passed.');
+  console.log('Release alignment & NexAdaptive legacy migration unit checks passed.');
 }
 
 async function runBrowserAndServerSuite() {
   const browserPath = findBrowser();
-  assert.ok(browserPath, 'Chrome/Edge executable must be installed to run Project Horizon browser checks');
   process.env.JWT_SECRET = process.env.JWT_SECRET || 'nexos-horizon-500-secret';
 
   const User = mongoose.models.User;
@@ -231,44 +231,73 @@ async function runBrowserAndServerSuite() {
   await new Promise((r) => srv.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${srv.address().port}`;
   const token = jwt.sign({ id: uid }, process.env.JWT_SECRET, { expiresIn: '2h' });
+  let serverCleaned = false;
+  const cleanupServer = async () => {
+    if (serverCleaned) return;
+    serverCleaned = true;
+    User.findById = origUserFindById;
+    UserState.findOne = origStateFindOne;
+    UserState.create = origStateCreate;
+    UserState.findOneAndUpdate = origStateFindOneAndUpdate;
+    Chat.find = origChatFind;
+    PushPreference.findOne = origPushFindOne;
+    if (StudyDocument && origStudyFind) StudyDocument.find = origStudyFind;
+    if (srv.listening) await new Promise(resolve => srv.close(resolve));
+  };
 
-  // Server health + PUT /api/state legacy migration verification
-  const healthRes = await fetch(`${base}/api/health`);
-  assert.equal(healthRes.status, 200, 'GET /api/health responds 200');
-  const healthJson = await healthRes.json();
-  assert.equal(healthJson.version, '5.0.0', 'Health endpoint reports version 5.0.0');
+  try {
+    // Server health + PUT /api/state legacy migration verification
+    const healthRes = await fetch(`${base}/api/health`);
+    assert.equal(healthRes.status, 200, 'GET /api/health responds 200');
+    const healthJson = await healthRes.json();
+    assert.equal(healthJson.version, require(path.join(ROOT, 'package.json')).version, 'Health endpoint reports package version');
 
-  const curData = userDocs.get(uid).data;
-  const putRes = await fetch(`${base}/api/state`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json', Cookie: `token=${token}` },
-    body: JSON.stringify({
-      expectedRev: userDocs.get(uid).rev,
-      state: {
-        ...curData,
-        adaptivePrefs: {
-          profileId: 'balanced',
-          general: { landingView: 'dashboard', startupBehavior: 'last' },
-          navigation: {
-            pinned: ['kanban', 'notes'],
-            order: ['dashboard', 'kanban', 'notes', 'focus'],
-            hidden: ['calendar'],
-            collapsedGroups: ['productivity'],
-            recent: [{ view: 'focus', ts: 1700000000000 }],
-            recentUpdatedAt: 1700000100000,
-            mobilePrimary: ['dashboard', 'kanban', 'focus', 'notes'],
+    const curData = userDocs.get(uid).data;
+    const putRes = await fetch(`${base}/api/state`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Cookie: `token=${token}` },
+      body: JSON.stringify({
+        expectedRev: userDocs.get(uid).rev,
+        state: {
+          ...curData,
+          adaptivePrefs: {
+            profileId: 'balanced',
+            general: { landingView: 'dashboard', startupBehavior: 'last' },
+            navigation: {
+              pinned: ['kanban', 'notes'],
+              order: ['dashboard', 'kanban', 'notes', 'focus'],
+              hidden: ['calendar'],
+              collapsedGroups: ['productivity'],
+              recent: [{ view: 'focus', ts: 1700000000000 }],
+              recentUpdatedAt: 1700000100000,
+              mobilePrimary: ['dashboard', 'kanban', 'focus', 'notes'],
+            },
           },
         },
-      },
-    }),
-  });
-  assert.equal(putRes.status, 200, 'PUT /api/state accepts legacy recent payload without validation error');
-  const storedAdaptive = userDocs.get(uid).data.adaptivePrefs;
-  const storedNav = storedAdaptive.navigation;
-  assert.equal('recent' in storedNav, false, 'Server drops recent during state persistence');
-  assert.equal('recentUpdatedAt' in storedNav, false, 'Server drops recentUpdatedAt during state persistence');
-  assert.deepEqual(storedNav.pinned, ['kanban', 'notes'], 'Server preserves pinned views');
-  assert.equal(storedAdaptive.general.startupBehavior, 'last', 'Server preserves startupBehavior=last');
+      }),
+    });
+    assert.equal(putRes.status, 200, 'PUT /api/state accepts legacy recent payload without validation error');
+    const storedAdaptive = userDocs.get(uid).data.adaptivePrefs;
+    const storedNav = storedAdaptive.navigation;
+    assert.equal('recent' in storedNav, false, 'Server drops recent during state persistence');
+    assert.equal('recentUpdatedAt' in storedNav, false, 'Server drops recentUpdatedAt during state persistence');
+    assert.deepEqual(storedNav.pinned, ['kanban', 'notes'], 'Server preserves pinned views');
+    assert.equal(storedAdaptive.general.startupBehavior, 'last', 'Server preserves startupBehavior=last');
+  } catch (err) {
+    await cleanupServer();
+    throw err;
+  }
+
+  // Node/server checks above always run. Only the browser-dependent CDP part is optional.
+  if (!browserPath || process.env.NEXOS_SKIP_BROWSER === '1') {
+    if (process.env.NEXOS_REQUIRE_BROWSER === '1') {
+      await cleanupServer();
+      throw new Error('NEXOS_REQUIRE_BROWSER=1 but Chrome/Edge browser checks cannot run.');
+    }
+    await cleanupServer();
+    console.log(`SKIP: Horizon CDP browser checks (${!browserPath ? 'Chrome/Edge not installed' : 'NEXOS_SKIP_BROWSER=1'}); Node health and PUT /api/state checks passed.`);
+    return;
+  }
 
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'nexos-500-'));
   const dbgPort = 19910 + Math.floor(Math.random() * 400);
@@ -276,9 +305,10 @@ async function runBrowserAndServerSuite() {
     '--headless=new', '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage',
     `--remote-debugging-port=${dbgPort}`, `--user-data-dir=${tmpDir}`, 'about:blank',
   ], { stdio: 'ignore' });
-  const cdp = new CDPClient(await waitForDevTools(dbgPort));
+  let cdp = null;
 
   try {
+    cdp = new CDPClient(await waitForDevTools(dbgPort));
     await cdp.send('Page.enable');
     await cdp.send('Runtime.enable');
     await cdp.send('Network.enable');
@@ -459,7 +489,7 @@ async function runBrowserAndServerSuite() {
     })()`);
     assert.ok(entHome.overflow <= 0, `Enterprise 390x844 zero horizontal overflow (got ${entHome.overflow})`);
     assert.equal(entHome.recentEl, null, 'Enterprise sidebar Recent section is absent');
-    assert.equal(entHome.hasPinned, true, 'Enterprise Pinned section stays intact');
+    assert.equal(entHome.hasPinned, false, 'Enterprise sidebar Pinned section is removed');
     assert.equal(entHome.askVisible, true, 'Enterprise mobile home quick NexAI ask bar is visible');
     assert.ok(entHome.prioritiesBelowTopbar <= 330, `Enterprise mobile priorities visible early (${entHome.prioritiesBelowTopbar}px below topbar)`);
     assert.equal(entHome.kpiCols, 2, 'Enterprise mobile KPI grid uses 2 columns');
@@ -592,31 +622,20 @@ async function runBrowserAndServerSuite() {
       }
     }
 
-    assert.deepEqual(cdp.errors, [], 'Zero uncaught runtime errors across NexOS 5.0.0 Project Horizon CDP suite');
-    assert.deepEqual(cdp.badNet, [], 'Zero unexpected HTTP >=400 errors across NexOS 5.0.0 Project Horizon CDP suite');
-    console.log('NexOS 5.0.0 Project Horizon complete CDP browser verification passed.');
+    assert.deepEqual(cdp.errors, [], 'Zero uncaught runtime errors across NexOS 5.1.0 CDP suite');
+    assert.deepEqual(cdp.badNet, [], 'Zero unexpected HTTP >=400 errors across NexOS 5.1.0 CDP suite');
+    console.log('NexOS 5.1.0 CDP browser verification passed.');
   } finally {
-    cdp.close();
+    if (cdp) cdp.close();
     try { chrome.kill(); } catch (_) {}
     await new Promise((r) => setTimeout(r, 200));
     try { fs.rmSync(tmpDir, { recursive: true, force: true, maxRetries: 3 }); } catch (_) {}
-    User.findById = origUserFindById;
-    UserState.findOne = origStateFindOne;
-    UserState.create = origStateCreate;
-    UserState.findOneAndUpdate = origStateFindOneAndUpdate;
-    Chat.find = origChatFind;
-    PushPreference.findOne = origPushFindOne;
-    if (StudyDocument && origStudyFind) StudyDocument.find = origStudyFind;
-    srv.close();
+    await cleanupServer();
   }
 }
 
 (async function main() {
   runReleaseAndUnitChecks();
-  if (process.env.NEXOS_SKIP_BROWSER === '1') {
-    console.log('SKIP: NEXOS_SKIP_BROWSER=1 set; skipped Horizon CDP checks.');
-    return;
-  }
   await runBrowserAndServerSuite();
 })().catch((err) => {
   console.error(err);

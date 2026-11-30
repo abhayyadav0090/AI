@@ -885,14 +885,11 @@ html[data-design][data-density="spacious"] .widget { padding: 26px; }
   }
   html[data-design="apple"] body.sidebar-compact .nav-item { width: 44px; height: 42px; min-height: 42px; border-radius: 14px; }
   html[data-design] body.sidebar-compact .sidebar-footer { padding: 10px 8px 14px; justify-content: center; }
-  html[data-design] body.sidebar-compact .sidebar-aux,
-  html[data-design] body.sidebar-compact .nav-group-toggle,
   html[data-design] body.sidebar-compact .logo-text,
   html[data-design] body.sidebar-compact .nav-label,
   html[data-design] body.sidebar-compact .nav-badge,
   html[data-design] body.sidebar-compact .user-info,
   html[data-design] body.sidebar-compact .logout-btn,
-  html[data-design] body.sidebar-compact .nav-pin-dot,
   html[data-design] body.sidebar-compact .experience-switch.in-drawer { display: none !important; }
   html[data-design] body:not(.nexos-focus-mode) .toasts {
     left: calc(var(--sidebar-w, 256px) + 20px);

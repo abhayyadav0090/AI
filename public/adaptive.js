@@ -83,7 +83,7 @@
     study: {
       id: 'study',
       label: 'Study Workspace',
-      summary: 'Surfaces Focus sessions, Smart Notes, Tasks, and pinned Study Studio shortcuts.',
+      summary: 'Surfaces Focus sessions, Smart Notes, Tasks, and prominent Study Studio access.',
       landingView: 'dashboard',
       startupBehavior: 'landing',
       density: 'comfortable',

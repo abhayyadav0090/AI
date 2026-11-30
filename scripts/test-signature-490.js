@@ -228,7 +228,7 @@ async function runBrowserSignatureSuite() {
     await cdp.send('Network.enable');
 
     // Verify all declared HTTP icon/manifest assets serve 200 OK
-    for (const urlPath of ['/favicon.svg', '/favicon.ico', '/favicon-16x16.png', '/favicon-32x32.png', '/apple-touch-icon.png', '/nexos-icon-192.png', '/nexos-icon-512.png', '/nexos-icon-maskable-512.png', '/manifest.json?v=5.0.0']) {
+    for (const urlPath of ['/favicon.svg', '/favicon.ico', '/favicon-16x16.png', '/favicon-32x32.png', '/apple-touch-icon.png', '/nexos-icon-192.png', '/nexos-icon-512.png', '/nexos-icon-maskable-512.png', '/manifest.json?v=5.1.0']) {
       const res = await fetch(`${base}${urlPath}`);
       assert.equal(res.status, 200, `Asset ${urlPath} serves 200 OK`);
     }

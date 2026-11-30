@@ -100,7 +100,7 @@ async function waitForDevToolsWs(port, timeoutMs = 8000) {
 }
 
 (async function main() {
-  // Verify 5.0.0 release consistency across package/lockfile/docs/HTML/SW while preserving historical references
+  // Verify 5.1.0 release consistency across package/lockfile/docs/HTML/SW while preserving historical references
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   const lock = JSON.parse(fs.readFileSync(path.join(ROOT, 'package-lock.json'), 'utf8'));
   const compose = fs.readFileSync(path.join(ROOT, 'docker-compose.yml'), 'utf8');
@@ -108,11 +108,11 @@ async function waitForDevToolsWs(port, timeoutMs = 8000) {
   const sw = fs.readFileSync(path.join(ROOT, 'public', 'sw.js'), 'utf8');
   const classicHtml = fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8');
   const entHtml = fs.readFileSync(path.join(ROOT, 'public', 'index-redesign.html'), 'utf8');
-  assert.equal(pkg.version, '5.0.0', 'package.json version must be 5.0.0');
-  assert.equal(lock.version, '5.0.0', 'package-lock.json version must be 5.0.0');
-  assert.equal(lock.packages[''].version, '5.0.0', 'package-lock root package version must be 5.0.0');
-  assert.ok(compose.includes('com.nexos.version=5.0.0'), 'docker-compose label matches 5.0.0');
-  assert.ok(readme.includes('Current source release: 5.0.0.'), 'README identifies 5.0.0 as current release');
+  assert.equal(pkg.version, '5.1.0', 'package.json version must be 5.1.0');
+  assert.equal(lock.version, '5.1.0', 'package-lock.json version must be 5.1.0');
+  assert.equal(lock.packages[''].version, '5.1.0', 'package-lock root package version must be 5.1.0');
+  assert.ok(compose.includes('com.nexos.version=5.1.0'), 'docker-compose label matches 5.1.0');
+  assert.ok(readme.includes('Current source release: 5.1.0.'), 'README identifies 5.1.0 as current release');
   assert.ok(readme.includes('[Notes](RELEASE-NOTES/RELEASE-NOTES%20NexOS%204.0/RELEASE-NOTES-4.6.0.md)'), 'README preserves 4.6.0 release notes link');
   assert.ok(readme.includes('[Notes](RELEASE-NOTES/RELEASE-NOTES%20NexOS%204.0/RELEASE-NOTES-4.7.0.md)'), 'README preserves 4.7.0 release notes link');
   assert.ok(readme.includes('[Notes](RELEASE-NOTES/RELEASE-NOTES%20NexOS%204.0/RELEASE-NOTES-4.8.0.md)'), 'README preserves 4.8.0 release notes link');
@@ -125,7 +125,7 @@ async function waitForDevToolsWs(port, timeoutMs = 8000) {
   assert.ok(fs.existsSync(path.join(ROOT, 'RELEASE-NOTES', 'RELEASE-NOTES NexOS 4.0', 'RELEASE-NOTES-4.9.2.md')), 'Historical 4.9.2 release notes file preserved');
   assert.ok(fs.existsSync(path.join(ROOT, 'RELEASE-NOTES', 'RELEASE-NOTES NexOS 4.0', 'RELEASE-NOTES-4.9.3.md')), 'Historical 4.9.3 release notes file preserved');
   assert.ok(fs.existsSync(path.join(ROOT, 'RELEASE-NOTES', 'RELEASE-NOTES NexOS 5.0', 'RELEASE-NOTES-5.0.0.md')), '5.0.0 release notes file exists');
-  assert.ok(sw.includes("const CACHE = 'nexos-shell-v44'"), 'SW cache namespace bumped to v44');
+  assert.ok(sw.includes("const CACHE = 'nexos-shell-v45'"), 'SW cache namespace bumped to v45');
   assert.ok(!/v=4\.(?:6|7|8)\.0/.test(sw) && !/v=4\.(?:6|7|8)\.0/.test(classicHtml) && !/v=4\.(?:6|7|8)\.0/.test(entHtml), 'No stale ?v=4.6.0, ?v=4.7.0 or ?v=4.8.0 asset queries in active shell/SW');
   assert.ok(!/v=4\.9\.[23]\b/.test(sw) && !/v=4\.9\.[23]\b/.test(classicHtml) && !/v=4\.9\.[23]\b/.test(entHtml), 'No stale ?v=4.9.2 or ?v=4.9.3 asset queries in active shell/SW');
   assert.ok(entHtml.includes('PHONE FIXES (2.5.1)'), 'Historical 2.5.1 comment preserved');
@@ -186,7 +186,7 @@ async function waitForDevToolsWs(port, timeoutMs = 8000) {
         if (typeof closeQuickStart === 'function') closeQuickStart();
         document.querySelectorAll('.modal-overlay.is-open').forEach((el) => el.classList.remove('is-open'));
       })()`);
-      await cdp.waitFor('document.getElementById("nexos-study-btn") !== null && typeof NexStudy !== "undefined"');
+      await cdp.waitFor('document.getElementById("nav-study") !== null && typeof NexStudy !== "undefined"');
 
       // Check toast z-index > embedded Study Studio z-index
       const toastStack = await cdp.eval(`(() => {
@@ -218,7 +218,7 @@ async function waitForDevToolsWs(port, timeoutMs = 8000) {
 
         // Measure Insights shell reference first for direct comparison
         const insightsRef = await cdp.eval(`(() => {
-          const btn = document.getElementById('nexos-study-btn');
+          const btn = document.getElementById('nav-study');
           btn.focus({ preventScroll: true });
           const side = document.getElementById('sidebar');
           const topbar = document.querySelector('#main > .topbar');
@@ -427,7 +427,7 @@ async function waitForDevToolsWs(port, timeoutMs = 8000) {
           studyLocked: document.documentElement.classList.contains('nexos-study-active'),
           bodyOverflow: document.body.style.overflow,
           htmlOverflow: document.documentElement.style.overflow,
-          focusRestored: document.activeElement && document.activeElement.id === 'nexos-study-btn',
+          focusRestored: document.activeElement && document.activeElement.id === 'nav-study',
         }))()`);
         assert.equal(afterClose.dashActive, true, `Classic ${vp.name} restores previous Dashboard view`);
         assert.equal(afterClose.winY, beforeY, `Classic ${vp.name} restores exact background scrollY (${afterClose.winY} === ${beforeY})`);

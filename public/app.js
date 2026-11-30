@@ -194,7 +194,7 @@ function normalizeState(saved, replace = false) {
       pinned: !!n.pinned, created: Number.isFinite(Number(n.created)) ? Number(n.created) : Date.now() };
   });
   next.pomodoroLog = (Array.isArray(next.pomodoroLog) ? next.pomodoroLog : []).filter(l => l && /^\d{4}-\d{2}-\d{2}$/.test(String(l.date || '')) && Number.isFinite(Number(l.minutes)) && Number(l.minutes) >= 0)
-    .map(l => ({ date: String(l.date), minutes: Number(l.minutes), ...(l.taskId ? { taskId: String(l.taskId).slice(0, 80) } : {}) }));
+    .map(l => ({ ...l, date: String(l.date), minutes: Number(l.minutes), ...(l.taskId ? { taskId: String(l.taskId).slice(0, 80) } : {}), ...(l.sessionId ? { sessionId: String(l.sessionId).slice(0, 100) } : {}), ...(Number.isFinite(Number(l.updatedAt)) ? { updatedAt: Number(l.updatedAt) } : {}), ...(l.completed ? { completed: true } : {}) }));
   next.pomodoroStats = { ...defaults.pomodoroStats, ...(next.pomodoroStats && typeof next.pomodoroStats === 'object' ? next.pomodoroStats : {}) };
   next.dueNotificationsSeen = next.dueNotificationsSeen && typeof next.dueNotificationsSeen === 'object' && !Array.isArray(next.dueNotificationsSeen) ? next.dueNotificationsSeen : {};
   next.theme = ['light', 'dark', 'system'].includes(next.theme) ? next.theme : 'system';
@@ -318,6 +318,7 @@ function mergeRecordsById(remote, local, base) {
 }
 
 function mergePomodoroLogs(remote, local, base) {
+  if (typeof window !== 'undefined' && window.NexFocusSession) return NexFocusSession.mergeLogs(remote, local, base);
   const key = l => `${l.date}|${l.minutes}|${l.taskId || ''}`;
   const counts = new Map();
   (Array.isArray(base) ? base : []).forEach(l => counts.set(key(l), (counts.get(key(l)) || 0) + 1));
@@ -372,7 +373,7 @@ function mergeClassicWorkspace(remoteRoot, localRoot, baseCanon) {
     ...(r.pomodoroStats && typeof r.pomodoroStats === 'object' ? r.pomodoroStats : {}),
     ...(l.pomodoroStats && typeof l.pomodoroStats === 'object' ? l.pomodoroStats : {}),
     totalToday: todayLog.reduce((sum, entry) => sum + Math.max(0, Number(entry.minutes) || 0), 0),
-    sessionsToday: todayLog.length,
+    sessionsToday: typeof window !== 'undefined' && window.NexFocusSession ? NexFocusSession.completedSessionCount(todayLog) : todayLog.length,
     longestStreak: Math.max(Number(r.pomodoroStats?.longestStreak) || 0, Number(l.pomodoroStats?.longestStreak) || 0),
     lastDate: todayLog.length ? nowDate : ((l.pomodoroStats && l.pomodoroStats.lastDate) || (r.pomodoroStats && r.pomodoroStats.lastDate) || '')
   };
@@ -1890,12 +1891,83 @@ async function aiSuggestTask() {
 let pomTimer = null;
 let pomAutoStartTimer = null;
 let pomState = { mode: 'focus', remaining: 25 * 60, running: false, sessionCount: 0, endAt: 0 };
+let pomFocusSession = null;
+let lastFocusLogFlushAt = 0;
 const BASE_TITLE = document.title;
 const pomDurations = { focus: 25, short: 5, long: 15 };
 const CLASSIC_POMO_KEY = 'nexos_classic_pomo_v1';
 
 function cancelClassicAutoStart() {
   if (pomAutoStartTimer) { clearTimeout(pomAutoStartTimer); pomAutoStartTimer = null; }
+}
+
+function classicFocusSessionElapsed(now = Date.now()) {
+  return window.NexFocusSession ? NexFocusSession.elapsedMs(pomFocusSession, now) : 0;
+}
+function ensureClassicFocusSession(now = Date.now()) {
+  if (pomState.mode !== 'focus') return null;
+  if (!pomFocusSession || pomFocusSession.completed || pomFocusSession.mode !== 'focus') {
+    pomFocusSession = {
+      id: 'focus_' + uid(), mode: 'focus', durationSeconds: Math.max(60, (pomDurations.focus || 25) * 60),
+      segments: [], activeSince: 0, running: false, completed: false,
+      taskId: focusTaskId || '', createdAt: now, updatedAt: now
+    };
+  }
+  return pomFocusSession;
+}
+function syncClassicFocusSessionLog(now = Date.now(), persist = true) {
+  if (!pomFocusSession || !window.NexFocusSession) return;
+  const rows = NexFocusSession.dailyEntries(pomFocusSession, now);
+  if (!rows.length) return;
+  state.pomodoroLog = NexFocusSession.upsertEntries(state.pomodoroLog, rows);
+  const todayKey = today();
+  const todayRows = state.pomodoroLog.filter(x => x && x.date === todayKey);
+  state.pomodoroStats.sessionsToday = NexFocusSession.completedSessionCount(todayRows);
+  state.pomodoroStats.totalToday = todayRows.reduce((sum, x) => sum + Math.max(0, Number(x.minutes) || 0), 0);
+  state.pomodoroStats.lastDate = todayKey;
+  pomFocusSession.updatedAt = now;
+  if (persist) {
+    saveState();
+    renderPomoStats(); updateStats(); renderDashboard(); renderKanban(); updateContextPanel();
+    if (document.getElementById('view-analytics')?.classList.contains('active')) renderAnalytics();
+  }
+}
+function startClassicFocusSegment(now = Date.now()) {
+  const session = ensureClassicFocusSession(now);
+  if (!session) return;
+  if (!session.running) { session.running = true; session.activeSince = now; session.updatedAt = now; }
+  persistClassicPomodoro();
+}
+function pauseClassicFocusSegment(now = Date.now(), persist = true) {
+  if (!pomFocusSession || !pomFocusSession.running) return;
+  const start = Number(pomFocusSession.activeSince);
+  if (start > 0 && now > start) pomFocusSession.segments.push({ startAt: start, endAt: now });
+  pomFocusSession.running = false;
+  pomFocusSession.activeSince = 0;
+  pomFocusSession.updatedAt = now;
+  syncClassicFocusSessionLog(now, persist);
+  persistClassicPomodoro();
+}
+function finishClassicFocusSession(now = Date.now(), completed = false) {
+  if (!pomFocusSession) return;
+  if (pomFocusSession.running) pauseClassicFocusSegment(now, false);
+  pomFocusSession.completed = !!completed;
+  pomFocusSession.running = false;
+  pomFocusSession.activeSince = 0;
+  pomFocusSession.updatedAt = now;
+  const task = pomFocusSession.taskId ? state.tasks.find(t => t.id === pomFocusSession.taskId && t.col !== 'done') : null;
+  syncClassicFocusSessionLog(now, true);
+  if (completed && task) focusPromptId = task.id;
+  pomFocusSession = null;
+  persistClassicPomodoro();
+  renderFocusTask();
+}
+function checkpointClassicFocusSession(now = Date.now()) {
+  if (!pomFocusSession || !pomFocusSession.running) return;
+  if (now - lastFocusLogFlushAt < 60000 && today() === NexFocusSession.localDateKey(lastFocusLogFlushAt || now)) return;
+  lastFocusLogFlushAt = now;
+  syncClassicFocusSessionLog(now, true);
+  persistClassicPomodoro();
 }
 
 function persistClassicPomodoro(extra = {}) {
@@ -1907,6 +1979,7 @@ function persistClassicPomodoro(extra = {}) {
       running: !!pomState.running,
       endAt: pomState.running ? pomState.endAt : 0,
       sessionCount: Number(pomState.sessionCount) || 0,
+      focusSession: pomFocusSession ? JSON.parse(JSON.stringify(pomFocusSession)) : null,
       focusTaskId: focusTaskId || '',
       durations: { ...pomDurations },
       lastCompletedEndAt: extra.lastCompletedEndAt ?? (prev.lastCompletedEndAt || 0),
@@ -1919,7 +1992,7 @@ function restoreClassicPomodoro() {
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem(CLASSIC_POMO_KEY) || 'null'); } catch (_) {}
   if (!saved || typeof saved !== 'object') return;
-  if (!Number.isFinite(saved.updatedAt) || Date.now() - saved.updatedAt > 12 * 3600 * 1000) return;
+  if (!Number.isFinite(saved.updatedAt) || (Date.now() - saved.updatedAt > 12 * 3600 * 1000 && !saved.focusSession)) return;
   if (!state.profile && saved.durations && typeof saved.durations === 'object') {
     const f = document.getElementById('focus-duration');
     const sh = document.getElementById('short-duration');
@@ -1932,6 +2005,13 @@ function restoreClassicPomodoro() {
   const mode = ['focus', 'short', 'long'].includes(saved.mode) ? saved.mode : 'focus';
   pomState.mode = mode;
   pomState.sessionCount = Math.max(0, Number(saved.sessionCount) || 0);
+  if (saved.focusSession && saved.focusSession.id && Array.isArray(saved.focusSession.segments)) {
+    pomFocusSession = saved.focusSession;
+  } else if (mode === 'focus' && Number.isFinite(saved.remaining) && saved.remaining < (pomDurations.focus * 60)) {
+    const elapsed = Math.max(0, pomDurations.focus * 60 - Number(saved.remaining));
+    const end = Number(saved.updatedAt) || Date.now();
+    pomFocusSession = { id: 'focus_legacy_' + uid(), mode: 'focus', durationSeconds: pomDurations.focus * 60, segments: elapsed > 0 ? [{ startAt: end - elapsed * 1000, endAt: end }] : [], activeSince: 0, running: false, completed: false, taskId: saved.focusTaskId || '', createdAt: end - elapsed * 1000, updatedAt: end };
+  }
   document.querySelectorAll('.pomo-tab').forEach(t => t.classList.remove('active'));
   document.getElementById('tab-' + mode)?.classList.add('active');
   if (saved.focusTaskId && state.tasks.some(t => t && t.id === saved.focusTaskId && t.col !== 'done')) {
@@ -1943,6 +2023,11 @@ function restoreClassicPomodoro() {
       pomState.remaining = left;
       pomState.endAt = Number(saved.endAt);
       pomState.running = true;
+      if (mode === 'focus') {
+        if (!pomFocusSession) pomFocusSession = { id: 'focus_' + uid(), mode: 'focus', durationSeconds: pomDurations.focus * 60, segments: [], activeSince: Number(saved.endAt) - pomDurations.focus * 60000, running: true, completed: false, taskId: saved.focusTaskId || '', createdAt: Number(saved.endAt) - pomDurations.focus * 60000, updatedAt: Date.now() };
+        if (!pomFocusSession.running || !Number(pomFocusSession.activeSince)) { pomFocusSession.running = true; pomFocusSession.activeSince = Number(saved.endAt) - Math.max(0, (pomDurations.focus * 60 - left)) * 1000; }
+        checkpointClassicFocusSession(Date.now());
+      }
       const btn = document.getElementById('pomo-play-btn'), miniBtn = document.getElementById('mini-play-btn');
       if (btn) btn.textContent = '\u23F8';
       if (miniBtn) miniBtn.textContent = '\u23F8';
@@ -1953,9 +2038,13 @@ function restoreClassicPomodoro() {
       return;
     }
     if (Number(saved.lastCompletedEndAt) !== Number(saved.endAt)) {
-      persistClassicPomodoro({ lastCompletedEndAt: Number(saved.endAt) });
-      pomState.running = false;
-      pomState.endAt = 0;
+      if (mode === 'focus' && !pomFocusSession) {
+        const end = Number(saved.endAt);
+        const start = end - pomDurations.focus * 60000;
+        pomFocusSession = { id: 'focus_legacy_' + uid(), mode: 'focus', durationSeconds: pomDurations.focus * 60, segments: [{ startAt: start, endAt: end }], activeSince: 0, running: false, completed: false, taskId: saved.focusTaskId || '', createdAt: start, updatedAt: end };
+      }
+      pomState.running = true;
+      pomState.endAt = Number(saved.endAt);
       pomState.remaining = 0;
       pomSessionComplete(true);
       renderFocusTask();
@@ -1965,6 +2054,7 @@ function restoreClassicPomodoro() {
   if (Number.isFinite(saved.remaining) && saved.remaining > 0) {
     pomState.remaining = Math.min((pomDurations[mode] || 25) * 60, saved.remaining);
   }
+  if (pomFocusSession) syncClassicFocusSessionLog(Date.now(), false);
   renderPomTimer();
   renderFocusTask();
 }
@@ -1972,6 +2062,7 @@ function restoreClassicPomodoro() {
 function setMode(mode) {
   cancelClassicAutoStart();
   if (pomState.running) return;
+  if (pomState.mode === 'focus' && pomFocusSession && (mode !== 'focus' || classicFocusSessionElapsed() > 0)) finishClassicFocusSession(Date.now(), false);
   pomState.mode = mode;
   pomState.endAt = 0;
   pomState.remaining = (pomDurations[mode] || 25) * 60;
@@ -1983,6 +2074,7 @@ function setMode(mode) {
 }
 
 function updateDurations() {
+  if (!pomState.running && pomState.mode === 'focus' && pomFocusSession && classicFocusSessionElapsed() > 0) finishClassicFocusSession(Date.now(), false);
   const readDuration = (id, fallback, min, max) => {
     const el = document.getElementById(id);
     const raw = parseInt(el?.value || fallback, 10);
@@ -2004,6 +2096,7 @@ function togglePomodoro() {
   cancelClassicAutoStart();
   if (!pomState.running && pomState.remaining <= 0) pomState.remaining = (pomDurations[pomState.mode] || 25) * 60;
   pomState.running = !pomState.running;
+  if (pomState.mode === 'focus') { if (pomState.running) startClassicFocusSegment(); else pauseClassicFocusSegment(Date.now(), true); }
   const btn = document.getElementById('pomo-play-btn');
   const miniBtn = document.getElementById('mini-play-btn');
   clearInterval(pomTimer);
@@ -2030,6 +2123,7 @@ function pomTick() {
   const remaining = Math.max(0, Math.ceil((pomState.endAt - Date.now()) / 1000));
   if (remaining > 0) {
     if (remaining !== pomState.remaining) { pomState.remaining = remaining; renderPomTimer(); }
+    if (pomState.mode === 'focus') checkpointClassicFocusSession(Date.now());
     return;
   }
   pomState.remaining = 0;
@@ -2038,7 +2132,8 @@ function pomTick() {
   pomState.running = false;
   pomSessionComplete();
 }
-document.addEventListener('visibilitychange', () => { if (pomState.running) pomTick(); });
+document.addEventListener('visibilitychange', () => { if (pomState.running) { pomTick(); checkpointClassicFocusSession(Date.now()); } });
+window.addEventListener('pagehide', () => { if (pomState.running && pomState.mode === 'focus') { checkpointClassicFocusSession(Date.now()); persistClassicPomodoro(); } });
 
 // ---- Focus-task actions (Classic) ----
 // The task a focus session is for lives in this tab only (never synced). Each finished session is logged with that task's id,
@@ -2066,7 +2161,7 @@ function focusOnTask(id) {
   const task = state.tasks.find(t => t.id === id);
   if (!task) return;
   if (task.col === 'done') { notify('That task is already done.'); return; }
-  const midSession = pomState.remaining < (pomDurations[pomState.mode] || 25) * 60;
+  const midSession = (pomState.mode === 'focus' && classicFocusSessionElapsed() > 0) || pomState.remaining < (pomDurations[pomState.mode] || 25) * 60;
   if (pomState.running || midSession) {
     if (pomState.mode === 'focus' && focusTaskId === id) { if (!pomState.running) togglePomodoro(); switchView('pomodoro'); return; }
     notify('A timer is already in progress. Reset it first, then start focus on this task.');
@@ -2078,12 +2173,6 @@ function focusOnTask(id) {
   focusRefresh(); renderFocusTask();
   togglePomodoro();
   switchView('pomodoro');
-}
-function focusLogSession(mins) {
-  const bound = focusTaskId ? state.tasks.find(t => t.id === focusTaskId) : null;
-  state.pomodoroLog.push(nexSessionEntry(today(), mins, bound ? bound.id : '', state.tasks));
-  if (bound && bound.col !== 'done') focusPromptId = bound.id;
-  renderFocusTask();
 }
 function focusFinishTask() {
   const task = state.tasks.find(t => t.id === focusTaskId);
@@ -2097,27 +2186,24 @@ function clearFocusTask() { focusTaskId = ''; focusPromptId = ''; renderFocusTas
 
 function pomSessionComplete(fromRestore = false) {
   const finishedEndAt = pomState.endAt;
+  pomState.running = false;
   pomState.endAt = 0;
-  if (finishedEndAt) persistClassicPomodoro({ lastCompletedEndAt: finishedEndAt });
   cancelClassicAutoStart();
   const btn = document.getElementById('pomo-play-btn');
   const miniBtn = document.getElementById('mini-play-btn');
   if (btn) btn.textContent = '▶';
   if (miniBtn) miniBtn.textContent = '▶';
   if (pomState.mode === 'focus') {
-    const mins = pomDurations.focus;
-    focusLogSession(mins);
+    finishClassicFocusSession(finishedEndAt || Date.now(), true);
+    if (finishedEndAt) persistClassicPomodoro({ lastCompletedEndAt: finishedEndAt });
     const todayKey = today();
     const todayLogs = (Array.isArray(state.pomodoroLog) ? state.pomodoroLog : []).filter(l => l && l.date === todayKey);
     if (state.pomodoroStats.lastDate !== todayKey) {
       state.pomodoroStats.sessionsToday = 0;
       state.pomodoroStats.totalToday = 0;
     }
-    state.pomodoroStats.sessionsToday = Math.max(todayLogs.length, (state.pomodoroStats.sessionsToday || 0) + 1);
-    state.pomodoroStats.totalToday = Math.max(
-      todayLogs.reduce((s, l) => s + (Number(l.minutes) || 0), 0),
-      (state.pomodoroStats.totalToday || 0) + mins
-    );
+    state.pomodoroStats.sessionsToday = NexFocusSession.completedSessionCount(todayLogs);
+    state.pomodoroStats.totalToday = todayLogs.reduce((s, l) => s + (Number(l.minutes) || 0), 0);
     state.pomodoroStats.lastDate = todayKey;
     pomState.sessionCount++;
     if (pomState.sessionCount >= (state.pomodoroStats.longestStreak || 0)) {
@@ -2163,6 +2249,7 @@ function playBeep() {
 
 function resetPomodoro() {
   cancelClassicAutoStart();
+  if (pomState.mode === 'focus' && pomFocusSession) finishClassicFocusSession(Date.now(), false);
   clearInterval(pomTimer); pomState.running = false; pomState.endAt = 0;
   document.title = BASE_TITLE;
   pomState.remaining = pomDurations[pomState.mode] * 60;
@@ -2176,6 +2263,7 @@ function resetPomodoro() {
 
 function skipPomodoro() {
   cancelClassicAutoStart();
+  if (pomState.mode === 'focus' && pomFocusSession) finishClassicFocusSession(Date.now(), false);
   clearInterval(pomTimer);
   pomState.running = false;
   pomState.endAt = 0;
@@ -2231,7 +2319,7 @@ function renderPomoStats() {
   const el2 = document.getElementById('pomo-sessions-today');
   const el3 = document.getElementById('pomo-longest');
   if (el1) el1.textContent = totalMin + ' min';
-  if (el2) el2.textContent = todayLogs.length;
+  if (el2) el2.textContent = NexFocusSession.completedSessionCount(todayLogs);
   if (el3) el3.textContent = state.pomodoroStats.longestStreak || pomState.sessionCount;
 }
 
@@ -4614,11 +4702,6 @@ function initNexAIActionMode() {
     derailButton.addEventListener('click', openDayDerailed);
     derailButton.dataset.derailBound = '1';
   }
-  const studyButton = document.getElementById('nexos-study-btn');
-  if (studyButton && studyButton.dataset.studyBound !== '1') {
-    studyButton.addEventListener('click', openStudyStudio);
-    studyButton.dataset.studyBound = '1';
-  }
 
   if (!document.getElementById('nexos-action-mode-styles')) {
     const style = document.createElement('style');
@@ -5557,29 +5640,8 @@ function applyClassicSidebarPrefs() {
     });
   }
 
-  // Ensure group toggle headers exist cleanly without disturbing static button markup
-  let grpWs = document.getElementById('classic-grp-workspace');
-  let grpGr = document.getElementById('classic-grp-growth');
-  if (!grpWs) {
-    grpWs = document.createElement('button');
-    grpWs.type = 'button'; grpWs.id = 'classic-grp-workspace'; grpWs.className = 'nav-group-toggle';
-    grpWs.onclick = () => commitClassicAdaptivePrefs(NexAdaptive.toggleGroup(getClassicAdaptivePrefs(), 'workspace'));
-    nav.prepend(grpWs);
-  }
-  if (!grpGr) {
-    grpGr = document.createElement('button');
-    grpGr.type = 'button'; grpGr.id = 'classic-grp-growth'; grpGr.className = 'nav-group-toggle';
-    grpGr.onclick = () => commitClassicAdaptivePrefs(NexAdaptive.toggleGroup(getClassicAdaptivePrefs(), 'productivity'));
-    nav.insertBefore(grpGr, document.getElementById('nav-profile'));
-  }
-  const wsCollapsed = ap.navigation.collapsedGroups.includes('workspace');
-  const grCollapsed = ap.navigation.collapsedGroups.includes('productivity');
-  grpWs.textContent = `Workspace ${wsCollapsed ? '▸' : '▾'}`;
-  grpWs.setAttribute('aria-expanded', String(!wsCollapsed));
-  grpWs.style.order = '1';
-  grpGr.textContent = `Focus & Growth ${grCollapsed ? '▸' : '▾'}`;
-  grpGr.setAttribute('aria-expanded', String(!grCollapsed));
-  grpGr.style.order = '20';
+  // 5.1.0: one flat sidebar list; legacy category preferences remain stored but are ignored.
+
 
   nav.querySelectorAll('.nav-item').forEach(btn => {
     if (!btn.dataset.tipBound) {
@@ -5593,35 +5655,14 @@ function applyClassicSidebarPrefs() {
     if (btn.id === 'nav-profile') { btn.style.order = '99'; return; }
     const canon = NexAdaptive.canonicalViewId(rawView);
     const orderIdx = ap.navigation.order.indexOf(canon);
-    const grp = (CLASSIC_VIEW_META[canon] && CLASSIC_VIEW_META[canon].group) || 'workspace';
     const isHidden = canon !== 'dashboard' && ap.navigation.hidden.includes(canon);
-    const isCollapsed = canon !== 'dashboard' && ((grp === 'workspace' && wsCollapsed) || (grp === 'productivity' && grCollapsed));
     btn.dataset.navHidden = isHidden ? '1' : '0';
-    btn.dataset.navCollapsed = isCollapsed ? '1' : '0';
-    btn.style.order = String((grp === 'productivity' ? 21 : 2) + (orderIdx >= 0 ? orderIdx : 0));
+    btn.dataset.navCollapsed = '0';
+    btn.style.order = String(orderIdx >= 0 ? orderIdx : 99);
   });
   const spacer = nav.querySelector('.nav-spacer');
   if (spacer) spacer.style.order = '90';
 
-  // Pinned bar
-  const pinHost = document.getElementById('classic-nav-pinned');
-  const activeCanon = NexAdaptive.canonicalViewId(document.querySelector('.view.active')?.id?.replace('view-', '') || (document.body.classList.contains('nexos-study-view-active') ? 'study' : 'dashboard'));
-  if (pinHost) {
-    const validPins = ap.navigation.pinned.filter(v => CLASSIC_VIEW_META[v] && (v === 'dashboard' || !ap.navigation.hidden.includes(v)));
-    const sig = validPins.join(',');
-    if (pinHost.dataset.clsPinSig !== sig) {
-      pinHost.dataset.clsPinSig = sig;
-      pinHost.hidden = !validPins.length;
-      pinHost.innerHTML = validPins.length
-        ? '<div class="sidebar-aux-label">Pinned</div>' + validPins.map(v => {
-          const m = CLASSIC_VIEW_META[v];
-          const click = v === 'study' ? 'closeSidebar();openStudyStudio()' : `switchView('${m.classicView}')`;
-          return `<button type="button" class="sidebar-aux-item" data-cview="${v}" onclick="${click}"><svg class="ic" aria-hidden="true"><use href="#i-${m.icon}"/></svg><span>${m.label}</span></button>`;
-        }).join('')
-        : '';
-    }
-    pinHost.querySelectorAll('.sidebar-aux-item').forEach(btn => btn.classList.toggle('active', btn.dataset.cview === activeCanon));
-  }
 }
 
 function renderClassicMobileNav() {
@@ -5783,7 +5824,7 @@ const CLASSIC_SETTINGS_INDEX = [
   { id: 'classic-pref-high-contrast', secId: 'classic-settings-a11y', cat: 'accessibility', label: 'High contrast borders & surfaces', group: 'Accessibility' },
   { id: 'classic-pref-strong-focus', secId: 'classic-settings-a11y', cat: 'accessibility', label: 'Strong keyboard focus ring', group: 'Accessibility' },
   { id: 'classic-settings-presets', secId: 'classic-settings-workspace', cat: 'workspace', label: 'Workspace presets & dashboard widgets', group: 'Workspace' },
-  { id: 'classic-settings-nav-list', secId: 'classic-settings-navigation', cat: 'navigation', label: 'Sidebar compact rail, pins & mobile bar', group: 'Navigation' },
+  { id: 'classic-settings-nav-list', secId: 'classic-settings-navigation', cat: 'navigation', label: 'Sidebar compact rail, order & mobile bar', group: 'Navigation' },
   { id: 'profile-reminders-section', secId: 'profile-reminders-section', cat: 'notifications', label: 'Daily task reminders & push permission', group: 'Notifications' },
   { id: 'profile-data-section', secId: 'profile-data-section', cat: 'data', label: 'Export backup, restore sample data & reset', group: 'Data & Privacy' },
   { id: 'classic-settings-shortcuts', secId: 'classic-settings-shortcuts', cat: 'shortcuts', label: 'Keyboard shortcuts & hotkeys', group: 'Shortcuts' },
@@ -6031,16 +6072,12 @@ function renderClassicSettingsControls() {
   const nList = document.getElementById('classic-settings-nav-list');
   if (nList) {
     const views = ap.navigation.order.filter(v => CLASSIC_VIEW_META[v]);
-    const atPinCap = ap.navigation.pinned.length >= 6;
     nList.innerHTML = views.map((v, idx) => {
       const m = CLASSIC_VIEW_META[v];
-      const pinned = ap.navigation.pinned.includes(v);
       const hidden = ap.navigation.hidden.includes(v);
-      const pinDisabled = !pinned && atPinCap ? ' disabled title="Maximum 6 pinned destinations reached — unpin one first"' : '';
       return `<div class="settings-item-row">
         <span class="settings-item-title">${escHtml(m.label)}</span>
         <div class="settings-item-actions">
-          <button type="button" class="btn-sm" onclick="commitClassicAdaptivePrefs(NexAdaptive.togglePin(getClassicAdaptivePrefs(),'${v}'))" aria-pressed="${pinned}"${pinDisabled}>${pinned ? 'Pinned ★' : 'Pin'}</button>
           ${v !== 'dashboard' ? `<button type="button" class="btn-sm" onclick="commitClassicAdaptivePrefs(NexAdaptive.toggleNavHidden(getClassicAdaptivePrefs(),'${v}'))">${hidden ? 'Show' : 'Hide'}</button>` : ''}
           <button type="button" class="btn-sm" onclick="commitClassicAdaptivePrefs(NexAdaptive.moveNav(getClassicAdaptivePrefs(),'${v}',-1))" ${idx === 0 ? 'disabled' : ''} aria-label="Move ${escHtml(m.label)} up">↑</button>
           <button type="button" class="btn-sm" onclick="commitClassicAdaptivePrefs(NexAdaptive.moveNav(getClassicAdaptivePrefs(),'${v}',1))" ${idx === views.length - 1 ? 'disabled' : ''} aria-label="Move ${escHtml(m.label)} down">↓</button>

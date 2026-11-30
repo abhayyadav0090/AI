@@ -159,9 +159,9 @@ function runUnitAndMigrationChecks() {
   assert.ok(entHtml.includes('data-group="workspace"') && entHtml.includes('id="ent-grp-list-workspace"'), 'Enterprise Workspace group container exists');
   assert.ok(entHtml.includes('data-group="productivity"') && entHtml.includes('id="ent-grp-list-productivity"'), 'Enterprise Productivity group container exists');
   assert.equal(entHtml.includes('data-group="knowledge"'), false, 'Legacy third Knowledge group must be removed');
-  assert.ok(entHtml.includes('onboarding.js?v=5.0.0'), 'Enterprise loads onboarding.js');
+  assert.ok(entHtml.includes('onboarding.js?v=5.1.0'), 'Enterprise loads onboarding.js');
   const classicHtml = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8');
-  assert.ok(classicHtml.includes('onboarding.js?v=5.0.0'), 'Classic loads onboarding.js');
+  assert.ok(classicHtml.includes('onboarding.js?v=5.1.0'), 'Classic loads onboarding.js');
 
   console.log('Unit, migration, existing-user guard & DOM structure checks passed.');
 }
@@ -365,21 +365,18 @@ async function runBrowserJourneysSuite() {
     await cdp.eval('document.querySelector(\'[data-welcome-preset="study"]\')?.click();');
     await cdp.screenshot(shotDir, '01-welcome-study-preview.png');
 
-    // Verify 2-group inline containment even under Study preset's custom sidebar order
+    // Verify the 5.1.0 flat sidebar remains ordered and contains no Pinned/category wrappers.
     const studySidebarDom = await cdp.eval(`(() => {
-      const wsHeader = document.querySelector('.nav-group-toggle[data-group="workspace"]');
-      const prodHeader = document.querySelector('.nav-group-toggle[data-group="productivity"]');
-      const wsList = document.getElementById('ent-grp-list-workspace');
-      const prodList = document.getElementById('ent-grp-list-productivity');
-      const dashTop = document.querySelector('#ent-sidebar-nav .nav-btn[data-view="dashboard"]')?.getBoundingClientRect().top || 0;
-      const studyTop = document.getElementById('nav-study')?.getBoundingClientRect().top || 0;
+      const nav = document.getElementById('ent-sidebar-nav');
+      const children = [...(nav?.children || [])];
       return {
-        wsContainsDash: Boolean(wsList?.contains(document.querySelector('#ent-sidebar-nav .nav-btn[data-view="dashboard"]'))),
-        prodContainsStudy: Boolean(prodList?.contains(document.getElementById('nav-study'))),
-        inlineOrderOk: wsHeader.getBoundingClientRect().top < dashTop && dashTop < prodHeader.getBoundingClientRect().top && prodHeader.getBoundingClientRect().top < studyTop,
+        flat: Boolean(nav) && !nav.querySelector('.ent-nav-group, .nav-group-toggle') && children.every(el => el.classList.contains('nav-btn')),
+        hasDashboard: Boolean(nav?.querySelector('.nav-btn[data-view="dashboard"]')),
+        hasStudy: Boolean(document.getElementById('nav-study')),
+        noPinned: !document.getElementById('ent-nav-pinned'),
       };
     })()`);
-    assert.equal(studySidebarDom.wsContainsDash && studySidebarDom.prodContainsStudy && studySidebarDom.inlineOrderOk, true, 'Two-group inline hierarchy holds cleanly during Study preset preview');
+    assert.equal(studySidebarDom.flat && studySidebarDom.hasDashboard && studySidebarDom.hasStudy && studySidebarDom.noPinned, true, 'Flat sidebar keeps every view directly in one ordered list during Study preset preview');
 
     // Continue to Tour -> seeds starter items once & enters Step 1 of 6
     await cdp.eval('document.getElementById("nex-welcome-tour-btn")?.click();');
@@ -465,12 +462,12 @@ async function runBrowserJourneysSuite() {
       noTour: !document.getElementById('nex-tour-card'),
       qsHidden: document.getElementById('qs-card')?.hidden === true,
       migratedCollapsed: getEnterpriseAdaptivePrefs()?.navigation?.collapsedGroups || [],
-      prodCollapsedApplied: document.getElementById('ent-grp-list-productivity')?.hidden === true,
+      categoryWrappersRemain: Boolean(document.querySelector('#ent-sidebar-nav .ent-nav-group, #ent-sidebar-nav .nav-group-toggle')),
       taskCount: state.tasks.length,
     }))()`);
     assert.equal(existingCheck.noWelcome && existingCheck.noTour && existingCheck.qsHidden, true, 'Existing user never receives unprompted onboarding');
     assert.deepEqual(existingCheck.migratedCollapsed, ['productivity'], 'Existing user legacy collapsedGroups migrated to 2 groups cleanly');
-    assert.equal(existingCheck.prodCollapsedApplied, true, 'Migrated collapsed productivity group renders collapsed cleanly');
+    assert.equal(existingCheck.categoryWrappersRemain, false, 'Legacy collapsedGroups preference no longer creates visible sidebar categories');
 
     // Replay Tour manually from Enterprise Settings -> closes Settings -> test Escape exits cleanly and restores focus
     await cdp.eval(`(() => {
@@ -503,7 +500,7 @@ async function runBrowserJourneysSuite() {
     })()`);
     await new Promise((r) => setTimeout(r, 120));
     const hintShown = await cdp.eval('Boolean(document.getElementById("nex-hint-pill"))');
-    assert.equal(hintShown, true, 'Navigation Settings tab triggers contextual pin-nav hint');
+    assert.equal(hintShown, true, 'Navigation Settings tab triggers the valid Settings search hint');
     await cdp.eval('document.querySelector("#nex-hint-pill .nex-hint-link.muted")?.click();');
     const afterNever = await cdp.eval(`(() => ({
       pillRemoved: !document.getElementById('nex-hint-pill'),
@@ -610,7 +607,7 @@ async function runBrowserJourneysSuite() {
 
     assert.deepEqual(cdp.errors, [], `Zero runtime/console errors expected, got: ${cdp.errors.join(' | ')}`);
     assert.deepEqual(cdp.badResponses, [], `Zero unexpected HTTP errors expected, got: ${cdp.badResponses.join(' | ')}`);
-    console.log('NexOS 4.9.0 Welcome & Two-Group Navigation Chromium verification passed across all journeys & 9 viewports.');
+    console.log('NexOS 5.1.0 Welcome & Flat Navigation Chromium verification passed across all journeys & 9 viewports.');
   } finally {
     if (cdp) cdp.close();
     try { chrome.kill('SIGKILL'); } catch (_) {}

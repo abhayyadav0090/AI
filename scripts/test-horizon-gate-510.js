@@ -1,0 +1,14 @@
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const source = fs.readFileSync(path.join(__dirname, 'test-horizon-500.js'), 'utf8');
+const health = source.indexOf('// Server health + PUT /api/state legacy migration verification');
+const put = source.indexOf("fetch(`${base}/api/state`", health);
+const browserGate = source.indexOf('// Node/server checks above always run. Only the browser-dependent CDP part is optional.');
+assert.ok(health >= 0 && put > health && browserGate > put, 'health and authenticated PUT checks run before the browser gate');
+assert.ok(source.includes("process.env.NEXOS_REQUIRE_BROWSER === '1'"), 'strict browser requirement is supported');
+assert.ok(source.includes("process.env.NEXOS_SKIP_BROWSER === '1'"), 'browser-only skip switch is supported');
+assert.ok(source.includes('Node health and PUT /api/state checks passed.'), 'skip output confirms Node checks still ran');
+assert.ok(!source.includes("if (process.env.NEXOS_SKIP_BROWSER === '1') {\n    console.log('SKIP: NEXOS_SKIP_BROWSER=1 set; skipped Horizon CDP checks.')"), 'main does not bypass Node checks');
+console.log('NexOS 5.1.0 Horizon browser-gate ordering checks passed.');

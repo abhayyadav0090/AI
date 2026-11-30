@@ -16,9 +16,9 @@
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap">
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="style.css?v=5.0.0">
-<link rel="stylesheet" href="design.css?v=5.0.0">
-<link rel="manifest" href="manifest.json?v=5.0.0">
+<link rel="stylesheet" href="style.css?v=5.1.0">
+<link rel="stylesheet" href="design.css?v=5.1.0">
+<link rel="manifest" href="manifest.json?v=5.1.0">
 <meta name="theme-color" content="#131314">
 <script>
   /* Apply saved design, theme and adaptive workspace tokens before first paint so there is no flash. */
@@ -134,16 +134,15 @@
       <span class="exp-btn active" aria-current="page">Classic</span>
       <a class="exp-btn" href="/enterprise" title="Open Enterprise mode">Enterprise</a>
     </div>
-    <div class="sidebar-aux" id="classic-nav-pinned" aria-label="Pinned destinations" hidden></div>
     <div class="sidebar-nav" id="classic-sidebar-nav">
-      <button class="nav-item active" data-view="dashboard" data-group="workspace" data-tooltip="Home" onclick="switchView('dashboard')"><svg class="ic nav-icon" aria-hidden="true"><use href="#i-home"/></svg><span class="nav-label">Home</span></button>
-      <button class="nav-item" data-view="kanban" data-group="workspace" data-tooltip="Tasks" onclick="switchView('kanban')"><svg class="ic nav-icon" aria-hidden="true"><use href="#i-board"/></svg><span class="nav-label">Tasks</span></button>
-      <button class="nav-item" data-view="pomodoro" data-group="growth" data-tooltip="Focus" onclick="switchView('pomodoro')"><svg class="ic nav-icon" aria-hidden="true"><use href="#i-timer"/></svg><span class="nav-label">Focus</span></button>
-      <button class="nav-item" data-view="habits" data-group="growth" data-tooltip="Habits" onclick="switchView('habits')"><svg class="ic nav-icon" aria-hidden="true"><use href="#i-check"/></svg><span class="nav-label">Habits</span></button>
-      <button class="nav-item" data-view="notes" data-group="workspace" data-tooltip="Notes" onclick="switchView('notes')"><svg class="ic nav-icon" aria-hidden="true"><use href="#i-note"/></svg><span class="nav-label">Notes</span></button>
-      <button class="nav-item" data-view="analytics" data-group="growth" data-tooltip="Insights" onclick="switchView('analytics')"><svg class="ic nav-icon" aria-hidden="true"><use href="#i-chart"/></svg><span class="nav-label">Insights</span></button>
-      <button class="nav-item" id="nav-study" data-view="study" data-group="growth" data-tooltip="Study Studio" onclick="closeSidebar();openStudyStudio()"><svg class="ic nav-icon" aria-hidden="true"><use href="#i-book"/></svg><span class="nav-label">Study Studio</span></button>
-      <button class="nav-item" data-view="ai" data-group="growth" data-tooltip="NexAI" onclick="switchView('ai')"><svg class="ic nav-icon" aria-hidden="true"><use href="#i-sparkle"/></svg><span class="nav-label">NexAI</span><span class="nav-badge">AI</span></button>
+      <button class="nav-item active" data-view="dashboard" data-tooltip="Home" onclick="switchView('dashboard')"><svg class="ic nav-icon" aria-hidden="true"><use href="#i-home"/></svg><span class="nav-label">Home</span></button>
+      <button class="nav-item" data-view="kanban" data-tooltip="Tasks" onclick="switchView('kanban')"><svg class="ic nav-icon" aria-hidden="true"><use href="#i-board"/></svg><span class="nav-label">Tasks</span></button>
+      <button class="nav-item" data-view="pomodoro" data-tooltip="Focus" onclick="switchView('pomodoro')"><svg class="ic nav-icon" aria-hidden="true"><use href="#i-timer"/></svg><span class="nav-label">Focus</span></button>
+      <button class="nav-item" data-view="habits" data-tooltip="Habits" onclick="switchView('habits')"><svg class="ic nav-icon" aria-hidden="true"><use href="#i-check"/></svg><span class="nav-label">Habits</span></button>
+      <button class="nav-item" data-view="notes" data-tooltip="Notes" onclick="switchView('notes')"><svg class="ic nav-icon" aria-hidden="true"><use href="#i-note"/></svg><span class="nav-label">Notes</span></button>
+      <button class="nav-item" data-view="analytics" data-tooltip="Insights" onclick="switchView('analytics')"><svg class="ic nav-icon" aria-hidden="true"><use href="#i-chart"/></svg><span class="nav-label">Insights</span></button>
+      <button class="nav-item" id="nav-study" data-view="study" data-tooltip="Study Studio" onclick="closeSidebar();openStudyStudio()"><svg class="ic nav-icon" aria-hidden="true"><use href="#i-book"/></svg><span class="nav-label">Study Studio</span></button>
+      <button class="nav-item" data-view="ai" data-tooltip="NexAI" onclick="switchView('ai')"><svg class="ic nav-icon" aria-hidden="true"><use href="#i-sparkle"/></svg><span class="nav-label">NexAI</span><span class="nav-badge">AI</span></button>
       <div class="nav-spacer"></div>
       <button class="nav-item" id="nav-profile" data-tooltip="Settings" onclick="openProfile('general')"><svg class="ic nav-icon" aria-hidden="true"><use href="#i-sliders"/></svg><span class="nav-label">Settings</span></button>
     </div>
@@ -224,7 +223,6 @@
             <button class="chip" type="button" onclick="openPlanModal()"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg>Plan my day</button>
             <button type="button" class="chip nexos-action-entry" id="nexos-action-mode-btn" title="Ask NexAI to propose changes for your review" aria-label="Open NexAI Action Mode" aria-haspopup="dialog"><svg class="ic" aria-hidden="true"><use href="#i-bolt"/></svg>Action Mode</button>
             <button type="button" class="chip nexos-action-entry" id="nexos-derail-btn" title="Lost time today? NexAI proposes what to drop or move" aria-label="Day derailed" aria-haspopup="dialog"><svg class="ic" aria-hidden="true"><use href="#i-sync"/></svg>Day derailed</button>
-            <button type="button" class="chip nexos-action-entry" id="nexos-study-btn" title="Upload your notes and let NexAI tutor you from them" aria-label="Study Studio" aria-haspopup="dialog"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg>Study Studio</button>
             <button class="chip" type="button" onclick="sendSuggestedPrompt('Analyze my productivity this week and give me 3 actionable tips')"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg>Analyze my week</button>
             <button class="chip" type="button" onclick="sendSuggestedPrompt('Help me prioritize my current tasks using the Eisenhower matrix')"><svg class="ic" aria-hidden="true"><use href="#i-board"/></svg>Prioritize tasks</button>
           </div>
@@ -952,8 +950,8 @@
         </div>
       </section>
 
-      <section class="profile-section settings-panel-card" id="classic-settings-navigation" data-settings-cat="navigation" data-settings-keywords="navigation sidebar compact collapse pin reorder mobile bottom nav recent">
-        <div class="settings-sec-head"><span class="ps-title">Navigation &amp; Mobile Bar</span><span class="ps-sum">Sidebar mode, pins, groups, mobile slots</span></div>
+      <section class="profile-section settings-panel-card" id="classic-settings-navigation" data-settings-cat="navigation" data-settings-keywords="navigation sidebar compact reorder mobile bottom nav">
+        <div class="settings-sec-head"><span class="ps-title">Navigation &amp; Mobile Bar</span><span class="ps-sum">Sidebar mode, ordering, mobile slots</span></div>
         <div class="ps-body">
           <div class="seg seg-wide" role="group" aria-label="Sidebar mode">
             <button type="button" class="seg-btn" id="classic-sb-mode-expanded" onclick="setClassicSidebarMode('expanded')">Expanded sidebar</button>
@@ -1179,15 +1177,16 @@
 </div>
 
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<script src="push-client.js?v=5.0.0" defer></script>
-<script src="attach.js?v=5.0.0" defer></script>
-<script src="chat-tasks.js?v=5.0.0" defer></script>
-<script src="habits.js?v=5.0.0" defer></script>
-<script src="derail.js?v=5.0.0" defer></script>
-<script src="study.js?v=5.0.0" defer></script>
-<script src="adaptive.js?v=5.0.0" defer></script>
-<script src="onboarding.js?v=5.0.0" defer></script>
-<script src="app.js?v=5.0.0" defer></script>
-<script src="ui.js?v=5.0.0" defer></script>
+<script src="push-client.js?v=5.1.0" defer></script>
+<script src="attach.js?v=5.1.0" defer></script>
+<script src="chat-tasks.js?v=5.1.0" defer></script>
+<script src="habits.js?v=5.1.0" defer></script>
+<script src="derail.js?v=5.1.0" defer></script>
+<script src="study.js?v=5.1.0" defer></script>
+<script src="adaptive.js?v=5.1.0" defer></script>
+<script src="focus-session.js?v=5.1.0" defer></script>
+<script src="onboarding.js?v=5.1.0" defer></script>
+<script src="app.js?v=5.1.0" defer></script>
+<script src="ui.js?v=5.1.0" defer></script>
 </body>
 </html>

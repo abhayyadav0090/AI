@@ -7,6 +7,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const jwt = require('jsonwebtoken');
 const mongoose = require('mongoose');
+require('../public/focus-session.js');
 
 const ROOT = path.join(__dirname, '..');
 
@@ -122,6 +123,7 @@ function createClassicTab({ urlBase, cookie, sharedStorage, requestLog }) {
   let seq = 0;
   const toasts = [];
   const ctx = {
+    NexFocusSession: globalThis.NexFocusSession,
     console,
     Date,
     Object,
@@ -187,6 +189,7 @@ function createEnterpriseTab({ urlBase, cookie, sharedStorage, requestLog }) {
   let seq = 0;
   const toasts = [];
   const ctx = {
+    NexFocusSession: globalThis.NexFocusSession,
     console,
     Date,
     Object,
@@ -205,7 +208,7 @@ function createEnterpriseTab({ urlBase, cookie, sharedStorage, requestLog }) {
     location: { origin: urlBase, pathname: '/enterprise', search: '', hash: '' },
     URLSearchParams,
     document: { activeElement: { tagName: 'BODY' }, getElementById: () => null },
-    window: { addEventListener() {} },
+    window: { addEventListener() {}, NexFocusSession: globalThis.NexFocusSession },
     localStorage: makeStorage(sharedStorage),
     uid: () => 'ent-' + (++seq),
     today: () => '2026-11-26',

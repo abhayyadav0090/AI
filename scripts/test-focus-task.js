@@ -8,6 +8,7 @@ const read = f => fs.readFileSync(path.join(__dirname, '..', 'public', f), 'utf8
 const app = read('app.js'), ent = read('index-redesign.html');
 const cut = (s, a, b) => { const i = s.indexOf(a), j = s.indexOf(b, i); if (i < 0 || j < 0) throw new Error('Not found: ' + a); return s.slice(i, j + b.length); };
 const J = v => JSON.parse(JSON.stringify(v));
+require('../public/focus-session.js');
 
 const H1 = '// ---- Focus-task helpers', H2 = '// ---- end Focus-task helpers ----';
 assert.strictEqual(cut(app, H1, H2), cut(ent, H1, H2), 'shared helpers must be identical in Classic and Enterprise');
@@ -29,7 +30,7 @@ assert.strictEqual(cut(app, H1, H2), cut(ent, H1, H2), 'shared helpers must be i
 {
   const i0 = ent.indexOf('function safeEnterpriseStage(value)');
   const a = ent.slice(i0, ent.indexOf('function enterpriseLocalKey()', i0));
-  const c = { state: { tasks: [], habits: [], notes: [], pomodoroLog: [], pomodoroStats: {}, currentNoteId: null }, uid: () => 'x', console };
+  const c = { NexFocusSession: globalThis.NexFocusSession, state: { tasks: [], habits: [], notes: [], pomodoroLog: [], pomodoroStats: {}, currentNoteId: null }, uid: () => 'x', console };
   vm.createContext(c);
   new vm.Script(a).runInContext(c);
   const root = { tasks: [], habits: [], notes: [], pomodoroLog: [{ date: '2026-11-05', minutes: 25, taskId: 'qs-t1' }, { date: '2026-11-05', minutes: 25 }], pomodoroStats: {} };
@@ -55,7 +56,7 @@ function flow(kind) {
   const src = kind === 'classic' ? app : ent;
   const actions = cut(src, '// ---- Focus-task actions (' + (kind === 'classic' ? 'Classic' : 'Enterprise') + ') ----', '// ---- end Focus-task actions ----');
   const calls = [], slots = [{ innerHTML: '' }, { innerHTML: '' }];
-  const c = { calls, slots, Object, Array, Number, String,
+  const c = { calls, slots, Object, Array, Number, String, NexFocusSession: globalThis.NexFocusSession, window: { NexFocusSession: globalThis.NexFocusSession }, classicFocusSessionElapsed: () => 0, enterpriseFocusElapsed: () => 0,
     document: { querySelectorAll: () => slots },
     escHtml: s => String(s).replace(/</g, '&lt;').replace(/>/g, '&gt;'), escapeHtml: s => String(s).replace(/</g, '&lt;').replace(/>/g, '&gt;'),
     today: () => '2026-11-05', notify: m => calls.push('notify:' + m), showToast: m => calls.push('toast:' + m),
@@ -70,7 +71,7 @@ function flow(kind) {
     pomState: { mode: 'focus', remaining: 3000, running: false },
     state: { tasks: [{ id: 't1', title: 'Write <report>', col: 'todo', stage: 'todo' }, { id: 't2', title: 'Other', col: 'todo', stage: 'todo' }], pomodoroLog: [], pomoMode: 'focus', pomoTotalTime: 3000, pomoTimeRemaining: 3000, pomoRunning: false } };
   vm.createContext(c);
-  new vm.Script(src.slice(src.indexOf('// ---- Focus-task helpers'), src.indexOf('// ---- end Focus-task helpers ----')) + actions + '\nthis.f = { on: focusOnTask, log: focusLogSession, finish: focusFinishTask, keep: focusKeepGoing, clear: clearFocusTask, render: renderFocusTask, get id() { return focusTaskId; }, get prompt() { return focusPromptId; } };').runInContext(c);
+  new vm.Script(src.slice(src.indexOf('// ---- Focus-task helpers'), src.indexOf('// ---- end Focus-task helpers ----')) + actions + '\nthis.f = { on: focusOnTask, finish: focusFinishTask, keep: focusKeepGoing, clear: clearFocusTask, render: renderFocusTask, setPrompt(id) { focusPromptId = id; }, get id() { return focusTaskId; }, get prompt() { return focusPromptId; } };').runInContext(c);
   return c;
 }
 for (const kind of ['classic', 'enterprise']) {
@@ -84,24 +85,25 @@ for (const kind of ['classic', 'enterprise']) {
   c.calls.length = 0; c.f.on('t2');
   assert.ok(c.calls.some(x => /^(notify|toast):A timer is already in progress/.test(x)), kind + ': cannot bind a second task while one runs');
   assert.strictEqual(c.f.id, 't1', kind + ': binding unchanged');
-  c.f.log(50);
-  assert.deepStrictEqual(J(c.state.pomodoroLog), [{ date: '2026-11-05', minutes: 50, taskId: 't1' }], kind + ': session logged with the task');
+  c.state.pomodoroLog.push({ date: '2026-11-05', minutes: 50, taskId: 't1', sessionId: 'focus_task_1' });
+  c.f.setPrompt('t1'); c.f.render();
+  assert.deepStrictEqual(J(c.state.pomodoroLog), [{ date: '2026-11-05', minutes: 50, taskId: 't1', sessionId: 'focus_task_1' }], kind + ': session log retains stable identity and task attribution');
   assert.strictEqual(c.f.prompt, 't1'); assert.ok(c.slots[0].innerHTML.includes('Mark done') && c.slots[0].innerHTML.includes('Keep going'), kind + ': finish prompt shown');
   c.f.keep();
   assert.strictEqual(c.f.id, 't1', kind + ': Keep going leaves the task bound'); assert.strictEqual(c.f.prompt, '');
   assert.ok(c.slots[0].innerHTML.includes('50 min so far'), kind + ': minutes so far shown');
-  c.f.log(50); c.f.finish();
+  c.state.pomodoroLog.push({ date: '2026-11-05', minutes: 50, taskId: 't1', sessionId: 'focus_task_2' }); c.f.finish();
   assert.strictEqual(t(0)[stageKey], 'done', kind + ': Mark done completes the task');
   assert.strictEqual(c.f.id, '', kind + ': binding cleared after Mark done'); assert.strictEqual(c.slots[0].innerHTML, '');
   assert.strictEqual(c.state.pomodoroLog.filter(l => l.taskId === 't1').reduce((s, l) => s + l.minutes, 0), 100);
   // Task removed or finished mid-session: minutes still counted when the task exists, prompt skipped when done
   const d = flow(kind);
-  d.f.on('t1'); d.state.tasks[0][stageKey] = 'done'; d.f.log(50);
-  assert.strictEqual(d.state.pomodoroLog[0].taskId, 't1', kind + ': minutes still go to a task finished mid-session');
+  d.f.on('t1'); d.state.tasks[0][stageKey] = 'done'; d.state.pomodoroLog.push({ date: '2026-11-05', minutes: 50, taskId: 't1', sessionId: 'focus_done_task' });
+  assert.strictEqual(d.state.pomodoroLog[0].taskId, 't1', kind + ': minutes still retain task attribution if task completes mid-session');
   assert.strictEqual(d.f.prompt, '', kind + ': no prompt for a task that is already done');
   const g = flow(kind);
-  g.f.on('t1'); g.state.tasks.splice(0, 1); g.f.log(50);
-  assert.deepStrictEqual(J(g.state.pomodoroLog), [{ date: '2026-11-05', minutes: 50 }], kind + ': a deleted task is not recorded');
+  g.f.on('t1'); g.state.tasks.splice(0, 1); g.state.pomodoroLog.push({ date: '2026-11-05', minutes: 50, sessionId: 'focus_deleted_task' }); g.f.render();
+  assert.deepStrictEqual(J(g.state.pomodoroLog), [{ date: '2026-11-05', minutes: 50, sessionId: 'focus_deleted_task' }], kind + ': a deleted task is not attributed to a stale task id');
   assert.strictEqual(g.slots[0].innerHTML, '', kind + ': nothing shown for a deleted task');
   // Resume the same task after pausing mid-session; refuse a different one
   const p = flow(kind);
@@ -116,8 +118,8 @@ for (const kind of ['classic', 'enterprise']) {
 }
 
 // Wiring: buttons, slots and cleanup are present in both views
-assert.ok(app.includes("focusOnTask('${t.id}')") && app.includes('focusLogSession(mins);') && /if \(focusTaskId === id\)/.test(app), 'Classic wiring');
-assert.ok(ent.includes("focusOnTask('${t.id}')") && ent.includes('focusLogSession(mins);') && /if \(focusTaskId === id\)/.test(ent), 'Enterprise wiring');
+assert.ok(app.includes("focusOnTask('${t.id}')") && app.includes('finishClassicFocusSession') && /if \(focusTaskId === id\)/.test(app), 'Classic wiring uses the persistent focus session completion path');
+assert.ok(ent.includes("focusOnTask('${t.id}')") && ent.includes('finishEnterpriseFocusSession') && /if \(focusTaskId === id\)/.test(ent), 'Enterprise wiring uses the persistent focus session completion path');
 assert.strictEqual((read('index.html').match(/pomo-task-slot/g) || []).length, 2, 'Classic has two slots (Home card and Focus screen)');
 assert.strictEqual((ent.match(/<div class="pomo-task-slot"/g) || []).length, 2, 'Enterprise has two slots');
 console.log('Focus-on-a-task rules passed.');

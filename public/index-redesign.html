@@ -18,9 +18,10 @@
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@400;600;700;800&display=swap">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet"></noscript>
-<script src="/push-client.js?v=5.0.0" defer></script>
-<script src="/adaptive.js?v=5.0.0" defer></script>
-<script src="/onboarding.js?v=5.0.0" defer></script>
+<script src="/push-client.js?v=5.1.0" defer></script>
+<script src="/adaptive.js?v=5.1.0" defer></script>
+<script src="/focus-session.js?v=5.1.0" defer></script>
+<script src="/onboarding.js?v=5.1.0" defer></script>
 
 <style>
 /* ==========================================================================
@@ -2025,37 +2026,7 @@ html[data-minimal="1"] .quick-action-strip { display: none !important; }
 .sidebar-collapse-btn:hover { background: var(--bg-card-hover); color: var(--text-main); }
 @media (max-width: 992px) { .sidebar-collapse-btn { display: none; } }
 
-.ent-sidebar-aux { display: flex; flex-direction: column; gap: 2px; margin-bottom: 8px; }
-.ent-pin-chips { display: flex; flex-wrap: wrap; gap: 5px; padding: 2px 4px 0; }
-.ent-pin-chip {
-  display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; min-height: 28px; max-width: 100%;
-  border: 1px solid var(--border-subtle); border-radius: 999px; background: var(--bg-card);
-  color: var(--text-secondary); font-size: 11.5px; font-weight: 500; cursor: pointer; text-align: left;
-  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
-}
-.ent-pin-chip:hover { background: var(--bg-card-hover); color: var(--text-main); border-color: var(--border-medium); }
-.ent-pin-chip.active { background: var(--bg-card-active); color: var(--text-main); font-weight: 600; border-color: var(--accent-primary); }
-.ent-pin-chip svg { width: 13px; height: 13px; flex-shrink: 0; }
-.ent-sidebar-aux[hidden] { display: none !important; }
-.ent-aux-head { display: flex; align-items: center; justify-content: space-between; padding: 2px 8px 3px; }
-.ent-aux-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text-muted); }
-.ent-aux-edit-btn { border: 0; background: transparent; color: var(--text-muted); font-size: 10.5px; font-weight: 600; cursor: pointer; padding: 2px 5px; border-radius: 4px; }
-.ent-aux-edit-btn:hover { background: var(--bg-card-hover); color: var(--text-main); }
-
-.ent-nav-group { display: flex; flex-direction: column; gap: 2px; }
-.ent-nav-group + .ent-nav-group { margin-top: 8px; }
-.ent-nav-group[hidden] { display: none !important; }
-.ent-nav-group-items { display: flex; flex-direction: column; gap: 2px; }
-.ent-nav-group-items[hidden] { display: none !important; }
-.nav-group-toggle {
-  display: flex; align-items: center; justify-content: space-between; width: 100%;
-  padding: 5px 8px 4px; margin-top: 0; border: 0; border-radius: 6px; background: transparent;
-  color: var(--text-muted); font-size: 10.5px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; cursor: pointer;
-}
-.nav-group-toggle:hover { color: var(--text-main); background: var(--bg-card); }
-.nav-group-caret { display: inline-flex; transition: transform 0.16s ease; opacity: 0.8; }
-.nav-group-toggle[aria-expanded="false"] .nav-group-caret { transform: rotate(-90deg); }
-.nav-btn[data-nav-hidden="1"], .nav-btn[data-nav-collapsed="1"] { display: none !important; }
+.nav-btn[data-nav-hidden="1"] { display: none !important; }
 
 .ent-rail-tooltip {
   position: fixed; left: 0; top: 0; z-index: 6000; pointer-events: none;
@@ -2075,14 +2046,9 @@ html[data-minimal="1"] .quick-action-strip { display: none !important; }
   body.sidebar-compact .nav-btn > span:not(.nav-icon),
   body.sidebar-compact .nav-kbd,
   body.sidebar-compact .sidebar-bottom .user-meta,
-  body.sidebar-compact .ent-sidebar-aux,
-  body.sidebar-compact .nav-group-toggle,
   body.sidebar-compact .ent-sb-extra-act,
   body.sidebar-compact .sidebar-experience-switch,
   body.sidebar-compact .ent-sb-util-label { display: none !important; }
-  body.sidebar-compact .ent-nav-group + .ent-nav-group { margin-top: 4px; }
-  body.sidebar-compact .ent-nav-group-items[hidden] { display: flex !important; }
-  body.sidebar-compact .nav-btn[data-nav-collapsed="1"] { display: flex !important; }
   body.sidebar-compact .nav-btn[data-nav-hidden="1"] { display: none !important; }
   body.sidebar-compact .nav-btn { justify-content: center; padding: 9px 0; min-height: 38px; position: relative; }
   body.sidebar-compact .user-card { justify-content: center; padding: 6px; }
@@ -2206,7 +2172,6 @@ body.ent-dash-customizing .dash-card { cursor: grab; }
 @keyframes entHitFlash { 0% { outline: 2px solid var(--accent-primary); outline-offset: 2px; } 100% { outline: 2px solid transparent; } }
 .ent-dash-adaptive-bar .btn-secondary, .ent-dash-adaptive-bar .quick-action-chip { min-height: 34px; }
 .btn-secondary.active { background: var(--bg-card-active); border-color: var(--accent-primary); color: var(--text-main); font-weight: 600; }
-.ent-nav-pin-dot { font-size: 11px; opacity: 0.85; }
 .modal-dialog-card { background: linear-gradient(var(--bg-surface), var(--bg-surface)), var(--bg-app); }
 .modal-overlay-backdrop { z-index: 2600; background: rgba(0, 0, 0, 0.78); backdrop-filter: blur(14px); }
 .ent-num-input { width: 62px; padding: 5px 8px; border-radius: var(--radius-xs); border: 1px solid var(--border-medium); background: var(--bg-surface); color: var(--text-main); text-align: center; font-family: var(--font-mono); font-size: 12.5px; }
@@ -2392,7 +2357,7 @@ body.ent-dash-customizing .dash-card { cursor: grab; }
 }
 </style>
 <script>(()=>{try{var D=document.documentElement,L=localStorage,S=(k,v)=>v&&D.setAttribute('data-'+k,v),t=L.getItem('nexos_enterprise_theme');t={'fluent-dark':'apple-dark','fluent-light':'apple-light','material-dark':'apple-dark','material-light':'apple-light'}[t]||t;if(['apple-dark','apple-light','cyber-aubergine', 'cobalt-lime-dark', 'violet-orchid-dark'].indexOf(t)>-1)S('theme',t);var u=JSON.parse(L.getItem('nexos_last_user_v1')||'null'),k='nexos_adaptive_guest_v1';if(L.getItem('nexos_guest_mode_v1')!=='1'&&u&&(u.email||u._id||u.id)){var s=String(u.email||u._id||u.id).trim().toLowerCase(),h=2166136261;for(var i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);k='nexos_adaptive_user_'+(h>>>0).toString(36);}var cfg=JSON.parse(L.getItem(k)||'null')||{},p=cfg.appearance;if(p){S('density',p.interfaceDensity);S('text-scale',p.textScale&&String(p.textScale));S('reduced-motion',p.reducedMotion&&'1');S('contrast',p.highContrast&&'high');S('accent',p.accentPreset);}}catch(e){}})();</script>
-<link rel="manifest" href="/manifest.json?v=5.0.0">
+<link rel="manifest" href="/manifest.json?v=5.1.0">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 </head>
 <body>
@@ -2418,70 +2383,54 @@ body.ent-dash-customizing .dash-card { cursor: grab; }
       </div>
 
       <div class="sidebar-scroll">
-        <div class="ent-sidebar-aux" id="ent-nav-pinned" aria-label="Pinned destinations" hidden></div>
 
         <nav class="sidebar-nav" id="ent-sidebar-nav" aria-label="Workspace views">
-          <section class="ent-nav-group" data-group="workspace">
-            <button type="button" class="nav-group-toggle" id="ent-grp-btn-workspace" data-group="workspace" aria-expanded="true" aria-controls="ent-grp-list-workspace" onclick="toggleEnterpriseGroup('workspace')">
-              <span>Workspace</span><span class="nav-group-caret" aria-hidden="true">▾</span>
-            </button>
-            <div class="ent-nav-group-items" id="ent-grp-list-workspace" role="group" aria-labelledby="ent-grp-btn-workspace">
-              <button class="nav-btn active" data-view="dashboard" data-tooltip="Dashboard" onclick="switchNexusView('dashboard')">
+<button class="nav-btn active" data-view="dashboard" data-tooltip="Dashboard" onclick="switchNexusView('dashboard')">
                 <span class="nav-icon">⬡</span>
                 <span>Dashboard</span>
                 <span class="nav-kbd" aria-hidden="true" data-key="1">Alt+1</span>
               </button>
-              <button class="nav-btn" data-view="kanban" data-tooltip="Kanban Board" onclick="switchNexusView('kanban')">
+<button class="nav-btn" data-view="kanban" data-tooltip="Kanban Board" onclick="switchNexusView('kanban')">
                 <span class="nav-icon">▦</span>
                 <span>Kanban Board</span>
                 <span class="nav-kbd" aria-hidden="true" data-key="2">Alt+2</span>
               </button>
-            </div>
-          </section>
-
-          <section class="ent-nav-group" data-group="productivity">
-            <button type="button" class="nav-group-toggle" id="ent-grp-btn-productivity" data-group="productivity" aria-expanded="true" aria-controls="ent-grp-list-productivity" onclick="toggleEnterpriseGroup('productivity')">
-              <span>Productivity</span><span class="nav-group-caret" aria-hidden="true">▾</span>
-            </button>
-            <div class="ent-nav-group-items" id="ent-grp-list-productivity" role="group" aria-labelledby="ent-grp-btn-productivity">
-              <button class="nav-btn" data-view="focus" data-tooltip="Deep Focus" onclick="switchNexusView('focus')">
+<button class="nav-btn" data-view="focus" data-tooltip="Deep Focus" onclick="switchNexusView('focus')">
                 <span class="nav-icon">◎</span>
                 <span>Deep Focus</span>
                 <span class="nav-kbd" aria-hidden="true" data-key="3">Alt+3</span>
               </button>
-              <button class="nav-btn" data-view="habits" data-tooltip="Habit Mastery" onclick="switchNexusView('habits')">
+<button class="nav-btn" data-view="habits" data-tooltip="Habit Mastery" onclick="switchNexusView('habits')">
                 <span class="nav-icon">◈</span>
                 <span>Habit Mastery</span>
                 <span class="nav-kbd" aria-hidden="true" data-key="4">Alt+4</span>
               </button>
-              <button class="nav-btn" data-view="notes" data-tooltip="Smart Notes" onclick="switchNexusView('notes')">
+<button class="nav-btn" data-view="notes" data-tooltip="Smart Notes" onclick="switchNexusView('notes')">
                 <span class="nav-icon">◧</span>
                 <span>Smart Notes</span>
                 <span class="nav-kbd" aria-hidden="true" data-key="5">Alt+5</span>
               </button>
-              <button class="nav-btn" data-view="analytics" data-tooltip="Analytics" onclick="switchNexusView('analytics')">
+<button class="nav-btn" data-view="analytics" data-tooltip="Analytics" onclick="switchNexusView('analytics')">
                 <span class="nav-icon">◬</span>
                 <span>Analytics</span>
                 <span class="nav-kbd" aria-hidden="true" data-key="6">Alt+6</span>
               </button>
-              <button class="nav-btn" data-view="calendar" data-tooltip="Timeblocking" onclick="switchNexusView('calendar')">
+<button class="nav-btn" data-view="calendar" data-tooltip="Timeblocking" onclick="switchNexusView('calendar')">
                 <span class="nav-icon">◷</span>
                 <span>Timeblocking</span>
                 <span class="nav-kbd" aria-hidden="true" data-key="7">Alt+7</span>
               </button>
-              <button class="nav-btn" id="nav-study" data-tooltip="Study Studio" onclick="closeSidebarDrawer();openStudyStudio()">
+<button class="nav-btn" id="nav-study" data-tooltip="Study Studio" onclick="closeSidebarDrawer();openStudyStudio()">
                 <span class="nav-icon">❖</span>
                 <span>Study Studio</span>
                 <span class="nav-kbd" aria-hidden="true" data-key="8">Alt+8</span>
               </button>
-              <button class="nav-btn" data-view="ai" data-tooltip="NexAI" onclick="switchNexusView('ai')">
+<button class="nav-btn" data-view="ai" data-tooltip="NexAI" onclick="switchNexusView('ai')">
                 <span class="nav-icon">✦</span>
                 <span>NexAI</span>
                 <span class="nav-kbd" aria-hidden="true" data-key="9">Alt+9</span>
               </button>
-            </div>
-          </section>
-        </nav>
+</nav>
       </div>
     </div>
 
@@ -2616,7 +2565,6 @@ body.ent-dash-customizing .dash-card { cursor: grab; }
           <div class="view-actions-cluster">
             <button class="btn-secondary" onclick="openActionPlanModal()">⚡ Action Mode</button>
             <button class="btn-secondary" onclick="openDayDerailed()">🌧 Day derailed</button>
-            <button class="btn-secondary" onclick="openStudyStudio()">📚 Study Studio</button>
             <button class="btn-primary" onclick="toggleFloatingCopilotDrawer()">✦ NexAI panel</button>
           </div>
         </div>
@@ -2673,7 +2621,6 @@ body.ent-dash-customizing .dash-card { cursor: grab; }
           <button class="quick-action-chip" onclick="switchNexusView('calendar')">📅 Open Calendar</button>
           <button class="quick-action-chip" onclick="openActionPlanModal()">⚡ Action Mode</button>
           <button class="quick-action-chip" onclick="openDayDerailed()">🌧 Day derailed</button>
-          <button class="quick-action-chip" onclick="openStudyStudio()">📚 Study Studio</button>
         </div>
 
         <div class="ent-dash-adaptive-bar" id="ent-dash-adaptive-bar" role="region" aria-label="Workspace profile and dashboard layout">
@@ -3468,7 +3415,7 @@ body.ent-dash-customizing .dash-card { cursor: grab; }
             <div class="ent-preset-grid" id="ent-settings-presets">
               <button type="button" class="ent-preset-card" data-preset-card="balanced" onclick="applyEnterprisePreset('balanced')"><strong>Balanced Workspace</strong><span>All core modules with comfortable density</span></button>
               <button type="button" class="ent-preset-card" data-preset-card="deep-work" onclick="applyEnterprisePreset('deep-work')"><strong>Deep Work Workspace</strong><span>Focus &amp; Tasks first, 50m sprint &amp; compact rail</span></button>
-              <button type="button" class="ent-preset-card" data-preset-card="study" onclick="applyEnterprisePreset('study')"><strong>Study Workspace</strong><span>Study Studio pinned, Notes wide &amp; Focus front</span></button>
+              <button type="button" class="ent-preset-card" data-preset-card="study" onclick="applyEnterprisePreset('study')"><strong>Study Workspace</strong><span>Study Studio prominent, Notes wide &amp; Focus front</span></button>
               <button type="button" class="ent-preset-card" data-preset-card="minimal" onclick="applyEnterprisePreset('minimal')"><strong>Minimal Workspace</strong><span>Spacious layout focused on Tasks &amp; Notes</span></button>
             </div>
             <div class="ent-settings-row">
@@ -3490,10 +3437,10 @@ body.ent-dash-customizing .dash-card { cursor: grab; }
             <div id="ent-settings-widgets-list" style="display:flex;flex-direction:column;gap:6px"></div>
           </section>
 
-          <section class="ent-settings-sec" data-sec-cat="navigation" data-keywords="navigation sidebar compact expanded pin reorder hide mobile bottom bar tabs">
+          <section class="ent-settings-sec" data-sec-cat="navigation" data-keywords="navigation sidebar compact expanded reorder hide mobile bottom bar tabs">
             <div class="ent-settings-sec-head">
               <h4>Navigation</h4>
-              <span class="ent-settings-single-sub">Sidebar mode, pins &amp; mobile tabs</span>
+              <span class="ent-settings-single-sub">Sidebar mode, ordering &amp; mobile tabs</span>
               <button type="button" class="btn-secondary" onclick="resetEnterpriseNavigation()">Reset Navigation</button>
             </div>
             <div class="ent-settings-row">
@@ -3504,7 +3451,7 @@ body.ent-dash-customizing .dash-card { cursor: grab; }
               </div>
             </div>
             <div>
-              <strong style="font-size:12.5px;display:block;margin-bottom:6px">Sidebar destinations (pin, reorder, or hide)</strong>
+              <strong style="font-size:12.5px;display:block;margin-bottom:6px">Sidebar destinations (reorder or hide)</strong>
               <div id="ent-settings-nav-list" style="display:flex;flex-direction:column;gap:6px"></div>
             </div>
             <div>
@@ -3969,7 +3916,7 @@ function activateEnterpriseStudyPane(opts = {}) {
   document.documentElement.classList.remove('view-ai-active');
   document.documentElement.classList.add('nexos-study-active');
   syncTopbarHeight();
-  document.querySelectorAll('.sidebar-nav .nav-btn, .ent-pin-chip').forEach(b => {
+  document.querySelectorAll('.sidebar-nav .nav-btn').forEach(b => {
     const on = b.id === 'nav-study' || b.dataset.view === 'study';
     b.classList.toggle('active', on);
     if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
@@ -4002,7 +3949,7 @@ function switchNexusView(name, opts = {}) {
   document.querySelectorAll('.view-pane').forEach(p => p.classList.toggle('active', p.id === 'pane-' + name));
   document.documentElement.classList.toggle('view-ai-active', name === 'ai');
   syncTopbarHeight();
-  document.querySelectorAll('.sidebar-nav .nav-btn, .ent-pin-chip').forEach(b => {
+  document.querySelectorAll('.sidebar-nav .nav-btn').forEach(b => {
     const on = b.dataset.view === name;
     b.classList.toggle('active', on);
     if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
@@ -4181,10 +4128,10 @@ function getEffectivePomodoroTotals() {
   const stats = (state.pomodoroStats && typeof state.pomodoroStats === 'object') ? state.pomodoroStats : {};
   return {
     totalMins: Math.max(logMins, Number(stats.totalMins) || 0),
-    sessions: Math.max(logSessions, Number(stats.sessions) || 0),
+    sessions: Math.max(NexFocusSession.completedSessionCount(log), Number(stats.sessions) || 0),
     streak: Math.max(0, Number(stats.streak) || 0),
     todayMins,
-    todaySessions: todayLogs.length,
+    todaySessions: NexFocusSession.completedSessionCount(todayLogs),
   };
 }
 
@@ -4870,6 +4817,8 @@ async function aiBreakdownActiveTask() {
 // ---------------- POMODORO & PROCEDURAL AUDIO 3.0 ----------------
 const ENT_POMO_PERSIST_KEY = 'nexos_enterprise_pomo_v1';
 let pomoAutoStartTimer = null;
+let enterpriseFocusSession = null;
+let lastEnterpriseFocusLogFlushAt = 0;
 
 function cancelEnterpriseAutoStart() {
   if (pomoAutoStartTimer) { clearTimeout(pomoAutoStartTimer); pomoAutoStartTimer = null; }
@@ -4890,6 +4839,80 @@ function getEnterprisePomoDurations() {
   };
 }
 
+function enterpriseFocusElapsed(now = Date.now()) {
+  return window.NexFocusSession ? NexFocusSession.elapsedMs(enterpriseFocusSession, now) : 0;
+}
+function ensureEnterpriseFocusSession(now = Date.now()) {
+  if (state.pomoMode !== 'focus') return null;
+  if (!enterpriseFocusSession || enterpriseFocusSession.completed || enterpriseFocusSession.mode !== 'focus') {
+    const dur = getEnterprisePomoDurations();
+    enterpriseFocusSession = {
+      id: 'focus_' + uid(), mode: 'focus', durationSeconds: Math.max(60, (dur.focus || 25) * 60),
+      segments: [], activeSince: 0, running: false, completed: false,
+      taskId: focusTaskId || '', createdAt: now, updatedAt: now
+    };
+  }
+  return enterpriseFocusSession;
+}
+function syncEnterpriseFocusSessionLog(now = Date.now(), persist = true) {
+  if (!enterpriseFocusSession || !window.NexFocusSession) return;
+  const rows = NexFocusSession.dailyEntries(enterpriseFocusSession, now);
+  if (!rows.length) return;
+  const previousLogMins = (state.pomodoroLog || []).reduce((sum, x) => sum + Math.max(0, Number(x && x.minutes) || 0), 0);
+  const previousCompletedSessions = NexFocusSession.completedSessionCount(state.pomodoroLog);
+  const previousStats = state.pomodoroStats || {};
+  const legacyMinuteOffset = Math.max(0, (Number(previousStats.totalMins) || 0) - previousLogMins);
+  const legacySessionOffset = Math.max(0, (Number(previousStats.sessions) || 0) - previousCompletedSessions);
+  state.pomodoroLog = NexFocusSession.upsertEntries(state.pomodoroLog, rows);
+  const totalLogMins = state.pomodoroLog.reduce((sum, x) => sum + Math.max(0, Number(x && x.minutes) || 0), 0);
+  const allSessions = NexFocusSession.completedSessionCount(state.pomodoroLog);
+  const todayRows = state.pomodoroLog.filter(x => x && x.date === today());
+  state.pomodoroStats = { ...previousStats, totalMins: Math.max(Number(previousStats.totalMins) || 0, totalLogMins + legacyMinuteOffset), sessions: Math.max(Number(previousStats.sessions) || 0, allSessions + legacySessionOffset), streak: Math.max(0, Number(previousStats.streak) || 0), lastDate: todayRows.length ? today() : (previousStats.lastDate || '') };
+  enterpriseFocusSession.updatedAt = now;
+  if (persist) {
+    saveWorkspaceState();
+    renderDashboard(); renderKanban(); updateKPICounters(); renderPomTimerUI();
+    if (document.getElementById('pane-analytics')?.classList.contains('active') && typeof renderAnalyticsCharts === 'function') renderAnalyticsCharts();
+  }
+}
+function startEnterpriseFocusSegment(now = Date.now()) {
+  const session = ensureEnterpriseFocusSession(now);
+  if (!session) return;
+  if (!session.running) { session.running = true; session.activeSince = now; session.updatedAt = now; }
+  persistEnterprisePomodoroSession();
+}
+function pauseEnterpriseFocusSegment(now = Date.now(), persist = true) {
+  if (!enterpriseFocusSession || !enterpriseFocusSession.running) return;
+  const start = Number(enterpriseFocusSession.activeSince);
+  if (start > 0 && now > start) enterpriseFocusSession.segments.push({ startAt: start, endAt: now });
+  enterpriseFocusSession.running = false;
+  enterpriseFocusSession.activeSince = 0;
+  enterpriseFocusSession.updatedAt = now;
+  syncEnterpriseFocusSessionLog(now, persist);
+  persistEnterprisePomodoroSession();
+}
+function finishEnterpriseFocusSession(now = Date.now(), completed = false) {
+  if (!enterpriseFocusSession) return;
+  if (enterpriseFocusSession.running) pauseEnterpriseFocusSegment(now, false);
+  enterpriseFocusSession.completed = !!completed;
+  enterpriseFocusSession.running = false;
+  enterpriseFocusSession.activeSince = 0;
+  enterpriseFocusSession.updatedAt = now;
+  const task = enterpriseFocusSession.taskId ? state.tasks.find(t => t.id === enterpriseFocusSession.taskId && t.stage !== 'done') : null;
+  syncEnterpriseFocusSessionLog(now, true);
+  if (completed && task) focusPromptId = task.id;
+  enterpriseFocusSession = null;
+  persistEnterprisePomodoroSession();
+  renderFocusTask();
+}
+function checkpointEnterpriseFocusSession(now = Date.now()) {
+  if (!enterpriseFocusSession || !enterpriseFocusSession.running) return;
+  if (now - lastEnterpriseFocusLogFlushAt < 60000 && today() === NexFocusSession.localDateKey(lastEnterpriseFocusLogFlushAt || now)) return;
+  lastEnterpriseFocusLogFlushAt = now;
+  syncEnterpriseFocusSessionLog(now, true);
+  persistEnterprisePomodoroSession();
+}
+
 function persistEnterprisePomodoroSession(extra = {}) {
   try {
     const dur = getEnterprisePomoDurations();
@@ -4901,6 +4924,7 @@ function persistEnterprisePomodoroSession(extra = {}) {
       running: !!state.pomoRunning,
       endAt: state.pomoRunning ? pomoEndAt : 0,
       focusTaskId: focusTaskId || '',
+      focusSession: enterpriseFocusSession ? JSON.parse(JSON.stringify(enterpriseFocusSession)) : null,
       focusMin: dur.focus,
       shortMin: dur.short,
       longMin: dur.long,
@@ -4913,7 +4937,7 @@ function persistEnterprisePomodoroSession(extra = {}) {
 function restoreEnterprisePomodoroSession() {
   const saved = readJSONStorage(ENT_POMO_PERSIST_KEY);
   if (!saved || typeof saved !== 'object') return;
-  if (!Number.isFinite(saved.updatedAt) || Date.now() - saved.updatedAt > 12 * 3600 * 1000) return;
+  if (!Number.isFinite(saved.updatedAt) || (Date.now() - saved.updatedAt > 12 * 3600 * 1000 && !saved.focusSession)) return;
   const fEl = document.getElementById('cfg-focus-min');
   const sEl = document.getElementById('cfg-short-min');
   const lEl = document.getElementById('cfg-long-min');
@@ -4924,6 +4948,13 @@ function restoreEnterprisePomodoroSession() {
   }
   const mode = ['focus', 'short', 'long'].includes(saved.mode) ? saved.mode : 'focus';
   state.pomoMode = mode;
+  if (saved.focusSession && saved.focusSession.id && Array.isArray(saved.focusSession.segments)) {
+    enterpriseFocusSession = saved.focusSession;
+  } else if (mode === 'focus' && Number.isFinite(saved.remaining) && Number.isFinite(saved.total) && saved.remaining < saved.total) {
+    const elapsed = Math.max(0, Number(saved.total) - Number(saved.remaining));
+    const end = Number(saved.updatedAt) || Date.now();
+    enterpriseFocusSession = { id: 'focus_legacy_' + uid(), mode: 'focus', durationSeconds: Math.max(60, Number(saved.total) || 1500), segments: elapsed > 0 ? [{ startAt: end - elapsed * 1000, endAt: end }] : [], activeSince: 0, running: false, completed: false, taskId: saved.focusTaskId || '', createdAt: end - elapsed * 1000, updatedAt: end };
+  }
   document.querySelectorAll('.mode-tab-btn').forEach(b => b.classList.remove('active'));
   document.getElementById('tab-pomo-' + mode)?.classList.add('active');
   if (saved.focusTaskId && state.tasks.some(t => t && t.id === saved.focusTaskId && t.stage !== 'done')) {
@@ -4936,6 +4967,11 @@ function restoreEnterprisePomodoroSession() {
       state.pomoTimeRemaining = left;
       pomoEndAt = Number(saved.endAt);
       state.pomoRunning = true;
+      if (mode === 'focus') {
+        if (!enterpriseFocusSession) enterpriseFocusSession = { id: 'focus_' + uid(), mode: 'focus', durationSeconds: Math.max(60, Number(saved.total) || 1500), segments: [], activeSince: Number(saved.endAt) - Math.max(60, Number(saved.total) || 1500) * 1000, running: true, completed: false, taskId: saved.focusTaskId || '', createdAt: Number(saved.endAt) - Math.max(60, Number(saved.total) || 1500) * 1000, updatedAt: Date.now() };
+        if (!enterpriseFocusSession.running || !Number(enterpriseFocusSession.activeSince)) { enterpriseFocusSession.running = true; enterpriseFocusSession.activeSince = Number(saved.endAt) - Math.max(0, (Number(saved.total) || 1500) - left) * 1000; }
+        checkpointEnterpriseFocusSession(Date.now());
+      }
       const hero = document.getElementById('pomo-hero-btn'); if (hero) hero.textContent = '❚❚';
       const dashBtn = document.getElementById('dash-pomo-btn'); if (dashBtn) dashBtn.textContent = 'Pause Focus';
       if (pomoTimerInterval) clearInterval(pomoTimerInterval);
@@ -4946,7 +4982,14 @@ function restoreEnterprisePomodoroSession() {
       return;
     }
     if (Number(saved.lastCompletedEndAt) !== Number(saved.endAt)) {
-      persistEnterprisePomodoroSession({ lastCompletedEndAt: Number(saved.endAt) });
+      if (mode === 'focus' && !enterpriseFocusSession) {
+        const end = Number(saved.endAt);
+        const durationSeconds = Math.max(60, Number(saved.total) || 1500);
+        const start = end - durationSeconds * 1000;
+        enterpriseFocusSession = { id: 'focus_legacy_' + uid(), mode: 'focus', durationSeconds, segments: [{ startAt: start, endAt: end }], activeSince: 0, running: false, completed: false, taskId: saved.focusTaskId || '', createdAt: start, updatedAt: end };
+      }
+      pomoEndAt = Number(saved.endAt);
+      state.pomoRunning = true;
       state.pomoTimeRemaining = 0;
       finishPomodoroInterval(true);
       renderFocusTask();
@@ -4957,6 +5000,7 @@ function restoreEnterprisePomodoroSession() {
     state.pomoTotalTime = saved.total;
     state.pomoTimeRemaining = Math.min(saved.total, saved.remaining);
   }
+  if (enterpriseFocusSession) syncEnterpriseFocusSessionLog(Date.now(), false);
   renderPomTimerUI();
   renderFocusTask();
 }
@@ -4965,6 +5009,7 @@ function setPomodoroMode(mode, silent = false) {
   if (typeof cancelEnterpriseAutoStart === 'function') cancelEnterpriseAutoStart();
   if (!silent) playTactileClick();
   const validMode = ['focus', 'short', 'long'].includes(mode) ? mode : 'focus';
+  if (state.pomoMode === 'focus' && enterpriseFocusSession && (validMode !== 'focus' || enterpriseFocusElapsed() > 0)) finishEnterpriseFocusSession(Date.now(), false);
   state.pomoMode = validMode;
   document.querySelectorAll('.mode-tab-btn').forEach(b => b.classList.remove('active'));
   document.getElementById('tab-pomo-' + validMode)?.classList.add('active');
@@ -5015,7 +5060,7 @@ function focusOnTask(id) {
   const task = state.tasks.find(t => t.id === id);
   if (!task) return;
   if (task.stage === 'done') { showToast('That task is already done.'); return; }
-  const midSession = state.pomoTimeRemaining < state.pomoTotalTime;
+  const midSession = enterpriseFocusElapsed() > 0 || state.pomoTimeRemaining < state.pomoTotalTime;
   if (state.pomoRunning || midSession) {
     if (state.pomoMode === 'focus' && focusTaskId === id) { if (!state.pomoRunning) startPomodoro(); switchNexusView('focus'); return; }
     showToast('A timer is already in progress. Reset it first, then start focus on this task.');
@@ -5027,12 +5072,6 @@ function focusOnTask(id) {
   focusRefresh(); renderFocusTask();
   startPomodoro();
   switchNexusView('focus');
-}
-function focusLogSession(mins) {
-  const bound = focusTaskId ? state.tasks.find(t => t.id === focusTaskId) : null;
-  state.pomodoroLog.push(nexSessionEntry(today(), mins, bound ? bound.id : '', state.tasks));
-  if (bound && bound.stage !== 'done') focusPromptId = bound.id;
-  renderFocusTask();
 }
 function focusFinishTask() {
   const task = state.tasks.find(t => t.id === focusTaskId);
@@ -5058,6 +5097,7 @@ function pomoTick() {
   const left = Math.max(0, Math.ceil((pomoEndAt - Date.now()) / 1000));
   if (left > 0) {
     if (left !== state.pomoTimeRemaining) { state.pomoTimeRemaining = left; renderPomTimerUI(); updatePomoTitle(); }
+    if (state.pomoMode === 'focus') checkpointEnterpriseFocusSession(Date.now());
     return;
   }
   state.pomoTimeRemaining = 0;
@@ -5069,12 +5109,14 @@ function updatePomoTitle() {
   const m = Math.floor(state.pomoTimeRemaining / 60), s = state.pomoTimeRemaining % 60;
   document.title = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')} · ${state.pomoMode === 'focus' ? 'Focus' : 'Break'} · NexOS`;
 }
-document.addEventListener('visibilitychange', () => { if (state.pomoRunning) pomoTick(); }); // catch up after a background tab
+document.addEventListener('visibilitychange', () => { if (state.pomoRunning) { pomoTick(); checkpointEnterpriseFocusSession(Date.now()); } }); // catch up after a background tab
+window.addEventListener('pagehide', () => { if (state.pomoRunning && state.pomoMode === 'focus') { checkpointEnterpriseFocusSession(Date.now()); persistEnterprisePomodoroSession(); } });
 function startPomodoro() {
   if (typeof cancelEnterpriseAutoStart === 'function') cancelEnterpriseAutoStart();
   if (state.pomoRunning && pomoTimerInterval) return;
   if (state.pomoTimeRemaining <= 0) state.pomoTimeRemaining = state.pomoTotalTime;
   state.pomoRunning = true;
+  if (state.pomoMode === 'focus') startEnterpriseFocusSegment();
   const heroBtn = document.getElementById('pomo-hero-btn');
   if (heroBtn) heroBtn.textContent = '❚❚';
   const dashBtn = document.getElementById('dash-pomo-btn');
@@ -5091,9 +5133,10 @@ function startPomodoro() {
   playTactileClick();
 }
 
-function pausePomodoro(silent = false) {
+function pausePomodoro(silent = false, at = Date.now()) {
   if (typeof cancelEnterpriseAutoStart === 'function') cancelEnterpriseAutoStart();
-  if (state.pomoRunning && pomoEndAt) state.pomoTimeRemaining = Math.max(0, Math.ceil((pomoEndAt - Date.now()) / 1000));
+  if (state.pomoRunning && pomoEndAt) state.pomoTimeRemaining = Math.max(0, Math.ceil((pomoEndAt - at) / 1000));
+  if (state.pomoMode === 'focus' && enterpriseFocusSession?.running) pauseEnterpriseFocusSegment(at, true);
   pomoEndAt = 0;
   state.pomoRunning = false;
   if (pomoTimerInterval) { clearInterval(pomoTimerInterval); pomoTimerInterval = null; }
@@ -5110,6 +5153,7 @@ function pausePomodoro(silent = false) {
 function resetPomodoro() {
   if (typeof cancelEnterpriseAutoStart === 'function') cancelEnterpriseAutoStart();
   pausePomodoro();
+  if (state.pomoMode === 'focus' && enterpriseFocusSession) finishEnterpriseFocusSession(Date.now(), false);
   state.pomoTimeRemaining = state.pomoTotalTime;
   if (typeof persistEnterprisePomodoroSession === 'function') persistEnterprisePomodoroSession();
   renderPomTimerUI();
@@ -5117,6 +5161,7 @@ function resetPomodoro() {
 
 function skipPomodoro() {
   pausePomodoro();
+  if (state.pomoMode === 'focus' && enterpriseFocusSession) finishEnterpriseFocusSession(Date.now(), false);
   const nextMode = state.pomoMode === 'focus' ? 'short' : 'focus';
   setPomodoroMode(nextMode);
   showToast(nextMode === 'short' ? 'Switched to break' : 'Switched to focus');
@@ -5127,19 +5172,20 @@ function completePomodoroInterval() {
 }
 
 function finishPomodoroInterval(fromRestore = false) {
-  const finishedEndAt = pomoEndAt;
-  pausePomodoro(true);
-  if (finishedEndAt && typeof persistEnterprisePomodoroSession === 'function') persistEnterprisePomodoroSession({ lastCompletedEndAt: finishedEndAt });
+  const finishedEndAt = pomoEndAt || Date.now();
+  pausePomodoro(true, finishedEndAt);
   if (!fromRestore) playHarmonicChime();
   const autoStart = !!document.getElementById('cfg-auto-start')?.checked;
   if (state.pomoMode === 'focus') {
     const mins = Math.max(1, Math.round((state.pomoTotalTime || 1500) / 60));
+    finishEnterpriseFocusSession(finishedEndAt, true);
+    persistEnterprisePomodoroSession({ lastCompletedEndAt: finishedEndAt });
     const baseTotals = getEffectivePomodoroTotals();
-    state.pomodoroStats.totalMins = baseTotals.totalMins + mins;
-    state.pomodoroStats.sessions = baseTotals.sessions + 1;
+    const logMins = (state.pomodoroLog || []).reduce((sum, l) => sum + Math.max(0, Number(l && l.minutes) || 0), 0);
+    state.pomodoroStats.totalMins = Math.max(baseTotals.totalMins, logMins);
+    state.pomodoroStats.sessions = Math.max(baseTotals.sessions, NexFocusSession.completedSessionCount(state.pomodoroLog || []));
     state.pomodoroStats.streak = (state.pomodoroStats.streak || 0) + 1;
     state.pomodoroStats.lastDate = today();
-    focusLogSession(mins);
     saveWorkspaceState();
     renderDashboard();
     renderKanban();
@@ -5209,6 +5255,7 @@ function renderPomTimerUI() {
 }
 
 function updatePomoDurations() {
+  if (!state.pomoRunning && state.pomoMode === 'focus' && enterpriseFocusSession && enterpriseFocusElapsed() > 0) finishEnterpriseFocusSession(Date.now(), false);
   setPomodoroMode(state.pomoMode);
 }
 
@@ -6980,7 +7027,7 @@ function handleCommandPaletteSearch(qOverride) {
     { id: 'ent-act-zen', icon: '⛶', title: document.body.classList.contains('nexos-focus-mode') ? 'Exit Focus Mode' : 'Enter Distraction-Free Focus Mode', detail: 'Minimal distraction HUD (Alt+F)', category: 'Focus Mode', featured: false, run: () => toggleZenMode() },
     { id: 'ent-act-ai', icon: '✦', title: 'Open NexAI Assistant', detail: 'Chat with your workspace context', category: 'AI', featured: false, run: () => switchNexusView('ai') },
     { id: 'ent-act-action', icon: '⚡', title: 'Invoke Action Mode', detail: 'AI-proposed task & plan actions', category: 'AI', featured: false, run: () => openActionPlanModal() },
-    { id: 'ent-p-study', icon: '◈', title: 'Switch to Study Workspace', detail: 'Focus + Study pinned + Wide notes', category: 'Preset', featured: false, run: () => applyEnterprisePreset('study') },
+    { id: 'ent-p-study', icon: '◈', title: 'Switch to Study Workspace', detail: 'Focus + Study access + Wide notes', category: 'Preset', featured: false, run: () => applyEnterprisePreset('study') },
     { id: 'ent-p-deep', icon: '◈', title: 'Switch to Deep Work Workspace', detail: 'Focus & Tasks first, compact rail', category: 'Preset', featured: false, run: () => applyEnterprisePreset('deep-work') },
     { id: 'ent-p-bal', icon: '◈', title: 'Switch to Balanced Workspace', detail: 'Standard 4-widget layout', category: 'Preset', featured: false, run: () => applyEnterprisePreset('balanced') },
     { id: 'ent-p-min', icon: '◈', title: 'Switch to Minimal Workspace', detail: 'Spacious Tasks & Notes', category: 'Preset', featured: false, run: () => applyEnterprisePreset('minimal') },
@@ -7415,10 +7462,10 @@ function classicRootToEnterprise(root, localPrefs = {}) {
     tasks: Array.isArray(saved.tasks) ? saved.tasks.map(mapClassicTaskToEnterprise) : [],
     habits: Array.isArray(saved.habits) ? saved.habits.filter(h => h && typeof h === 'object').map(h => ({ ...h, checks: h.checks && typeof h.checks === 'object' ? h.checks : {}, streak: Math.max(0, Number(h.streak) || 0) })) : [],
     notes: normalizeEnterpriseNotes(saved.notes),
-    pomodoroLog: log.map(l => ({ date: String(l.date), minutes: Math.max(0, Number(l.minutes) || 0), ...(l.taskId ? { taskId: String(l.taskId).slice(0, 80) } : {}) })),
+    pomodoroLog: log.map(l => ({ ...l, date: String(l.date), minutes: Math.max(0, Number(l.minutes) || 0), ...(l.taskId ? { taskId: String(l.taskId).slice(0, 80) } : {}), ...(l.sessionId ? { sessionId: String(l.sessionId).slice(0, 100) } : {}), ...(Number.isFinite(Number(l.updatedAt)) ? { updatedAt: Number(l.updatedAt) } : {}), ...(l.completed ? { completed: true } : {}) })),
     pomodoroStats: {
       totalMins: Math.max(computedMinutes, Number.isFinite(Number(stats.totalMins)) ? Number(stats.totalMins) : 0),
-      sessions: Math.max(log.length, Number.isFinite(Number(stats.sessions)) ? Number(stats.sessions) : 0),
+      sessions: Math.max(NexFocusSession.completedSessionCount(log), Number.isFinite(Number(stats.sessions)) ? Number(stats.sessions) : 0),
       streak: Math.max(0, Number(stats.streak ?? saved.pomodoroStats?.longestStreak) || 0)
     },
     currentNoteId: saved.currentNoteId || pref.currentNoteId || null,
@@ -7448,13 +7495,13 @@ function enterpriseToClassicRoot(existingRoot) {
   root.tasks = state.tasks.map(t => mapEnterpriseTaskToClassic({ ...(prevTasks.get(String(t.id)) || {}), ...t }));
   root.habits = state.habits.map(h => ({ ...(prevHabits.get(String(h.id)) || {}), ...h, checks: h.checks && typeof h.checks === 'object' ? h.checks : {}, streak: Math.max(0, Number(h.streak) || 0) }));
   root.notes = normalizeEnterpriseNotes(state.notes).map(n => ({ ...(prevNotes.get(String(n.id)) || {}), ...n }));
-  root.pomodoroLog = (Array.isArray(state.pomodoroLog) ? state.pomodoroLog : []).filter(l => l && /^\d{4}-\d{2}-\d{2}$/.test(String(l.date || ''))).map(l => ({ date: String(l.date), minutes: Math.max(0, Number(l.minutes) || 0), ...(l.taskId ? { taskId: String(l.taskId).slice(0, 80) } : {}) }));
+  root.pomodoroLog = (Array.isArray(state.pomodoroLog) ? state.pomodoroLog : []).filter(l => l && /^\d{4}-\d{2}-\d{2}$/.test(String(l.date || ''))).map(l => ({ ...l, date: String(l.date), minutes: Math.max(0, Number(l.minutes) || 0), ...(l.taskId ? { taskId: String(l.taskId).slice(0, 80) } : {}), ...(l.sessionId ? { sessionId: String(l.sessionId).slice(0, 100) } : {}), ...(Number.isFinite(Number(l.updatedAt)) ? { updatedAt: Number(l.updatedAt) } : {}), ...(l.completed ? { completed: true } : {}) }));
   const nowDate = localDateKey();
   const todayLog = root.pomodoroLog.filter(l => l.date === nowDate);
   root.pomodoroStats = {
     ...(root.pomodoroStats && typeof root.pomodoroStats === 'object' ? root.pomodoroStats : {}),
     totalToday: todayLog.reduce((sum, l) => sum + l.minutes, 0),
-    sessionsToday: todayLog.length,
+    sessionsToday: NexFocusSession.completedSessionCount(todayLog),
     longestStreak: Math.max(0, Number(state.pomodoroStats?.streak) || 0),
     lastDate: todayLog.length ? nowDate : (root.pomodoroStats?.lastDate || '')
   };
@@ -7521,6 +7568,7 @@ function mergeById(remote, local, base) {
   return out; // deleted here (in base, not in local) are not carried over
 }
 function mergeLogs(remote, local, base) {
+  if (typeof window !== 'undefined' && window.NexFocusSession) return NexFocusSession.mergeLogs(remote, local, base);
   const key = l => `${l.date}|${l.minutes}|${l.taskId || ''}`;
   const counts = new Map();
   (Array.isArray(base) ? base : []).forEach(l => counts.set(key(l), (counts.get(key(l)) || 0) + 1));
@@ -7886,7 +7934,7 @@ function buildMergedRoot(remoteRoot) {
   next.pomodoroLog = mergeLogs(remote.pomodoroLog, local.pomodoroLog, base.pomodoroLog);
   const nowDate = localDateKey();
   const todayLog = next.pomodoroLog.filter(l => l.date === nowDate);
-  next.pomodoroStats = { ...(next.pomodoroStats || {}), totalToday: todayLog.reduce((sum, l) => sum + (Number(l.minutes) || 0), 0), sessionsToday: todayLog.length, lastDate: todayLog.length ? nowDate : ((next.pomodoroStats && next.pomodoroStats.lastDate) || '') };
+  next.pomodoroStats = { ...(next.pomodoroStats || {}), totalToday: todayLog.reduce((sum, l) => sum + (Number(l.minutes) || 0), 0), sessionsToday: NexFocusSession.completedSessionCount(todayLog), lastDate: todayLog.length ? nowDate : ((next.pomodoroStats && next.pomodoroStats.lastDate) || '') };
   if (!next.notes.some(n => n.id === next.currentNoteId)) next.currentNoteId = next.notes[0]?.id || null;
   if (enterpriseSession.pendingProfile && enterpriseSession.pendingProfile.seededItems && remoteRoot && remoteRoot.seeded) dropStaleStarterItems(next, remote);
   // Quick-start answer given on this screen (never overrides one already saved from Classic or another device)
@@ -7913,7 +7961,7 @@ function adoptMergedIntoState(next) {
   const logMins = (Array.isArray(fresh.pomodoroLog) ? fresh.pomodoroLog : []).reduce((s, l) => s + Math.max(0, Number(l && l.minutes) || 0), 0);
   state.pomodoroStats = {
     totalMins: Math.max(logMins, Number(state.pomodoroStats?.totalMins) || 0, Number(fresh.pomodoroStats?.totalMins) || 0),
-    sessions: Math.max((fresh.pomodoroLog || []).length, Number(state.pomodoroStats?.sessions) || 0, Number(fresh.pomodoroStats?.sessions) || 0),
+    sessions: Math.max(NexFocusSession.completedSessionCount(fresh.pomodoroLog || []), Number(state.pomodoroStats?.sessions) || 0, Number(fresh.pomodoroStats?.sessions) || 0),
     streak: Math.max(Number(state.pomodoroStats?.streak) || 0, Number(fresh.pomodoroStats?.streak) || 0)
   };
   if (!state.notes.some(n => n.id === state.currentNoteId)) state.currentNoteId = state.notes[0]?.id || null;
@@ -8801,10 +8849,6 @@ const ENT_VIEW_META = {
   study:     { label: 'Study Studio', icon: '❖', group: 'productivity' },
   ai:        { label: 'NexAI', icon: '✦', group: 'productivity' }
 };
-const ENT_GROUPS = [
-  { id: 'workspace', label: 'Workspace' },
-  { id: 'productivity', label: 'Productivity' }
-];
 const ENT_NAV_SVG = {
   dashboard: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>',
   kanban: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="20"/><line x1="15" y1="4" x2="15" y2="14"/></svg>',
@@ -9275,23 +9319,13 @@ function applyEnterpriseSidebarPrefs() {
       });
     }
 
-    const legacyBar = document.getElementById('ent-sidebar-groups');
-    if (legacyBar) legacyBar.remove();
-
+    // 5.1.0: flatten navigation into one list. Legacy category/pin preferences
+    // remain readable for backward compatibility but no longer affect the sidebar.
     const order = ap.navigation.order;
     const hidden = new Set(ap.navigation.hidden);
-    const collapsedGroups = new Set(ap.navigation.collapsedGroups);
-    const groupVisibleCount = { workspace: 0, productivity: 0 };
-
     nav.querySelectorAll('.nav-btn').forEach(btn => {
       const vId = btn.id === 'nav-study' ? 'study' : btn.dataset.view;
       if (!vId) return;
-      const meta = ENT_VIEW_META[vId];
-      const grpId = (meta && meta.group) || 'workspace';
-      const targetList = document.getElementById('ent-grp-list-' + grpId);
-      if (targetList && btn.parentElement !== targetList) {
-        targetList.appendChild(btn);
-      }
       const iconEl = btn.querySelector('.nav-icon');
       if (iconEl && !iconEl.dataset.svgDone) {
         iconEl.innerHTML = entNavIconMarkup(vId);
@@ -9306,27 +9340,11 @@ function applyEnterpriseSidebarPrefs() {
       }
       const isHidden = vId !== 'dashboard' && hidden.has(vId);
       btn.dataset.navHidden = isHidden ? '1' : '0';
-      if (!isHidden) groupVisibleCount[grpId] = (groupVisibleCount[grpId] || 0) + 1;
-      btn.dataset.navCollapsed = collapsedGroups.has(grpId) ? '1' : '0';
+      btn.dataset.navCollapsed = '0';
       const idx = order.indexOf(vId);
-      // Order only among siblings inside this group's own container so children never leave their heading
       btn.style.order = String(idx >= 0 ? idx : 99);
     });
 
-    ENT_GROUPS.forEach((g) => {
-      const grpSection = nav.querySelector(`.ent-nav-group[data-group="${g.id}"]`);
-      const gBtn = document.getElementById('ent-grp-btn-' + g.id);
-      const itemsEl = document.getElementById('ent-grp-list-' + g.id);
-      const open = !collapsedGroups.has(g.id);
-      const allHidden = groupVisibleCount[g.id] === 0;
-      if (grpSection) grpSection.hidden = allHidden;
-      if (gBtn) {
-        gBtn.setAttribute('aria-expanded', String(open));
-        gBtn.hidden = allHidden;
-        gBtn.innerHTML = `<span>${escapeHtml(g.label)}</span><span class="nav-group-caret">${ENT_NAV_SVG.caret}</span>`;
-      }
-      if (itemsEl) itemsEl.hidden = !open;
-    });
   }
 
   const sBtn = document.getElementById('ent-sb-settings-btn');
@@ -9337,31 +9355,7 @@ function applyEnterpriseSidebarPrefs() {
     sBtn.addEventListener('pointerleave', hideEnterpriseRailTooltip);
   }
 
-  const activeView = document.querySelector('.view-pane.active')?.id?.replace('pane-', '') || 'dashboard';
-  const pinBox = document.getElementById('ent-nav-pinned');
-  if (pinBox) {
-    const valid = ap.navigation.pinned.filter(v => ENT_VIEW_META[v] && (v === 'dashboard' || !ap.navigation.hidden.includes(v)));
-    const pinSig = valid.join(',');
-    if (pinBox.dataset.entPinSig !== pinSig) {
-      pinBox.dataset.entPinSig = pinSig;
-      if (!valid.length) {
-        pinBox.hidden = true; pinBox.innerHTML = '';
-      } else {
-        pinBox.hidden = false;
-        pinBox.innerHTML = '<div class="ent-aux-head"><span class="ent-aux-label">Pinned</span><button type="button" class="ent-aux-edit-btn" onclick="openEnterpriseSettingsModal(\'navigation\')" title="Customize pinned links">Edit</button></div><div class="ent-pin-chips">' + valid.map(v => {
-          const m = ENT_VIEW_META[v];
-          const short = ({ dashboard: 'Home', kanban: 'Kanban', calendar: 'Plan', focus: 'Focus', study: 'Study', habits: 'Habits', notes: 'Notes', analytics: 'Stats', ai: 'NexAI' })[v] || m.label;
-          const click = v === 'study' ? 'closeSidebarDrawer();openStudyStudio()' : `switchNexusView('${v}')`;
-          return `<button type="button" class="ent-pin-chip" data-view="${v}" title="${escapeHtml(m.label)}" onclick="${click}"><span class="nav-icon" aria-hidden="true">${entNavIconMarkup(v)}</span><span>${escapeHtml(short)}</span></button>`;
-        }).join('') + '</div>';
-      }
-    }
-    pinBox.querySelectorAll('.ent-pin-chip').forEach(btn => {
-      const on = btn.dataset.view === activeView;
-      btn.classList.toggle('active', on);
-      if (on) btn.setAttribute('aria-current', 'page'); else btn.removeAttribute('aria-current');
-    });
-  }
+
 }
 
 function toggleEnterpriseSidebarCompact() {
@@ -9377,11 +9371,6 @@ function setEnterpriseSidebarMode(mode) {
   commitEnterpriseAdaptivePrefs({ ...ap, profileId: 'custom', navigation: { ...ap.navigation, sidebarMode: mode === 'compact' ? 'compact' : 'expanded' } }, { renderControls: true });
 }
 
-function toggleEnterpriseGroup(groupId) {
-  const ap = getEnterpriseAdaptivePrefs();
-  if (!ap || typeof NexAdaptive === 'undefined') return;
-  commitEnterpriseAdaptivePrefs(NexAdaptive.toggleGroup(ap, groupId), { renderControls: true });
-}
 
 function recordEnterpriseNavVisit(viewName) {
   const validCanon = (typeof NexAdaptive !== 'undefined' && typeof NexAdaptive.resolveValidViewId === 'function')
@@ -9446,7 +9435,7 @@ const ENT_SETTINGS_CAT_META = {
   general: { title: 'General & Startup', desc: 'Configure landing view, session resume behavior, and productivity goal.' },
   appearance: { title: 'Appearance & Theme', desc: 'Customize surface palette, accent colors, density, and text scale.' },
   workspace: { title: 'Workspace & Dashboard', desc: 'Choose role presets, sprint durations, and arrange home widgets.' },
-  navigation: { title: 'Navigation & Sidebar', desc: 'Control compact rail mode, pinned destinations, ordering, and mobile tabs.' },
+  navigation: { title: 'Navigation & Sidebar', desc: 'Control compact rail mode, view ordering, visibility, and mobile tabs.' },
   accessibility: { title: 'Accessibility & Audio', desc: 'Adjust motion comfort, stronger contrast borders, focus rings, and sounds.' },
   notifications: { title: 'Notifications & Reminders', desc: 'Manage due-task reminder schedules and browser push delivery.' },
   shortcuts: { title: 'Keyboard Shortcuts', desc: 'Master quick navigation and command center keyboard bindings.' },
@@ -9467,7 +9456,7 @@ const ENT_SETTINGS_INDEX = [
   { id: 'ent-pref-focus-min', cat: 'workspace', label: 'Pomodoro sprint durations (Focus / Breaks)', keys: 'timer duration sprint minutes' },
   { id: 'ent-settings-widgets-list', cat: 'workspace', label: 'Dashboard widgets order, size & visibility', keys: 'widgets cards reorder hide' },
   { id: 'ent-sb-mode-compact', cat: 'navigation', label: 'Sidebar compact icon rail toggle', keys: 'sidebar compact expanded rail' },
-  { id: 'ent-settings-nav-list', cat: 'navigation', label: 'Pin, reorder, or hide sidebar views', keys: 'navigation pin reorder hide' },
+  { id: 'ent-settings-nav-list', cat: 'navigation', label: 'Reorder or hide sidebar views', keys: 'navigation reorder hide' },
   { id: 'ent-settings-mobile-nav', cat: 'navigation', label: 'Mobile bottom bar 4 primary tabs', keys: 'mobile bottom bar tabs' },
   { id: 'ent-pref-reduced-motion', cat: 'accessibility', label: 'Reduce motion & animations', keys: 'motion animation' },
   { id: 'ent-pref-high-contrast', cat: 'accessibility', label: 'High contrast borders & surfaces', keys: 'contrast border' },
@@ -9756,16 +9745,12 @@ function renderEnterpriseSettingsControls() {
   const nBox = document.getElementById('ent-settings-nav-list');
   if (nBox) {
     const views = ap.navigation.order.filter(v => ENT_VIEW_META[v]);
-    const atPinCap = ap.navigation.pinned.length >= 6;
     nBox.innerHTML = views.map((v, idx) => {
       const m = ENT_VIEW_META[v];
-      const pinned = ap.navigation.pinned.includes(v);
       const hidden = ap.navigation.hidden.includes(v);
-      const pinDisabled = !pinned && atPinCap ? ' disabled title="Maximum 6 pinned destinations reached — unpin one first"' : '';
       return `<div class="ent-settings-list-row">
         <span>${escapeHtml(m.label)}</span>
         <div class="ent-widget-ctrl-btns">
-          <button type="button" class="btn-secondary" onclick="commitEnterpriseAdaptivePrefs(NexAdaptive.togglePin(getEnterpriseAdaptivePrefs(),'${v}'),{renderControls:true})" aria-pressed="${pinned}"${pinDisabled}>${pinned ? 'Pinned ★' : 'Pin'}</button>
           ${v !== 'dashboard' ? `<button type="button" class="btn-secondary" onclick="commitEnterpriseAdaptivePrefs(NexAdaptive.toggleNavHidden(getEnterpriseAdaptivePrefs(),'${v}'),{renderControls:true})">${hidden ? 'Show' : 'Hide'}</button>` : ''}
           <button type="button" class="btn-secondary" onclick="commitEnterpriseAdaptivePrefs(NexAdaptive.moveNav(getEnterpriseAdaptivePrefs(),'${v}',-1),{renderControls:true})" ${idx === 0 ? 'disabled' : ''} aria-label="Move ${escapeHtml(m.label)} up">↑</button>
           <button type="button" class="btn-secondary" onclick="commitEnterpriseAdaptivePrefs(NexAdaptive.moveNav(getEnterpriseAdaptivePrefs(),'${v}',1),{renderControls:true})" ${idx === views.length - 1 ? 'disabled' : ''} aria-label="Move ${escapeHtml(m.label)} down">↓</button>
@@ -10023,10 +10008,10 @@ document.addEventListener('keydown', e => {
   if (window.visualViewport) window.visualViewport.addEventListener('resize', syncKb);
 })();
 </script>
-<script src="attach.js?v=5.0.0" defer></script>
-<script src="chat-tasks.js?v=5.0.0" defer></script>
-<script src="habits.js?v=5.0.0" defer></script>
-<script src="derail.js?v=5.0.0" defer></script>
-<script src="study.js?v=5.0.0" defer></script>
+<script src="attach.js?v=5.1.0" defer></script>
+<script src="chat-tasks.js?v=5.1.0" defer></script>
+<script src="habits.js?v=5.1.0" defer></script>
+<script src="derail.js?v=5.1.0" defer></script>
+<script src="study.js?v=5.1.0" defer></script>
 </body>
 </html>

@@ -2,12 +2,14 @@
 const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
+require('../public/focus-session.js');
 const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'index-redesign.html'), 'utf8');
 const start = html.indexOf('function safeEnterpriseStage(value)');
 const end = html.indexOf('function enterpriseLocalKey()', start);
 if (start < 0 || end < 0) throw new Error('Enterprise data-mapping adapter not found.');
 const adapters = html.slice(start, end);
 const context = {
+  NexFocusSession: globalThis.NexFocusSession,
   state: { tasks: [], habits: [], notes: [], pomodoroLog: [], pomodoroStats: {}, currentNoteId: null },
   uid: (() => { let id = 0; return () => `test-${++id}`; })(),
   console,
