@@ -369,7 +369,12 @@ function mergeClassicWorkspace(remoteRoot, localRoot, baseCanon) {
   merged.pomodoroLog = mergePomodoroLogs(remote.pomodoroLog, local.pomodoroLog, base.pomodoroLog);
   const remoteFocus = r.activeFocusSession && typeof r.activeFocusSession === 'object' ? r.activeFocusSession : null;
   const localFocus = l.activeFocusSession && typeof l.activeFocusSession === 'object' ? l.activeFocusSession : null;
-  merged.activeFocusSession = (Number(localFocus?.updatedAt) || 0) > (Number(remoteFocus?.updatedAt) || 0) ? localFocus : remoteFocus;
+  const baseFocus = base.activeFocusSession && typeof base.activeFocusSession === 'object' ? base.activeFocusSession : null;
+  const localFocusChanged = stableSyncKey(localFocus) !== stableSyncKey(baseFocus);
+  const remoteFocusChanged = stableSyncKey(remoteFocus) !== stableSyncKey(baseFocus);
+  merged.activeFocusSession = localFocusChanged && !remoteFocusChanged ? localFocus
+    : remoteFocusChanged && !localFocusChanged ? remoteFocus
+      : (Number(localFocus?.updatedAt) || 0) > (Number(remoteFocus?.updatedAt) || 0) ? localFocus : remoteFocus;
 
   const nowDate = typeof today === 'function' ? today() : new Date().toISOString().slice(0, 10);
   const todayLog = merged.pomodoroLog.filter(entry => entry && entry.date === nowDate);
@@ -611,6 +616,7 @@ async function performPushAttempt() {
         const base = classicBaseCanon || readClassicSyncBase() || pickClassicShared({});
         if (remote) {
           state = normalizeState(mergeClassicWorkspace(remote, state, base), true);
+          if (typeof restoreClassicPomodoro === 'function') restoreClassicPomodoro();
         }
         classicServerRev = remoteRev;
         setClassicSyncBase(remote || {});
