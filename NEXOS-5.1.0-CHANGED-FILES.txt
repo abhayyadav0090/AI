@@ -55,3 +55,98 @@ Verification status:
 - Horizon strict browser gate: verified
 - Full npm test: not fully completed; browser-based product-v480 test cannot access localhost/127.0.0.1 because the provided Chromium environment blocks local sites by organization policy. No tests were weakened to hide this.
 - No commit, push, or deployment performed.
+
+======================================================================
+CHANGE HISTORY ADDENDUM — WORK AFTER THE 5.1.0 BASELINE
+Updated: 2026-11-30
+Purpose: Handoff record for future Antigravity sessions.
+======================================================================
+
+VERSION / NAMING CLARIFICATION
+- The repository package.json currently reports version 5.1.0.
+- The root-level tracker found in the repository is NEXOS-5.1.0-CHANGED-FILES.txt.
+- No NEXOS-5.1.2 file or 5.1.2 package version was found during this audit.
+- Do not rename or invent a 5.1.2 release unless the project owner confirms that version.
+- This addendum records work from the 5.0.0 mobile-first redesign through the 5.1.0 follow-up fixes.
+- This document is a handoff/change record, not proof that every feature has passed live production verification.
+
+A. NEXOS 5.0.0 — MOBILE-FIRST REDESIGN (2026-11-29)
+- Delivered a dedicated mobile-first redesign and navigation overhaul.
+- Reworked the mobile dashboard and overall phone experience to reduce the dense, vertically crowded layout.
+- Updated navigation structure while preserving access to existing NexOS modules and workflows.
+- Keep the 5.0.0 mobile-first direction as the baseline; do not casually revert to the older crowded dashboard.
+
+B. NEXOS 5.1.0 — FOCUS MODE, NAVIGATION AND SESSION ACCOUNTING (2026-11-30)
+Navigation / sidebar:
+- Simplified the sidebar/navigation structure.
+- Remove Pinned, Workspace, and Focus & Growth groupings as requested, while preserving their actual views and functionality.
+- Remove the duplicate Study Studio shortcut from Home.
+- Preserve Plan My Day, Action Board, Day Derailed, Analyze My Week, and Prioritize Tasks.
+- IMPORTANT: Action Board is the correct existing name. Do not rename it to Action Mode.
+- User explicitly asked that the sidebar remain unchanged after approving this simplification; do not redesign it again without a new request.
+
+Focus session lifecycle / persistence:
+- Implemented persistence work for active Focus/Pomodoro sessions across pause, resume, refresh, and completion flows.
+- Added/used stable focus-session identifiers and duplicate-log protection.
+- Added midnight/date-boundary splitting for focus logs.
+- Kept active-session time separate from completed-session counts and logged focus totals.
+- Fixed/refined Classic Pomodoro checkpoint restoration after refresh.
+- Preserved a saved Classic timer checkpoint during restore rather than replacing it with startup defaults.
+- Enterprise Focus Studio daily metrics were corrected/refined separately.
+- Focus metrics were reconciled around pomodoroLog/pomodoroStats, with clear distinction between today's metrics and all-time totals.
+
+Dashboard / analytics / NexAI focus display:
+- Dashboard KPI work to show today's and all-time focus minutes.
+- Simplified focus-minute display formatting.
+- Added a shared focus-minute formatter in public/focus-session.js.
+- Standardized focus-minute display to two decimal places (example: 46.68) across Classic and Enterprise.
+- Applied consistent formatting in Home/Dashboard, Focus, Analytics, and NexAI focus context.
+- Added Completed Sessions to the Classic dashboard.
+- Rounded Classic analytics and weekly focus totals consistently.
+- Rounded Enterprise analytics focus summaries and chart data consistently.
+- Display formatting changes must not mutate the underlying stored focus records.
+
+PWA cache:
+- Bumped the service-worker shell cache from nexos-shell-v45 to nexos-shell-v46 to ensure clients receive the corrected focus displays.
+- Current source audit on 2026-11-30 confirms public/sw.js contains nexos-shell-v46.
+- Keep cache version aligned with future frontend changes when needed; do not reuse stale cached shell assets.
+
+C. CROSS-DEVICE ACTIVE FOCUS SESSION SYNC — FOLLOW-UP CODE CHANGE (2026-11-30)
+- Added activeFocusSession to the shared workspace state path in Classic (public/app.js) and Enterprise (public/index-redesign.html).
+- Added cloud checkpoint writes on Focus pause/resume and periodic running-session checkpoint paths.
+- Added remote/local session selection using updatedAt and base-state conflict comparison to reduce stale-device overwrites.
+- Added a cleared-session tombstone so completed/reset sessions should not be resurrected by an older device checkpoint.
+- Added remote session adoption/restoration into the Enterprise timer state.
+- This is intended to make a paused Focus session consistent between phone and laptop, while preserving the existing focus-minute log sync.
+- IMPORTANT VERIFICATION LIMIT: this code change has NOT been validated with a real signed-in phone + laptop session. Do not describe cross-device paused-duration consistency as confirmed until tested on two devices, including pause on device A, reload/open on device B, resume on B, then check A and B again.
+- Also test Classic-to-Enterprise and Enterprise-to-Classic restoration, concurrent edits, reset, completed session, offline/reconnect, and stale tab scenarios before calling this fully reliable.
+
+D. FILES / AREAS TOUCHED IN THE FOLLOW-UP WORK
+- public/app.js — Classic focus timer persistence, cloud shared active-session state, merge/adoption behavior, dashboard focus display and Classic metrics.
+- public/index-redesign.html — Enterprise focus timer persistence, cloud shared active-session state, merge/adoption behavior, Focus Studio metrics and Enterprise formatting.
+- public/focus-session.js — shared focus-minute formatting helper.
+- public/sw.js — shell cache version v46.
+- package.json — currently remains 5.1.0; no version bump recorded for these follow-up fixes.
+- package-lock.json — confirm it remains aligned if a future release/version bump is made.
+
+E. CURRENT REPOSITORY / BRANCH STATUS (AUDITED 2026-11-30)
+- Current package.json version: 5.1.0.
+- Current service-worker shell cache: nexos-shell-v46.
+- The main branch currently contains the focus formatting, Classic timer restore, Enterprise daily metrics, cache v46, and activeFocusSession sync changes according to GitHub commit/compare inspection.
+- The active-focus sync branch is fix/nexos-5.1.0-cloud-focus-session-sync. At the time of this audit, main includes its latest changes; the branch is one commit behind main.
+- IMPORTANT CORRECTION TO THE PREVIOUS CHAT STATUS: an earlier assistant message said the cross-device sync work was not merged. The subsequent repository audit found main already contains the sync changes. Treat this repository state as authoritative.
+- Do not assume a Render deployment occurred just because code is on main. Deployment/live behavior must be checked separately.
+- No successful full npm test run has been recorded for the latest cross-device sync changes.
+- The earlier 5.1.0 changed-files verification note remains: focused unit/integration checks passed, but full npm test was not fully completed because the browser-based test environment could not access localhost/127.0.0.1 under its organization policy. Do not weaken tests to hide this limitation.
+
+F. REQUIRED ANTIGRAVITY HANDOFF INSTRUCTIONS
+1. Read this entire file before changing NexOS.
+2. Inspect current main and deployed Render state before making assumptions about what is live.
+3. Preserve the 5.0.0 mobile-first dashboard direction and the approved 5.1.0 sidebar structure.
+4. Keep the label Action Board exactly; never rename it to Action Mode.
+5. Do not undo the two-decimal focus-minute formatting or Classic Completed Sessions metric.
+6. Do not regress Classic timer refresh persistence or Enterprise Focus Studio daily/all-time metric separation.
+7. Prioritize real two-device verification of active paused-session duration. Verify Classic/Enterprise cross-mode behavior, stale writes, offline/reconnect, reset, and completion.
+8. Run the complete npm test suite and report exact passed/failed/skipped results. Never claim tests passed if they were not run.
+9. Do not bump package version, update release notes, merge branches, push, or deploy unless the project owner explicitly requests it.
+10. Separate facts into: implemented in source, tested locally, verified in CI, and verified on live Render. Never mix these statuses.
