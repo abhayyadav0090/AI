@@ -160,7 +160,7 @@ G. NEXOS 5.1.1 — HABITS DATA VIEW REFINEMENT (2026-12-01)
 - Widened the desktop habit-information column and grouped edit/details actions so they no longer steal width from the habit name and metrics.
 - Preserved the existing check-in grid, storage model, history, streak algorithm, reminders, pause/resume, ordering, and cross-device synchronization behavior.
 - Added scripts/test-habit-ui-511.js and included it in npm test.
-- Updated package.json/package-lock.json to 5.1.1, asset query strings to 5.1.1, and Service Worker cache namespace to nexos-shell-v47.
+- Updated package.json/package-lock.json to 5.1.1, asset query strings to 5.1.1, and Service Worker cache namespace to nexos-shell-v48 after the startup restoration correction.
 - Updated README.md and added RELEASE-NOTES/RELEASE-NOTES NexOS 5.1/RELEASE-NOTES-5.1.1.md.
 - Work branch: release/nexos-5.1.1-habits-data-view.
 - This is source implementation only. Full npm test, visual browser verification, real mobile checks, merge, and Render deployment remain separate verification steps.
@@ -168,8 +168,23 @@ G. NEXOS 5.1.1 — HABITS DATA VIEW REFINEMENT (2026-12-01)
 H. NEXOS 5.1.1 — LAST ACTIVE VIEW RESTORATION (2026-12-01)
 - Added independent browser-local last-view keys for Classic and Enterprise to avoid the two shells overwriting each other's destination.
 - Every normal navigation destination is remembered; direct Study Studio entry is remembered as well.
-- On startup, after authentication/workspace hydration, the last selected module is restored instead of always showing Dashboard.
+- The initial implementation restored the last selected module after authentication/workspace hydration; see section I for the first-paint correction that removes the visible Dashboard flash.
 - Explicit Study revision deep links and first-run Classic quick start retain priority.
 - Browser storage access is guarded, so a denied/disabled localStorage preference never blocks navigation.
 - Added scripts/test-view-restore-511.js and included it in npm test.
 - The feature restores the active module; scroll offset and unsaved transient modal/form state are intentionally not persisted.
+
+
+I. NEXOS 5.1.1 — NO-DASHBOARD-FLASH VIEW RESTORATION (2026-12-01)
+- Commit history review confirmed the previous last-view implementation restored the saved destination only after authentication and workspace hydration. The HTML still marked Dashboard active by default, so users visibly saw Home before the saved module appeared.
+- Added a synchronous document-head bootstrap in Classic and Enterprise. It reads each shell's separate saved-view key before the body is parsed and before first paint.
+- The bootstrap injects temporary, allow-listed CSS that hides the default Dashboard and reveals the saved module immediately. It does not wait for the async state load.
+- The existing post-hydration restore now detects when the saved destination is already active and skips a redundant switch/entry animation.
+- A DOMContentLoaded handoff updates the actual active view class, sidebar/bottom navigation and page title before the existing async workspace startup listeners proceed.
+- Study Studio receives a temporary "Restoring Study Studio…" placeholder while its JS module mounts; the temporary boot attribute is removed when the actual Study view activates.
+- Added scripts/test-view-restore-flash-511.js and included it in npm test. Existing authenticated restore functions remain as the final state/navigation handoff.
+- Updated Service Worker cache namespace from nexos-shell-v47 to nexos-shell-v48 to invalidate cached startup assets.
+- Scope is limited to startup view selection and presentation. No workspace data, habit metrics, Focus session, reminders, calendar, or API behavior was changed.
+- Work branch: fix/nexos-5.1.1-no-home-flash.
+- Targeted scripts/test-habit-ui-511.js, scripts/test-view-restore-511.js, and scripts/test-view-restore-flash-511.js were executed against current source in an isolated JS test harness; all three passed. Changed app/SW/test files and all inline scripts parsed successfully.
+- This isolated harness is not a native full npm test run. Full npm test and actual browser/mobile visual verification remain pending until run in the project environment.

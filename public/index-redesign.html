@@ -23,6 +23,55 @@
 <script src="/focus-session.js?v=5.1.1" defer></script>
 <script src="/onboarding.js?v=5.1.1" defer></script>
 
+<script>
+(function () {
+  var root = document.documentElement;
+  var labels = { dashboard: 'Dashboard', kanban: 'Kanban Sprint Board', calendar: 'Timeblocking Studio', focus: 'Deep Focus Studio', habits: 'Habit Mastery', notes: 'Smart Docs & Notes', analytics: 'Executive Analytics', ai: 'NexAI Assistant', study: 'Study Studio' };
+  var lastView = '';
+  try { lastView = localStorage.getItem('nexos_last_view_enterprise_v1') || ''; } catch (e) {}
+  if (!Object.prototype.hasOwnProperty.call(labels, lastView) || lastView === 'dashboard') return;
+
+  root.setAttribute('data-nexos-boot-view', lastView);
+  var bootStyle = document.createElement('style');
+  bootStyle.id = 'nexos-view-boot-style';
+  var selector = 'html[data-nexos-boot-view="' + lastView + '"] ';
+  if (lastView === 'study') {
+    bootStyle.textContent = selector + '#pane-dashboard.active{display:none!important}' +
+      selector + '#pane-study{display:block!important;animation:none!important}' +
+      selector + '#pane-study:empty::before{content:"Restoring Study Studio…";display:flex;align-items:center;justify-content:center;min-height:52vh;color:var(--text-muted);font-size:14px}';
+  } else {
+    bootStyle.textContent = selector + '#pane-dashboard.active{display:none!important}' +
+      selector + '#pane-' + lastView + '{display:block!important;animation:none!important}';
+  }
+  document.head.appendChild(bootStyle);
+  document.addEventListener('DOMContentLoaded', function () {
+    var title = labels[lastView];
+    var titleEl = document.getElementById('topbar-view-title');
+    if (titleEl) titleEl.textContent = title;
+    document.title = title + ' · NexOS Enterprise';
+    document.querySelectorAll('.sidebar-nav .nav-btn').forEach(function (button) {
+      var active = button.dataset.view === lastView;
+      button.classList.toggle('active', active);
+      if (active) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current');
+    });
+    document.querySelectorAll('.mob-nav-item').forEach(function (button) {
+      var active = lastView === 'study'
+        ? (button.dataset.view === 'more' || button.dataset.view === 'study')
+        : (button.dataset.view === 'more' ? !['dashboard','kanban','focus','notes'].includes(lastView) : button.dataset.view === lastView);
+      button.classList.toggle('active', active);
+      if (active) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current');
+    });
+    if (lastView !== 'study') {
+      var target = document.getElementById('pane-' + lastView);
+      if (target) {
+        document.querySelectorAll('.view-pane').forEach(function (pane) { pane.classList.toggle('active', pane === target); });
+        root.removeAttribute('data-nexos-boot-view');
+      }
+    }
+  }, { once: true });
+})();
+</script>
+
 <style>
 /* ==========================================================================
    NEXUS OS ENTERPRISE — DESIGN SYSTEM (GLASS + TONAL)
@@ -3932,6 +3981,7 @@ function activateEnterpriseStudyPane(opts = {}) {
   closePrefsPopover();
   closeSidebarDrawer();
   document.querySelectorAll('.view-pane').forEach(p => p.classList.toggle('active', p.id === 'pane-study'));
+  document.documentElement.removeAttribute('data-nexos-boot-view');
   document.documentElement.classList.remove('view-ai-active');
   document.documentElement.classList.add('nexos-study-active');
   syncTopbarHeight();
@@ -3969,7 +4019,10 @@ function restoreEnterpriseLastView() {
   try { name = localStorage.getItem(ENTERPRISE_LAST_VIEW_KEY) || ''; } catch (_) {}
   if (!name || name === 'dashboard') return;
   if (name === 'study') { openStudyStudio(); return; }
-  if (Object.prototype.hasOwnProperty.call(NEXUS_VIEWS, name)) switchNexusView(name, { skipRecent: true });
+  if (!Object.prototype.hasOwnProperty.call(NEXUS_VIEWS, name)) return;
+  const target = document.getElementById('pane-' + name);
+  if (target && target.classList.contains('active')) return;
+  switchNexusView(name, { skipRecent: true });
 }
 
 function switchNexusView(name, opts = {}) {
@@ -3983,6 +4036,7 @@ function switchNexusView(name, opts = {}) {
   playTactileClick();
   closeAISheet();
   document.querySelectorAll('.view-pane').forEach(p => p.classList.toggle('active', p.id === 'pane-' + name));
+  document.documentElement.removeAttribute('data-nexos-boot-view');
   document.documentElement.classList.toggle('view-ai-active', name === 'ai');
   syncTopbarHeight();
   document.querySelectorAll('.sidebar-nav .nav-btn').forEach(b => {
