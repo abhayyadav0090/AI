@@ -2001,7 +2001,8 @@ function restoreClassicPomodoro() {
     if (f && Number.isFinite(saved.durations.focus)) f.value = saved.durations.focus;
     if (sh && Number.isFinite(saved.durations.short)) sh.value = saved.durations.short;
     if (lg && Number.isFinite(saved.durations.long)) lg.value = saved.durations.long;
-    updateDurations();
+    // Restoring saved duration settings must not overwrite the checkpoint being restored below.
+    updateDurations({ persist: false });
   }
   const mode = ['focus', 'short', 'long'].includes(saved.mode) ? saved.mode : 'focus';
   pomState.mode = mode;
