@@ -4106,10 +4106,7 @@ function updateKPICounters() {
       : dueTodayCount ? `${dueTodayCount} due today` : 'Open sprint tasks';
     tasksTrendEl.style.color = overdueCount ? 'var(--priority-high)' : '';
   }
-  const formatFocusMinutes = value => {
-    const rounded = Math.round((Number(value) || 0) * 100) / 100;
-    return Number.isInteger(rounded) ? String(rounded) : String(rounded);
-  };
+  const formatFocusMinutes = value => String(Math.round((Number(value) || 0) * 100) / 100);
   setVal('kpi-focus-val', formatFocusMinutes(todayFocusMins) + 'm');
   setVal('kpi-focus-trend', formatFocusMinutes(focusMins) + 'm total');
   setVal('kpi-habits-val', habitPct + '%');
