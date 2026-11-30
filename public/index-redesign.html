@@ -4892,6 +4892,7 @@ function pauseEnterpriseFocusSegment(now = Date.now(), persist = true) {
   enterpriseFocusSession.updatedAt = now;
   syncEnterpriseFocusSessionLog(now, persist);
   persistEnterprisePomodoroSession();
+  if (enterpriseSession.ready && enterpriseSession.mode === 'account') scheduleEnterpriseCloudSave(150);
 }
 function finishEnterpriseFocusSession(now = Date.now(), completed = false) {
   if (!enterpriseFocusSession) return;
@@ -4915,6 +4916,7 @@ function checkpointEnterpriseFocusSession(now = Date.now()) {
   lastEnterpriseFocusLogFlushAt = now;
   syncEnterpriseFocusSessionLog(now, true);
   persistEnterprisePomodoroSession();
+  if (enterpriseSession.ready && enterpriseSession.mode === 'account') scheduleEnterpriseCloudSave(150);
 }
 
 function persistEnterprisePomodoroSession(extra = {}) {
@@ -7475,6 +7477,7 @@ function classicRootToEnterprise(root, localPrefs = {}) {
     habits: Array.isArray(saved.habits) ? saved.habits.filter(h => h && typeof h === 'object').map(h => ({ ...h, checks: h.checks && typeof h.checks === 'object' ? h.checks : {}, streak: Math.max(0, Number(h.streak) || 0) })) : [],
     notes: normalizeEnterpriseNotes(saved.notes),
     pomodoroLog: log.map(l => ({ ...l, date: String(l.date), minutes: Math.max(0, Number(l.minutes) || 0), ...(l.taskId ? { taskId: String(l.taskId).slice(0, 80) } : {}), ...(l.sessionId ? { sessionId: String(l.sessionId).slice(0, 100) } : {}), ...(Number.isFinite(Number(l.updatedAt)) ? { updatedAt: Number(l.updatedAt) } : {}), ...(l.completed ? { completed: true } : {}) })),
+    activeFocusSession: saved.activeFocusSession && typeof saved.activeFocusSession === 'object' ? saved.activeFocusSession : null,
     pomodoroStats: {
       totalMins: Math.max(computedMinutes, Number.isFinite(Number(stats.totalMins)) ? Number(stats.totalMins) : 0),
       sessions: Math.max(NexFocusSession.completedSessionCount(log), Number.isFinite(Number(stats.sessions)) ? Number(stats.sessions) : 0),
@@ -7949,7 +7952,7 @@ function buildMergedRoot(remoteRoot) {
   next.notes = mergeById(remote.notes, local.notes, base.notes);
   next.pomodoroLog = mergeLogs(remote.pomodoroLog, local.pomodoroLog, base.pomodoroLog);
   const remoteFocus = remoteRoot && typeof remoteRoot.activeFocusSession === 'object' ? remoteRoot.activeFocusSession : null;
-  const localFocus = local.activeFocusSession && typeof local.activeFocusSession === 'object' ? local.activeFocusSession : null;
+  const localFocus = enterpriseFocusSession && typeof enterpriseFocusSession === 'object' ? enterpriseFocusSession : (state.activeFocusSession && typeof state.activeFocusSession === 'object' ? state.activeFocusSession : null);
   next.activeFocusSession = (Number(localFocus?.updatedAt) || 0) > (Number(remoteFocus?.updatedAt) || 0) ? localFocus : remoteFocus;
   const nowDate = localDateKey();
   const todayLog = next.pomodoroLog.filter(l => l.date === nowDate);
