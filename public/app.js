@@ -1618,8 +1618,11 @@ function updateStats() {
     sub.textContent = overdue ? `${overdue} overdue \u00B7 ${dueToday} due today` : dueToday ? `${dueToday} due today` : 'Nothing due today';
     sub.classList.toggle('is-alert', overdue > 0);
   }
-  const focusMins = (Array.isArray(state.pomodoroLog) ? state.pomodoroLog : []).filter(l => l && l.date === t0).reduce((s, l) => s + (Number(l.minutes) || 0), 0);
-  document.getElementById('stat-focus-val').textContent = focusMins + 'm';
+  const todayFocusLogs = (Array.isArray(state.pomodoroLog) ? state.pomodoroLog : []).filter(l => l && l.date === t0);
+  const focusMins = todayFocusLogs.reduce((s, l) => s + (Number(l.minutes) || 0), 0);
+  document.getElementById('stat-focus-val').textContent = NexFocusSession.formatMinutes(focusMins) + 'm';
+  const focusSessionsSub = document.getElementById('stat-focus-sub');
+  if (focusSessionsSub) focusSessionsSub.textContent = `${NexFocusSession.completedSessionCount(todayFocusLogs)} completed sessions`;
   const doneHabits = activeHabits().filter(h => h && h.checks && h.checks[t0]).length;
   const pct = activeHabits().length ? Math.round((doneHabits / activeHabits().length) * 100) : 0;
   document.getElementById('stat-habits-val').textContent = pct + '%';
@@ -2321,7 +2324,7 @@ function renderPomoStats() {
   const el1 = document.getElementById('pomo-total-today');
   const el2 = document.getElementById('pomo-sessions-today');
   const el3 = document.getElementById('pomo-longest');
-  if (el1) el1.textContent = totalMin + ' min';
+  if (el1) el1.textContent = NexFocusSession.formatMinutes(totalMin) + ' min';
   if (el2) el2.textContent = NexFocusSession.completedSessionCount(todayLogs);
   if (el3) el3.textContent = state.pomodoroStats.longestStreak || pomState.sessionCount;
 }
@@ -3005,7 +3008,7 @@ function buildSystemContext() {
   const localNow = new Intl.DateTimeFormat('en-GB', { dateStyle: 'full', timeStyle: 'short', timeZone }).format(now);
   const tasksActive = state.tasks.filter(t => t.col !== 'done').slice(0, 24);
   const tasksDone = state.tasks.filter(t => t.col === 'done');
-  const focusMins = state.pomodoroLog.filter(l => l.date === today()).reduce((s, l) => s + l.minutes, 0);
+  const focusMins = NexFocusSession.formatMinutes(state.pomodoroLog.filter(l => l.date === today()).reduce((s, l) => s + (Number(l.minutes) || 0), 0));
   const doneHabits = activeHabits().filter(h => h.checks[today()]).slice(0, 12);
   const pendingHabits = activeHabits().filter(h => !h.checks[today()]).slice(0, 12);
   const recentNotes = state.notes.slice(0, 3);
@@ -3019,7 +3022,7 @@ TASKS:
 
 FOCUS:
 - Today's focus time: ${focusMins} minutes
-- Total pomodoro sessions today: ${state.pomodoroLog.filter(l => l.date === today()).length}
+- Total pomodoro sessions today: ${NexFocusSession.completedSessionCount(state.pomodoroLog.filter(l => l.date === today()))}
 
 HABITS (today):
 - Done: ${doneHabits.map(h => h.name).join(', ') || 'None yet'}
@@ -3657,7 +3660,7 @@ function autoResizeTextarea(el) {
 function updateContextPanel() {
   const active = state.tasks.filter(t => t.col !== 'done').length;
   const done = state.tasks.filter(t => t.col === 'done').length;
-  const focusMins = state.pomodoroLog.filter(l => l.date === today()).reduce((s, l) => s + l.minutes, 0);
+  const focusMins = NexFocusSession.formatMinutes(state.pomodoroLog.filter(l => l.date === today()).reduce((s, l) => s + (Number(l.minutes) || 0), 0));
   const doneHabits = activeHabits().filter(h => h.checks[today()]).length;
   const setCtx = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
   setCtx('ctx-tasks', `${active} active, ${done} done`);
@@ -3707,7 +3710,7 @@ function nexLocalInsight(st, todayKey, focusMin) {
   if (overdue.length) return overdue.length + (overdue.length === 1 ? ' task is' : ' tasks are') + ' overdue. Start with ' + name(overdue[0]) + ' and clear it before anything new.';
   if (open.length && focusToday === 0) return 'Start with ' + name(open[0]) + '. One ' + fm + '-minute focus block is enough to build momentum.';
   if (habitsLeft.length) return habitsLeft.length + ' of ' + habits.length + (habits.length === 1 ? ' habit is' : ' habits are') + ' still open today. Checking one off now keeps your streak moving.';
-  if (open.length) return 'You have focused ' + focusToday + ' min today. Next up: ' + name(open[0]) + '.';
+  if (open.length) return 'You have focused ' + NexFocusSession.formatMinutes(focusToday) + ' min today. Next up: ' + name(open[0]) + '.';
   return 'Everything is done for now. Add a task or take a proper break.';
 }
 // ---- end Day-1 helpers ----
@@ -3717,6 +3720,7 @@ function nexFocusMinutesMap(st) {
   (Array.isArray(st && st.pomodoroLog) ? st.pomodoroLog : []).forEach(l => {
     if (l && l.taskId && Number(l.minutes) > 0) out[l.taskId] = (out[l.taskId] || 0) + Number(l.minutes);
   });
+  Object.keys(out).forEach(id => { out[id] = Number(NexFocusSession.formatMinutes(out[id])); });
   return out;
 }
 function nexSessionEntry(dateKey, minutes, taskId, tasks) {
