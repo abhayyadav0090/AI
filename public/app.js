@@ -2848,7 +2848,7 @@ async function renderAnalytics() {
         return sum;
       })();
       const summaryByChart = {
-        focusChart: `${totalFocusRange} min deep focus across last ${days} days`,
+        focusChart: `${NexFocusSession.formatMinutes(totalFocusRange)} min deep focus across last ${days} days`,
         taskDonut: `${openTotal} open${overdueTotal ? ` (${overdueTotal} overdue)` : ''} · ${doneTotal} completed`,
         velocityChart: `${doneTotal} completed tasks recorded`
       };
@@ -2892,7 +2892,7 @@ function renderFocusChart(days) {
     const key = dateKey(d);
     labels.push(d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }));
     const mins = (Array.isArray(state.pomodoroLog) ? state.pomodoroLog : []).filter(l => l && l.date === key).reduce((s, l) => s + (Number(l.minutes) || 0), 0);
-    data.push(mins);
+    data.push(Number(NexFocusSession.formatMinutes(mins)));
   }
   if (focusChartInstance) focusChartInstance.destroy();
   focusChartInstance = new Chart(canvas, {
@@ -4511,7 +4511,7 @@ function getPeriodStats(startOffset, endOffset) {
   const start = new Date(); start.setHours(0, 0, 0, 0); start.setDate(start.getDate() + startOffset);
   const end = new Date(); end.setHours(23, 59, 59, 999); end.setDate(end.getDate() + endOffset);
   const startKey = dateKey(start), endKey = dateKey(end);
-  const focus = (Array.isArray(state.pomodoroLog) ? state.pomodoroLog : []).filter(l => l && l.date >= startKey && l.date <= endKey).reduce((sum, l) => sum + (Number(l.minutes) || 0), 0);
+  const focus = Number(NexFocusSession.formatMinutes((Array.isArray(state.pomodoroLog) ? state.pomodoroLog : []).filter(l => l && l.date >= startKey && l.date <= endKey).reduce((sum, l) => sum + (Number(l.minutes) || 0), 0)));
   const tasks = state.tasks.filter(t => t.doneAt && t.doneAt >= start.getTime() && t.doneAt <= end.getTime()).length;
   let habitChecks = 0;
   state.habits.forEach(h => Object.entries(h.checks || {}).forEach(([key, done]) => { if (done && key >= startKey && key <= endKey) habitChecks++; }));
@@ -4532,7 +4532,8 @@ function renderWeeklyReview() {
   el.innerHTML = metrics.map(([label, value, prior, unit]) => {
     const delta = value - prior;
     const pct = prior ? Math.round((delta / prior) * 100) : (value ? 100 : 0);
-    const deltaText = prior === 0 && value === 0 ? 'No change vs previous week' : `${delta > 0 ? '+' : ''}${delta} ${unit} vs previous week (${pct > 0 ? '+' : ''}${pct}%)`;
+    const shownDelta = unit === 'min' || unit === 'min/day' ? NexFocusSession.formatMinutes(delta) : delta;
+    const deltaText = prior === 0 && value === 0 ? 'No change vs previous week' : `${shownDelta > 0 ? '+' : ''}${shownDelta} ${unit} vs previous week (${pct > 0 ? '+' : ''}${pct}%)`;
     const color = delta > 0 ? 'var(--accent-emerald)' : delta < 0 ? 'var(--accent-rose)' : 'var(--text-muted)';
     return `<div class="review-stat-box"><div style="font-size:12px;color:var(--text-muted)">${escHtml(label)}</div><div class="review-stat-val">${Number(value).toLocaleString()}<span style="font-size:11px;color:var(--text-muted);font-family:var(--font-body);font-weight:400"> ${escHtml(unit === 'tasks' || unit === 'check-ins' ? '' : unit)}</span></div><div class="review-stat-delta" style="color:${color}">${escHtml(deltaText)}</div></div>`;
   }).join('');
@@ -4541,8 +4542,8 @@ function renderWeeklyReview() {
 function saveWeeklyReviewNote() {
   const current = getPeriodStats(-6, 0);
   const previous = getPeriodStats(-13, -7);
-  const diff = (value, old) => `${value} (${value - old >= 0 ? '+' : ''}${value - old} vs previous week)`;
-  const content = `# Weekly Review — ${today()}\n\n## Last 7 days\n- Tasks completed: ${diff(current.tasks, previous.tasks)}\n- Focus time: ${diff(current.focus, previous.focus)} minutes\n- Habit check-ins: ${diff(current.habitChecks, previous.habitChecks)}\n- Average focus per day: ${diff(current.average, previous.average)} minutes\n\n## Reflection\n- What worked well?\n- What should I improve next week?\n- What are my three priorities?\n`;
+  const diff = (value, old, format = v => v) => `${format(value)} (${value - old >= 0 ? '+' : ''}${format(value - old)} vs previous week)`;
+  const content = `# Weekly Review — ${today()}\n\n## Last 7 days\n- Tasks completed: ${diff(current.tasks, previous.tasks)}\n- Focus time: ${diff(current.focus, previous.focus, NexFocusSession.formatMinutes)} minutes\n- Habit check-ins: ${diff(current.habitChecks, previous.habitChecks)}\n- Average focus per day: ${diff(current.average, previous.average, NexFocusSession.formatMinutes)} minutes\n\n## Reflection\n- What worked well?\n- What should I improve next week?\n- What are my three priorities?\n`;
   const note = { id: uid(), title: `Weekly Review — ${today()}`, content, tags: ['weekly-review', 'analytics'], pinned: false, created: Date.now() };
   state.notes.unshift(note);
   state.currentNoteId = note.id;
