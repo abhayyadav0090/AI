@@ -1,5 +1,5 @@
 /* NexOS service worker: instant cached app-shell startup plus task-reminder push notifications. */
-const CACHE = 'nexos-shell-v47';
+const CACHE = 'nexos-shell-v48';
 const PRECACHE_URLS = [
   '/',
   '/style.css?v=5.1.1',

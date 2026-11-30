@@ -29,6 +29,49 @@
     var t = ui.theme === 'light' || ui.theme === 'dark' ? ui.theme : 'system';
     var dark = t === 'dark' || (t === 'system' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
     root.dataset.theme = dark ? 'dark' : 'light';
+
+    // Restore the last selected Classic view before the browser's first paint.
+    // Startup still hydrates real workspace data asynchronously; these boot rules
+    // only prevent the default Dashboard from flashing while that work completes.
+    var lastView = '';
+    try { lastView = localStorage.getItem('nexos_last_view_classic_v1') || ''; } catch (e) {}
+    var classicViewLabels = { dashboard: 'Home', kanban: 'Tasks', pomodoro: 'Focus', habits: 'Habits', notes: 'Notes', analytics: 'Insights', ai: 'NexAI', study: 'Study Studio' };
+    if (Object.prototype.hasOwnProperty.call(classicViewLabels, lastView) && lastView !== 'dashboard') {
+      root.setAttribute('data-nexos-boot-view', lastView);
+      var bootStyle = document.createElement('style');
+      bootStyle.id = 'nexos-view-boot-style';
+      var bootSelector = 'html[data-nexos-boot-view="' + lastView + '"] ';
+      if (lastView === 'study') {
+        bootStyle.textContent = bootSelector + '#view-dashboard.active{display:none!important}' +
+          bootSelector + '#view-study{display:block!important;animation:none!important}' +
+          bootSelector + '#view-study:empty::before{content:"Restoring Study Studio…";display:flex;align-items:center;justify-content:center;min-height:52vh;color:var(--text-muted);font-size:14px}';
+      } else {
+        bootStyle.textContent = bootSelector + '#view-dashboard.active{display:none!important}' +
+          bootSelector + '#view-' + lastView + '{display:block!important;animation:none!important}';
+      }
+      document.head.appendChild(bootStyle);
+      document.addEventListener('DOMContentLoaded', function () {
+        var crumb = document.getElementById('breadcrumb');
+        if (crumb) crumb.textContent = classicViewLabels[lastView];
+        document.querySelectorAll('.nav-item').forEach(function (item) {
+          var active = item.dataset.view === lastView;
+          item.classList.toggle('active', active);
+          if (active) item.setAttribute('aria-current', 'page'); else item.removeAttribute('aria-current');
+        });
+        document.querySelectorAll('[data-bnav]').forEach(function (item) {
+          var active = item.dataset.bnav === lastView;
+          item.classList.toggle('active', active);
+          item.setAttribute('aria-current', active ? 'page' : 'false');
+        });
+        if (lastView !== 'study') {
+          var target = document.getElementById('view-' + lastView);
+          if (target) {
+            document.querySelectorAll('.view').forEach(function (view) { view.classList.toggle('active', view === target); });
+            root.removeAttribute('data-nexos-boot-view');
+          }
+        }
+      }, { once: true });
+    }
     try {
       var last = JSON.parse(localStorage.getItem('nexos_last_user_v1') || 'null');
       var guestFlag = localStorage.getItem('nexos_guest_mode_v1') === '1';

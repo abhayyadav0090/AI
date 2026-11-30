@@ -1429,6 +1429,7 @@ function activateClassicStudyView() {
   document.querySelectorAll('.nav-item').forEach(n => { n.classList.remove('active'); n.removeAttribute('aria-current'); });
   const studyView = document.getElementById('view-study');
   if (studyView) studyView.classList.add('active');
+  document.documentElement.removeAttribute('data-nexos-boot-view');
   const navStudy = document.getElementById('nav-study');
   if (navStudy) { navStudy.classList.add('active'); navStudy.setAttribute('aria-current', 'page'); }
   document.querySelectorAll('[data-bnav]').forEach(b => { b.classList.remove('active'); b.setAttribute('aria-current', 'false'); });
@@ -1459,7 +1460,9 @@ function restoreClassicLastView() {
   try { name = localStorage.getItem(CLASSIC_LAST_VIEW_KEY) || ''; } catch (_) {}
   if (!name || name === 'dashboard') return;
   if (name === 'study') { openStudyStudio(); return; }
-  if (document.getElementById('view-' + name)) switchView(name);
+  const target = document.getElementById('view-' + name);
+  if (target && target.classList.contains('active')) return;
+  if (target) switchView(name);
 }
 
 function switchView(name) {
@@ -1471,7 +1474,7 @@ function switchView(name) {
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(n => { n.classList.remove('active'); n.removeAttribute('aria-current'); });
   const view = document.getElementById('view-' + name);
-  if (view) { view.classList.add('active'); rememberClassicView(name); }
+  if (view) { view.classList.add('active'); rememberClassicView(name); document.documentElement.removeAttribute('data-nexos-boot-view'); }
   const navItem = document.querySelector(`.nav-item[data-view="${name}"]`);
   if (navItem) { navItem.classList.add('active'); navItem.setAttribute('aria-current', 'page'); }
   const breadcrumb = document.getElementById('breadcrumb');
