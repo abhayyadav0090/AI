@@ -1618,8 +1618,11 @@ function updateStats() {
     sub.textContent = overdue ? `${overdue} overdue \u00B7 ${dueToday} due today` : dueToday ? `${dueToday} due today` : 'Nothing due today';
     sub.classList.toggle('is-alert', overdue > 0);
   }
-  const focusMins = (Array.isArray(state.pomodoroLog) ? state.pomodoroLog : []).filter(l => l && l.date === t0).reduce((s, l) => s + (Number(l.minutes) || 0), 0);
-  document.getElementById('stat-focus-val').textContent = focusMins + 'm';
+  const todayFocusLogs = (Array.isArray(state.pomodoroLog) ? state.pomodoroLog : []).filter(l => l && l.date === t0);
+  const focusMins = todayFocusLogs.reduce((s, l) => s + (Number(l.minutes) || 0), 0);
+  document.getElementById('stat-focus-val').textContent = NexFocusSession.formatMinutes(focusMins) + 'm';
+  const focusSessionsSub = document.getElementById('stat-focus-sub');
+  if (focusSessionsSub) focusSessionsSub.textContent = `${NexFocusSession.completedSessionCount(todayFocusLogs)} completed sessions`;
   const doneHabits = activeHabits().filter(h => h && h.checks && h.checks[t0]).length;
   const pct = activeHabits().length ? Math.round((doneHabits / activeHabits().length) * 100) : 0;
   document.getElementById('stat-habits-val').textContent = pct + '%';
@@ -2321,7 +2324,7 @@ function renderPomoStats() {
   const el1 = document.getElementById('pomo-total-today');
   const el2 = document.getElementById('pomo-sessions-today');
   const el3 = document.getElementById('pomo-longest');
-  if (el1) el1.textContent = totalMin + ' min';
+  if (el1) el1.textContent = NexFocusSession.formatMinutes(totalMin) + ' min';
   if (el2) el2.textContent = NexFocusSession.completedSessionCount(todayLogs);
   if (el3) el3.textContent = state.pomodoroStats.longestStreak || pomState.sessionCount;
 }
@@ -2845,7 +2848,7 @@ async function renderAnalytics() {
         return sum;
       })();
       const summaryByChart = {
-        focusChart: `${totalFocusRange} min deep focus across last ${days} days`,
+        focusChart: `${NexFocusSession.formatMinutes(totalFocusRange)} min deep focus across last ${days} days`,
         taskDonut: `${openTotal} open${overdueTotal ? ` (${overdueTotal} overdue)` : ''} · ${doneTotal} completed`,
         velocityChart: `${doneTotal} completed tasks recorded`
       };
@@ -2889,7 +2892,7 @@ function renderFocusChart(days) {
     const key = dateKey(d);
     labels.push(d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }));
     const mins = (Array.isArray(state.pomodoroLog) ? state.pomodoroLog : []).filter(l => l && l.date === key).reduce((s, l) => s + (Number(l.minutes) || 0), 0);
-    data.push(mins);
+    data.push(Number(NexFocusSession.formatMinutes(mins)));
   }
   if (focusChartInstance) focusChartInstance.destroy();
   focusChartInstance = new Chart(canvas, {
@@ -3005,7 +3008,7 @@ function buildSystemContext() {
   const localNow = new Intl.DateTimeFormat('en-GB', { dateStyle: 'full', timeStyle: 'short', timeZone }).format(now);
   const tasksActive = state.tasks.filter(t => t.col !== 'done').slice(0, 24);
   const tasksDone = state.tasks.filter(t => t.col === 'done');
-  const focusMins = state.pomodoroLog.filter(l => l.date === today()).reduce((s, l) => s + l.minutes, 0);
+  const focusMins = NexFocusSession.formatMinutes(state.pomodoroLog.filter(l => l.date === today()).reduce((s, l) => s + (Number(l.minutes) || 0), 0));
   const doneHabits = activeHabits().filter(h => h.checks[today()]).slice(0, 12);
   const pendingHabits = activeHabits().filter(h => !h.checks[today()]).slice(0, 12);
   const recentNotes = state.notes.slice(0, 3);
@@ -3019,7 +3022,7 @@ TASKS:
 
 FOCUS:
 - Today's focus time: ${focusMins} minutes
-- Total pomodoro sessions today: ${state.pomodoroLog.filter(l => l.date === today()).length}
+- Total pomodoro sessions today: ${NexFocusSession.completedSessionCount(state.pomodoroLog.filter(l => l.date === today()))}
 
 HABITS (today):
 - Done: ${doneHabits.map(h => h.name).join(', ') || 'None yet'}
@@ -3657,7 +3660,7 @@ function autoResizeTextarea(el) {
 function updateContextPanel() {
   const active = state.tasks.filter(t => t.col !== 'done').length;
   const done = state.tasks.filter(t => t.col === 'done').length;
-  const focusMins = state.pomodoroLog.filter(l => l.date === today()).reduce((s, l) => s + l.minutes, 0);
+  const focusMins = NexFocusSession.formatMinutes(state.pomodoroLog.filter(l => l.date === today()).reduce((s, l) => s + (Number(l.minutes) || 0), 0));
   const doneHabits = activeHabits().filter(h => h.checks[today()]).length;
   const setCtx = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
   setCtx('ctx-tasks', `${active} active, ${done} done`);
@@ -3707,7 +3710,7 @@ function nexLocalInsight(st, todayKey, focusMin) {
   if (overdue.length) return overdue.length + (overdue.length === 1 ? ' task is' : ' tasks are') + ' overdue. Start with ' + name(overdue[0]) + ' and clear it before anything new.';
   if (open.length && focusToday === 0) return 'Start with ' + name(open[0]) + '. One ' + fm + '-minute focus block is enough to build momentum.';
   if (habitsLeft.length) return habitsLeft.length + ' of ' + habits.length + (habits.length === 1 ? ' habit is' : ' habits are') + ' still open today. Checking one off now keeps your streak moving.';
-  if (open.length) return 'You have focused ' + focusToday + ' min today. Next up: ' + name(open[0]) + '.';
+  if (open.length) return 'You have focused ' + NexFocusSession.formatMinutes(focusToday) + ' min today. Next up: ' + name(open[0]) + '.';
   return 'Everything is done for now. Add a task or take a proper break.';
 }
 // ---- end Day-1 helpers ----
@@ -3717,6 +3720,7 @@ function nexFocusMinutesMap(st) {
   (Array.isArray(st && st.pomodoroLog) ? st.pomodoroLog : []).forEach(l => {
     if (l && l.taskId && Number(l.minutes) > 0) out[l.taskId] = (out[l.taskId] || 0) + Number(l.minutes);
   });
+  Object.keys(out).forEach(id => { out[id] = Number(NexFocusSession.formatMinutes(out[id])); });
   return out;
 }
 function nexSessionEntry(dateKey, minutes, taskId, tasks) {
@@ -4507,7 +4511,7 @@ function getPeriodStats(startOffset, endOffset) {
   const start = new Date(); start.setHours(0, 0, 0, 0); start.setDate(start.getDate() + startOffset);
   const end = new Date(); end.setHours(23, 59, 59, 999); end.setDate(end.getDate() + endOffset);
   const startKey = dateKey(start), endKey = dateKey(end);
-  const focus = (Array.isArray(state.pomodoroLog) ? state.pomodoroLog : []).filter(l => l && l.date >= startKey && l.date <= endKey).reduce((sum, l) => sum + (Number(l.minutes) || 0), 0);
+  const focus = Number(NexFocusSession.formatMinutes((Array.isArray(state.pomodoroLog) ? state.pomodoroLog : []).filter(l => l && l.date >= startKey && l.date <= endKey).reduce((sum, l) => sum + (Number(l.minutes) || 0), 0)));
   const tasks = state.tasks.filter(t => t.doneAt && t.doneAt >= start.getTime() && t.doneAt <= end.getTime()).length;
   let habitChecks = 0;
   state.habits.forEach(h => Object.entries(h.checks || {}).forEach(([key, done]) => { if (done && key >= startKey && key <= endKey) habitChecks++; }));
@@ -4528,7 +4532,8 @@ function renderWeeklyReview() {
   el.innerHTML = metrics.map(([label, value, prior, unit]) => {
     const delta = value - prior;
     const pct = prior ? Math.round((delta / prior) * 100) : (value ? 100 : 0);
-    const deltaText = prior === 0 && value === 0 ? 'No change vs previous week' : `${delta > 0 ? '+' : ''}${delta} ${unit} vs previous week (${pct > 0 ? '+' : ''}${pct}%)`;
+    const shownDelta = unit === 'min' || unit === 'min/day' ? NexFocusSession.formatMinutes(delta) : delta;
+    const deltaText = prior === 0 && value === 0 ? 'No change vs previous week' : `${shownDelta > 0 ? '+' : ''}${shownDelta} ${unit} vs previous week (${pct > 0 ? '+' : ''}${pct}%)`;
     const color = delta > 0 ? 'var(--accent-emerald)' : delta < 0 ? 'var(--accent-rose)' : 'var(--text-muted)';
     return `<div class="review-stat-box"><div style="font-size:12px;color:var(--text-muted)">${escHtml(label)}</div><div class="review-stat-val">${Number(value).toLocaleString()}<span style="font-size:11px;color:var(--text-muted);font-family:var(--font-body);font-weight:400"> ${escHtml(unit === 'tasks' || unit === 'check-ins' ? '' : unit)}</span></div><div class="review-stat-delta" style="color:${color}">${escHtml(deltaText)}</div></div>`;
   }).join('');
@@ -4537,8 +4542,8 @@ function renderWeeklyReview() {
 function saveWeeklyReviewNote() {
   const current = getPeriodStats(-6, 0);
   const previous = getPeriodStats(-13, -7);
-  const diff = (value, old) => `${value} (${value - old >= 0 ? '+' : ''}${value - old} vs previous week)`;
-  const content = `# Weekly Review — ${today()}\n\n## Last 7 days\n- Tasks completed: ${diff(current.tasks, previous.tasks)}\n- Focus time: ${diff(current.focus, previous.focus)} minutes\n- Habit check-ins: ${diff(current.habitChecks, previous.habitChecks)}\n- Average focus per day: ${diff(current.average, previous.average)} minutes\n\n## Reflection\n- What worked well?\n- What should I improve next week?\n- What are my three priorities?\n`;
+  const diff = (value, old, format = v => v) => `${format(value)} (${value - old >= 0 ? '+' : ''}${format(value - old)} vs previous week)`;
+  const content = `# Weekly Review — ${today()}\n\n## Last 7 days\n- Tasks completed: ${diff(current.tasks, previous.tasks)}\n- Focus time: ${diff(current.focus, previous.focus, NexFocusSession.formatMinutes)} minutes\n- Habit check-ins: ${diff(current.habitChecks, previous.habitChecks)}\n- Average focus per day: ${diff(current.average, previous.average, NexFocusSession.formatMinutes)} minutes\n\n## Reflection\n- What worked well?\n- What should I improve next week?\n- What are my three priorities?\n`;
   const note = { id: uid(), title: `Weekly Review — ${today()}`, content, tags: ['weekly-review', 'analytics'], pinned: false, created: Date.now() };
   state.notes.unshift(note);
   state.currentNoteId = note.id;
