@@ -2,6 +2,12 @@
 (function (root) {
   'use strict';
 
+  function formatMinutes(value) {
+    const minutes = Number(value);
+    if (!Number.isFinite(minutes)) return '0';
+    return String(Number(minutes.toFixed(2)));
+  }
+
   function localDateKey(timestamp) {
     const d = new Date(timestamp);
     if (!Number.isFinite(d.getTime())) return '';
@@ -106,5 +112,5 @@
     return [...legacyRemote, ...legacyAdded, ...sessionMap.values()];
   }
 
-  root.NexFocusSession = Object.freeze({ localDateKey, splitIntervalByLocalDay, dailyEntries, elapsedMs, completedSessionCount, upsertEntries, mergeLogs });
+  root.NexFocusSession = Object.freeze({ formatMinutes, localDateKey, splitIntervalByLocalDay, dailyEntries, elapsedMs, completedSessionCount, upsertEntries, mergeLogs });
 })(typeof window !== 'undefined' ? window : globalThis);
