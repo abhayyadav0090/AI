@@ -7981,7 +7981,7 @@ function adoptMergedIntoState(next) {
   state.tasks = fresh.tasks; state.habits = fresh.habits; state.notes = fresh.notes; state.pomodoroLog = fresh.pomodoroLog;
   state.activeFocusSession = fresh.activeFocusSession || null;
   if (fresh.activeFocusSession && (!enterpriseFocusSession || (Number(fresh.activeFocusSession.updatedAt) || 0) > (Number(enterpriseFocusSession.updatedAt) || 0))) {
-    enterpriseFocusSession = JSON.parse(JSON.stringify(fresh.activeFocusSession));
+    enterpriseFocusSession = fresh.activeFocusSession.cleared ? null : JSON.parse(JSON.stringify(fresh.activeFocusSession));
     persistEnterprisePomodoroSession();
   }
   let apChanged = false;
