@@ -1037,7 +1037,8 @@ function applyProfileTimer() {
   if (!g || pomState.running) return;
   const put = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
   put('focus-duration', g.timer.focus); put('short-duration', g.timer.short); put('long-duration', g.timer.long);
-  updateDurations();
+  // Apply profile defaults without overwriting a timer checkpoint before restoreClassicPomodoro reads it.
+  updateDurations({ persist: false });
 }
 // Same split the stylesheets use: 901px and wider is a laptop, anything narrower is a phone or small tablet.
 function settingsIsWide() { try { return window.matchMedia('(min-width: 901px)').matches; } catch (_) { return false; } }
@@ -2073,7 +2074,7 @@ function setMode(mode) {
   persistClassicPomodoro();
 }
 
-function updateDurations() {
+function updateDurations(options = {}) {
   if (!pomState.running && pomState.mode === 'focus' && pomFocusSession && classicFocusSessionElapsed() > 0) finishClassicFocusSession(Date.now(), false);
   const readDuration = (id, fallback, min, max) => {
     const el = document.getElementById(id);
@@ -2088,7 +2089,8 @@ function updateDurations() {
   if (!pomState.running) {
     pomState.remaining = pomDurations[pomState.mode] * 60;
     renderPomTimer();
-    persistClassicPomodoro();
+    // Startup profile defaults must not replace the saved checkpoint before it is restored.
+    if (options.persist !== false) persistClassicPomodoro();
   }
 }
 
