@@ -164,3 +164,12 @@ G. NEXOS 5.1.1 — HABITS DATA VIEW REFINEMENT (2026-12-01)
 - Updated README.md and added RELEASE-NOTES/RELEASE-NOTES NexOS 5.1/RELEASE-NOTES-5.1.1.md.
 - Work branch: release/nexos-5.1.1-habits-data-view.
 - This is source implementation only. Full npm test, visual browser verification, real mobile checks, merge, and Render deployment remain separate verification steps.
+
+H. NEXOS 5.1.1 — LAST ACTIVE VIEW RESTORATION (2026-12-01)
+- Added independent browser-local last-view keys for Classic and Enterprise to avoid the two shells overwriting each other's destination.
+- Every normal navigation destination is remembered; direct Study Studio entry is remembered as well.
+- On startup, after authentication/workspace hydration, the last selected module is restored instead of always showing Dashboard.
+- Explicit Study revision deep links and first-run Classic quick start retain priority.
+- Browser storage access is guarded, so a denied/disabled localStorage preference never blocks navigation.
+- Added scripts/test-view-restore-511.js and included it in npm test.
+- The feature restores the active module; scroll offset and unsaved transient modal/form state are intentionally not persisted.

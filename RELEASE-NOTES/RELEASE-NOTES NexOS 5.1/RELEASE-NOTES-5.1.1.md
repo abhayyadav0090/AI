@@ -18,6 +18,13 @@ NexOS 5.1.1 improves the habit information area in both Classic and Enterprise w
 - Total check-ins are explicitly labeled as all-time totals, not as a last-30-days count.
 - The progress rail exposes accessible progressbar labels and values.
 
+## Last-view restoration
+
+- Classic and Enterprise remember the last selected workspace destination independently in browser-local preferences.
+- Refreshing the page restores the previously selected module, including Study Studio, rather than always opening the Dashboard.
+- First-run quick start and explicit Study revision deep links keep priority over the saved view.
+- View preferences are optional and guarded; storage failures never block navigation.
+
 ## Functional preservation
 
 - No changes to the stored habit schema, check-in history, streak calculations, reminder scheduling, pause/resume, ordering, or synchronization.

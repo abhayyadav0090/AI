@@ -975,6 +975,9 @@ async function startApp(user, options = {}) {
   checkDueNotifications();
   if (!dueNotificationTimer) dueNotificationTimer = setInterval(checkDueNotifications, 10 * 60 * 1000);
   initChat(); // loads saved chats in the background
+  // Restore the last explicitly selected workspace view after auth and state hydration.
+  // First-run quick start and explicit revision deep links keep their own startup flow.
+  if (!askQuickStart && new URLSearchParams(location.search).get('study') !== 'revision') restoreClassicLastView();
   performance.mark?.('nexos-classic-workspace-ready');
   if (!user.guest && new URLSearchParams(location.search).get('study') === 'revision') {
     setTimeout(() => openStudyStudio({ tab: 'revision' }), 150);
@@ -1445,8 +1448,22 @@ function activateClassicStudyView() {
   setTimeout(syncClassicStudyFit, 200);
 }
 
-function switchView(name) {
+const CLASSIC_LAST_VIEW_KEY = 'nexos_last_view_classic_v1';
+function rememberClassicView(name) {
+  try {
+    if (name === 'study' || document.getElementById('view-' + name)) localStorage.setItem(CLASSIC_LAST_VIEW_KEY, name);
+  } catch (_) { /* View preference is optional; navigation must always work. */ }
+}
+function restoreClassicLastView() {
+  let name = '';
+  try { name = localStorage.getItem(CLASSIC_LAST_VIEW_KEY) || ''; } catch (_) {}
+  if (!name || name === 'dashboard') return;
   if (name === 'study') { openStudyStudio(); return; }
+  if (document.getElementById('view-' + name)) switchView(name);
+}
+
+function switchView(name) {
+  if (name === 'study') { rememberClassicView('study'); openStudyStudio(); return; }
   if (window.NexStudy && typeof window.NexStudy.close === 'function') window.NexStudy.close({ fromNav: true });
   document.body.classList.remove('nexos-study-view-active');
   document.documentElement.classList.remove('nexos-study-active');
@@ -1454,7 +1471,7 @@ function switchView(name) {
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(n => { n.classList.remove('active'); n.removeAttribute('aria-current'); });
   const view = document.getElementById('view-' + name);
-  if (view) view.classList.add('active');
+  if (view) { view.classList.add('active'); rememberClassicView(name); }
   const navItem = document.querySelector(`.nav-item[data-view="${name}"]`);
   if (navItem) { navItem.classList.add('active'); navItem.setAttribute('aria-current', 'page'); }
   const breadcrumb = document.getElementById('breadcrumb');
@@ -4864,6 +4881,7 @@ function classicRecordStudyCheckIn() {
 }
 function openStudyStudio(opts) {
   if (!window.NexStudy) { notify('Study Studio is still loading. Try again in a moment.'); return; }
+  rememberClassicView('study');
   if (window.NexUI) NexUI.closeMenus();
   if (isClassicDrawerLayout()) closeSidebar();
   const cleanOpts = (opts && typeof opts === 'object' && typeof opts.tab === 'string') ? { tab: opts.tab } : undefined;
