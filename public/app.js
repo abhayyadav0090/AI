@@ -1956,6 +1956,7 @@ function pauseClassicFocusSegment(now = Date.now(), persist = true) {
   pomFocusSession.updatedAt = now;
   syncClassicFocusSessionLog(now, persist);
   persistClassicPomodoro();
+  if (stateLoadedOk && !isGuest()) saveState();
 }
 function finishClassicFocusSession(now = Date.now(), completed = false) {
   if (!pomFocusSession) return;
@@ -1978,6 +1979,7 @@ function checkpointClassicFocusSession(now = Date.now()) {
   lastFocusLogFlushAt = now;
   syncClassicFocusSessionLog(now, true);
   persistClassicPomodoro();
+  if (stateLoadedOk && !isGuest()) saveState();
 }
 
 function persistClassicPomodoro(extra = {}) {
