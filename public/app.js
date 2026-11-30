@@ -262,7 +262,8 @@ function pickClassicShared(root) {
     tasks: Array.isArray(r.tasks) ? r.tasks : [],
     habits: Array.isArray(r.habits) ? r.habits : [],
     notes: Array.isArray(r.notes) ? r.notes : [],
-    pomodoroLog: Array.isArray(r.pomodoroLog) ? r.pomodoroLog : []
+    pomodoroLog: Array.isArray(r.pomodoroLog) ? r.pomodoroLog : [],
+    activeFocusSession: r.activeFocusSession && typeof r.activeFocusSession === 'object' ? r.activeFocusSession : null
   };
 }
 
@@ -366,6 +367,14 @@ function mergeClassicWorkspace(remoteRoot, localRoot, baseCanon) {
   merged.habits = mergeRecordsById(remote.habits, local.habits, base.habits);
   merged.notes = mergeRecordsById(remote.notes, local.notes, base.notes);
   merged.pomodoroLog = mergePomodoroLogs(remote.pomodoroLog, local.pomodoroLog, base.pomodoroLog);
+  const remoteFocus = r.activeFocusSession && typeof r.activeFocusSession === 'object' ? r.activeFocusSession : null;
+  const localFocus = l.activeFocusSession && typeof l.activeFocusSession === 'object' ? l.activeFocusSession : null;
+  const baseFocus = base.activeFocusSession && typeof base.activeFocusSession === 'object' ? base.activeFocusSession : null;
+  const localFocusChanged = stableSyncKey(localFocus) !== stableSyncKey(baseFocus);
+  const remoteFocusChanged = stableSyncKey(remoteFocus) !== stableSyncKey(baseFocus);
+  merged.activeFocusSession = localFocusChanged && !remoteFocusChanged ? localFocus
+    : remoteFocusChanged && !localFocusChanged ? remoteFocus
+      : (Number(localFocus?.updatedAt) || 0) > (Number(remoteFocus?.updatedAt) || 0) ? localFocus : remoteFocus;
 
   const nowDate = typeof today === 'function' ? today() : new Date().toISOString().slice(0, 10);
   const todayLog = merged.pomodoroLog.filter(entry => entry && entry.date === nowDate);
@@ -607,6 +616,7 @@ async function performPushAttempt() {
         const base = classicBaseCanon || readClassicSyncBase() || pickClassicShared({});
         if (remote) {
           state = normalizeState(mergeClassicWorkspace(remote, state, base), true);
+          if (typeof restoreClassicPomodoro === 'function') restoreClassicPomodoro();
         }
         classicServerRev = remoteRev;
         setClassicSyncBase(remote || {});
@@ -1941,6 +1951,7 @@ function startClassicFocusSegment(now = Date.now()) {
   if (!session) return;
   if (!session.running) { session.running = true; session.activeSince = now; session.updatedAt = now; }
   persistClassicPomodoro();
+  if (stateLoadedOk && !isGuest()) saveState();
 }
 function pauseClassicFocusSegment(now = Date.now(), persist = true) {
   if (!pomFocusSession || !pomFocusSession.running) return;
@@ -1951,6 +1962,7 @@ function pauseClassicFocusSegment(now = Date.now(), persist = true) {
   pomFocusSession.updatedAt = now;
   syncClassicFocusSessionLog(now, persist);
   persistClassicPomodoro();
+  if (stateLoadedOk && !isGuest()) saveState();
 }
 function finishClassicFocusSession(now = Date.now(), completed = false) {
   if (!pomFocusSession) return;
@@ -1964,6 +1976,7 @@ function finishClassicFocusSession(now = Date.now(), completed = false) {
   if (completed && task) focusPromptId = task.id;
   pomFocusSession = null;
   persistClassicPomodoro();
+  if (stateLoadedOk && !isGuest()) saveState();
   renderFocusTask();
 }
 function checkpointClassicFocusSession(now = Date.now()) {
@@ -1972,9 +1985,11 @@ function checkpointClassicFocusSession(now = Date.now()) {
   lastFocusLogFlushAt = now;
   syncClassicFocusSessionLog(now, true);
   persistClassicPomodoro();
+  if (stateLoadedOk && !isGuest()) saveState();
 }
 
 function persistClassicPomodoro(extra = {}) {
+  state.activeFocusSession = pomFocusSession ? JSON.parse(JSON.stringify(pomFocusSession)) : { cleared: true, updatedAt: Date.now() };
   try {
     const prev = JSON.parse(localStorage.getItem(CLASSIC_POMO_KEY) || 'null') || {};
     localStorage.setItem(CLASSIC_POMO_KEY, JSON.stringify({
@@ -2010,9 +2025,14 @@ function restoreClassicPomodoro() {
   const mode = ['focus', 'short', 'long'].includes(saved.mode) ? saved.mode : 'focus';
   pomState.mode = mode;
   pomState.sessionCount = Math.max(0, Number(saved.sessionCount) || 0);
-  if (saved.focusSession && saved.focusSession.id && Array.isArray(saved.focusSession.segments)) {
-    pomFocusSession = saved.focusSession;
-  } else if (mode === 'focus' && Number.isFinite(saved.remaining) && saved.remaining < (pomDurations.focus * 60)) {
+  const cloudFocus = state.activeFocusSession && typeof state.activeFocusSession === 'object' ? state.activeFocusSession : null;
+  const localFocus = saved.focusSession && typeof saved.focusSession === 'object' ? saved.focusSession : null;
+  const restoredFocus = (Number(cloudFocus?.updatedAt) || 0) > (Number(localFocus?.updatedAt) || 0) ? cloudFocus : localFocus;
+  if (restoredFocus?.cleared) {
+    pomFocusSession = null;
+  } else if (restoredFocus && restoredFocus.id && Array.isArray(restoredFocus.segments)) {
+    pomFocusSession = JSON.parse(JSON.stringify(restoredFocus));
+  } else if (!restoredFocus && mode === 'focus' && Number.isFinite(saved.remaining) && saved.remaining < (pomDurations.focus * 60)) {
     const elapsed = Math.max(0, pomDurations.focus * 60 - Number(saved.remaining));
     const end = Number(saved.updatedAt) || Date.now();
     pomFocusSession = { id: 'focus_legacy_' + uid(), mode: 'focus', durationSeconds: pomDurations.focus * 60, segments: elapsed > 0 ? [{ startAt: end - elapsed * 1000, endAt: end }] : [], activeSince: 0, running: false, completed: false, taskId: saved.focusTaskId || '', createdAt: end - elapsed * 1000, updatedAt: end };

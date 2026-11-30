@@ -4881,6 +4881,7 @@ function startEnterpriseFocusSegment(now = Date.now()) {
   if (!session) return;
   if (!session.running) { session.running = true; session.activeSince = now; session.updatedAt = now; }
   persistEnterprisePomodoroSession();
+  if (enterpriseSession.ready && enterpriseSession.mode === 'account') scheduleEnterpriseCloudSave(150);
 }
 function pauseEnterpriseFocusSegment(now = Date.now(), persist = true) {
   if (!enterpriseFocusSession || !enterpriseFocusSession.running) return;
@@ -4891,6 +4892,7 @@ function pauseEnterpriseFocusSegment(now = Date.now(), persist = true) {
   enterpriseFocusSession.updatedAt = now;
   syncEnterpriseFocusSessionLog(now, persist);
   persistEnterprisePomodoroSession();
+  if (enterpriseSession.ready && enterpriseSession.mode === 'account') scheduleEnterpriseCloudSave(150);
 }
 function finishEnterpriseFocusSession(now = Date.now(), completed = false) {
   if (!enterpriseFocusSession) return;
@@ -4903,7 +4905,9 @@ function finishEnterpriseFocusSession(now = Date.now(), completed = false) {
   syncEnterpriseFocusSessionLog(now, true);
   if (completed && task) focusPromptId = task.id;
   enterpriseFocusSession = null;
+  state.activeFocusSession = null;
   persistEnterprisePomodoroSession();
+  if (enterpriseSession.ready && enterpriseSession.mode === 'account') scheduleEnterpriseCloudSave(150);
   renderFocusTask();
 }
 function checkpointEnterpriseFocusSession(now = Date.now()) {
@@ -4912,9 +4916,11 @@ function checkpointEnterpriseFocusSession(now = Date.now()) {
   lastEnterpriseFocusLogFlushAt = now;
   syncEnterpriseFocusSessionLog(now, true);
   persistEnterprisePomodoroSession();
+  if (enterpriseSession.ready && enterpriseSession.mode === 'account') scheduleEnterpriseCloudSave(150);
 }
 
 function persistEnterprisePomodoroSession(extra = {}) {
+  state.activeFocusSession = enterpriseFocusSession ? JSON.parse(JSON.stringify(enterpriseFocusSession)) : { cleared: true, updatedAt: Date.now() };
   try {
     const dur = getEnterprisePomoDurations();
     const prev = readJSONStorage(ENT_POMO_PERSIST_KEY) || {};
@@ -4949,9 +4955,14 @@ function restoreEnterprisePomodoroSession() {
   }
   const mode = ['focus', 'short', 'long'].includes(saved.mode) ? saved.mode : 'focus';
   state.pomoMode = mode;
-  if (saved.focusSession && saved.focusSession.id && Array.isArray(saved.focusSession.segments)) {
-    enterpriseFocusSession = saved.focusSession;
-  } else if (mode === 'focus' && Number.isFinite(saved.remaining) && Number.isFinite(saved.total) && saved.remaining < saved.total) {
+  const cloudFocus = state.activeFocusSession && typeof state.activeFocusSession === 'object' ? state.activeFocusSession : null;
+  const localFocus = saved.focusSession && typeof saved.focusSession === 'object' ? saved.focusSession : null;
+  const restoredFocus = (Number(cloudFocus?.updatedAt) || 0) > (Number(localFocus?.updatedAt) || 0) ? cloudFocus : localFocus;
+  if (restoredFocus?.cleared) {
+    enterpriseFocusSession = null;
+  } else if (restoredFocus && restoredFocus.id && Array.isArray(restoredFocus.segments)) {
+    enterpriseFocusSession = JSON.parse(JSON.stringify(restoredFocus));
+  } else if (!restoredFocus && mode === 'focus' && Number.isFinite(saved.remaining) && Number.isFinite(saved.total) && saved.remaining < saved.total) {
     const elapsed = Math.max(0, Number(saved.total) - Number(saved.remaining));
     const end = Number(saved.updatedAt) || Date.now();
     enterpriseFocusSession = { id: 'focus_legacy_' + uid(), mode: 'focus', durationSeconds: Math.max(60, Number(saved.total) || 1500), segments: elapsed > 0 ? [{ startAt: end - elapsed * 1000, endAt: end }] : [], activeSince: 0, running: false, completed: false, taskId: saved.focusTaskId || '', createdAt: end - elapsed * 1000, updatedAt: end };
@@ -7468,6 +7479,7 @@ function classicRootToEnterprise(root, localPrefs = {}) {
     habits: Array.isArray(saved.habits) ? saved.habits.filter(h => h && typeof h === 'object').map(h => ({ ...h, checks: h.checks && typeof h.checks === 'object' ? h.checks : {}, streak: Math.max(0, Number(h.streak) || 0) })) : [],
     notes: normalizeEnterpriseNotes(saved.notes),
     pomodoroLog: log.map(l => ({ ...l, date: String(l.date), minutes: Math.max(0, Number(l.minutes) || 0), ...(l.taskId ? { taskId: String(l.taskId).slice(0, 80) } : {}), ...(l.sessionId ? { sessionId: String(l.sessionId).slice(0, 100) } : {}), ...(Number.isFinite(Number(l.updatedAt)) ? { updatedAt: Number(l.updatedAt) } : {}), ...(l.completed ? { completed: true } : {}) })),
+    activeFocusSession: saved.activeFocusSession && typeof saved.activeFocusSession === 'object' ? saved.activeFocusSession : null,
     pomodoroStats: {
       totalMins: Math.max(computedMinutes, Number.isFinite(Number(stats.totalMins)) ? Number(stats.totalMins) : 0),
       sessions: Math.max(NexFocusSession.completedSessionCount(log), Number.isFinite(Number(stats.sessions)) ? Number(stats.sessions) : 0),
@@ -7501,6 +7513,10 @@ function enterpriseToClassicRoot(existingRoot) {
   root.habits = state.habits.map(h => ({ ...(prevHabits.get(String(h.id)) || {}), ...h, checks: h.checks && typeof h.checks === 'object' ? h.checks : {}, streak: Math.max(0, Number(h.streak) || 0) }));
   root.notes = normalizeEnterpriseNotes(state.notes).map(n => ({ ...(prevNotes.get(String(n.id)) || {}), ...n }));
   root.pomodoroLog = (Array.isArray(state.pomodoroLog) ? state.pomodoroLog : []).filter(l => l && /^\d{4}-\d{2}-\d{2}$/.test(String(l.date || ''))).map(l => ({ ...l, date: String(l.date), minutes: Math.max(0, Number(l.minutes) || 0), ...(l.taskId ? { taskId: String(l.taskId).slice(0, 80) } : {}), ...(l.sessionId ? { sessionId: String(l.sessionId).slice(0, 100) } : {}), ...(Number.isFinite(Number(l.updatedAt)) ? { updatedAt: Number(l.updatedAt) } : {}), ...(l.completed ? { completed: true } : {}) }));
+  const localFocus = enterpriseFocusSession && typeof enterpriseFocusSession === 'object' ? enterpriseFocusSession : state.activeFocusSession;
+  const existingFocus = root.activeFocusSession && typeof root.activeFocusSession === 'object' ? root.activeFocusSession : null;
+  root.activeFocusSession = localFocus && (Number(localFocus.updatedAt) || 0) > (Number(existingFocus?.updatedAt) || 0)
+    ? JSON.parse(JSON.stringify(localFocus)) : existingFocus;
   const nowDate = localDateKey();
   const todayLog = root.pomodoroLog.filter(l => l.date === nowDate);
   root.pomodoroStats = {
@@ -7539,7 +7555,7 @@ function stableKey(value) {
 }
 function pickShared(root) {
   const r = root && typeof root === 'object' ? root : {};
-  return { tasks: Array.isArray(r.tasks) ? r.tasks : [], habits: Array.isArray(r.habits) ? r.habits : [], notes: Array.isArray(r.notes) ? r.notes : [], pomodoroLog: Array.isArray(r.pomodoroLog) ? r.pomodoroLog : [] };
+  return { tasks: Array.isArray(r.tasks) ? r.tasks : [], habits: Array.isArray(r.habits) ? r.habits : [], notes: Array.isArray(r.notes) ? r.notes : [], pomodoroLog: Array.isArray(r.pomodoroLog) ? r.pomodoroLog : [], activeFocusSession: r.activeFocusSession && typeof r.activeFocusSession === 'object' ? r.activeFocusSession : null };
 }
 // Three-way merge by id. remote = what the server has now, local = what this screen has, base = what this screen last synced.
 function mergeRecordFields(r, l, b) {
@@ -7937,6 +7953,14 @@ function buildMergedRoot(remoteRoot) {
   next.habits = mergeById(remote.habits, local.habits, base.habits);
   next.notes = mergeById(remote.notes, local.notes, base.notes);
   next.pomodoroLog = mergeLogs(remote.pomodoroLog, local.pomodoroLog, base.pomodoroLog);
+  const remoteFocus = remoteRoot && typeof remoteRoot.activeFocusSession === 'object' ? remoteRoot.activeFocusSession : null;
+  const localFocus = enterpriseFocusSession && typeof enterpriseFocusSession === 'object' ? enterpriseFocusSession : (state.activeFocusSession && typeof state.activeFocusSession === 'object' ? state.activeFocusSession : null);
+  const baseFocus = base.activeFocusSession && typeof base.activeFocusSession === 'object' ? base.activeFocusSession : null;
+  const localFocusChanged = stableKey(localFocus) !== stableKey(baseFocus);
+  const remoteFocusChanged = stableKey(remoteFocus) !== stableKey(baseFocus);
+  next.activeFocusSession = localFocusChanged && !remoteFocusChanged ? localFocus
+    : remoteFocusChanged && !localFocusChanged ? remoteFocus
+      : (Number(localFocus?.updatedAt) || 0) > (Number(remoteFocus?.updatedAt) || 0) ? localFocus : remoteFocus;
   const nowDate = localDateKey();
   const todayLog = next.pomodoroLog.filter(l => l.date === nowDate);
   next.pomodoroStats = { ...(next.pomodoroStats || {}), totalToday: todayLog.reduce((sum, l) => sum + (Number(l.minutes) || 0), 0), sessionsToday: NexFocusSession.completedSessionCount(todayLog), lastDate: todayLog.length ? nowDate : ((next.pomodoroStats && next.pomodoroStats.lastDate) || '') };
@@ -7955,6 +7979,11 @@ function adoptMergedIntoState(next) {
   const apBefore = Number(state.adaptivePrefs && state.adaptivePrefs.updatedAt || 0);
   const fresh = classicRootToEnterprise(next, {});
   state.tasks = fresh.tasks; state.habits = fresh.habits; state.notes = fresh.notes; state.pomodoroLog = fresh.pomodoroLog;
+  state.activeFocusSession = fresh.activeFocusSession || null;
+  if (fresh.activeFocusSession && (!enterpriseFocusSession || (Number(fresh.activeFocusSession.updatedAt) || 0) > (Number(enterpriseFocusSession.updatedAt) || 0))) {
+    enterpriseFocusSession = fresh.activeFocusSession.cleared ? null : JSON.parse(JSON.stringify(fresh.activeFocusSession));
+    persistEnterprisePomodoroSession();
+  }
   let apChanged = false;
   const apAfter = Number(fresh.adaptivePrefs && fresh.adaptivePrefs.updatedAt || 0);
   if (fresh.adaptivePrefs && apAfter > apBefore) {
