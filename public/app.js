@@ -1989,7 +1989,7 @@ function checkpointClassicFocusSession(now = Date.now()) {
 }
 
 function persistClassicPomodoro(extra = {}) {
-  state.activeFocusSession = pomFocusSession ? JSON.parse(JSON.stringify(pomFocusSession)) : null;
+  state.activeFocusSession = pomFocusSession ? JSON.parse(JSON.stringify(pomFocusSession)) : { cleared: true, updatedAt: Date.now() };
   try {
     const prev = JSON.parse(localStorage.getItem(CLASSIC_POMO_KEY) || 'null') || {};
     localStorage.setItem(CLASSIC_POMO_KEY, JSON.stringify({
@@ -2028,9 +2028,11 @@ function restoreClassicPomodoro() {
   const cloudFocus = state.activeFocusSession && typeof state.activeFocusSession === 'object' ? state.activeFocusSession : null;
   const localFocus = saved.focusSession && typeof saved.focusSession === 'object' ? saved.focusSession : null;
   const restoredFocus = (Number(cloudFocus?.updatedAt) || 0) > (Number(localFocus?.updatedAt) || 0) ? cloudFocus : localFocus;
-  if (restoredFocus && restoredFocus.id && Array.isArray(restoredFocus.segments)) {
+  if (restoredFocus?.cleared) {
+    pomFocusSession = null;
+  } else if (restoredFocus && restoredFocus.id && Array.isArray(restoredFocus.segments)) {
     pomFocusSession = JSON.parse(JSON.stringify(restoredFocus));
-  } else if (mode === 'focus' && Number.isFinite(saved.remaining) && saved.remaining < (pomDurations.focus * 60)) {
+  } else if (!restoredFocus && mode === 'focus' && Number.isFinite(saved.remaining) && saved.remaining < (pomDurations.focus * 60)) {
     const elapsed = Math.max(0, pomDurations.focus * 60 - Number(saved.remaining));
     const end = Number(saved.updatedAt) || Date.now();
     pomFocusSession = { id: 'focus_legacy_' + uid(), mode: 'focus', durationSeconds: pomDurations.focus * 60, segments: elapsed > 0 ? [{ startAt: end - elapsed * 1000, endAt: end }] : [], activeSince: 0, running: false, completed: false, taskId: saved.focusTaskId || '', createdAt: end - elapsed * 1000, updatedAt: end };
