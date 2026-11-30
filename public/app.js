@@ -2367,9 +2367,8 @@ var habitDetailId = null;
 function activeHabits() { return state.habits.filter(h => !h.archived); }
 // Streaks and stats per habit come from habits.js; the old streak line is the fallback if it has not loaded.
 function habitStatsHtml(h, fallbackStreak) {
-  if (!window.NexHabits) return `<div class="habit-streak">${fallbackStreak > 0 ? `🔥 ${fallbackStreak} day streak` : 'No streak yet'}</div>`;
-  const L = NexHabits.labels(NexHabits.stats(h, today()));
-  return `<div class="habit-streak" title="${escHtml(L.title)}">${escHtml(L.streak)}</div><div class="habit-meta">${escHtml(L.meta)}${L.milestone ? ' · ' + escHtml(L.milestone) : ''}</div>`;
+  if (window.NexHabits && typeof NexHabits.rowSummaryHtml === 'function') return NexHabits.rowSummaryHtml(h, today());
+  return `<div class="habit-streak">${fallbackStreak > 0 ? `🔥 ${fallbackStreak} day streak` : 'No streak yet'}</div>`;
 }
 function habitEditBar(h) {
   const colors = [...document.querySelectorAll('#new-habit-color option')].map(o => ({ value: o.value, label: o.textContent }));
@@ -2489,12 +2488,14 @@ function renderHabits() {
       return `<div class="habit-row">
         <div class="habit-name-cell">
           <div class="habit-color-dot" style="background:${habitColor(h)}"></div>
-          <div style="min-width:0">
-            <div class="habit-name">${escHtml(h.name)}</div>
+          <div class="habit-copy-cell">
+            <div class="habit-name" title="${escHtml(h.name)}">${escHtml(h.name)}</div>
             ${habitStatsHtml(h, streak)}
           </div>
-          <button class="habit-edit-btn" onclick="startEditHabit('${h.id}')" title="Edit habit" aria-label="Edit habit ${escHtml(h.name)}">✎</button>
-          <button class="habit-edit-btn" onclick="toggleHabitDetail('${h.id}')" title="Show the last 12 weeks" aria-label="Details for ${escHtml(h.name)}" aria-expanded="${habitDetailId === h.id}">▥</button>
+          <div class="habit-row-actions">
+            <button class="habit-edit-btn" onclick="startEditHabit('${h.id}')" title="Edit habit" aria-label="Edit habit ${escHtml(h.name)}">✎</button>
+            <button class="habit-edit-btn" onclick="toggleHabitDetail('${h.id}')" title="Show the last 12 weeks" aria-label="Details for ${escHtml(h.name)}" aria-expanded="${habitDetailId === h.id}">▥</button>
+          </div>
         </div>
         ${days.map(d => `
           <div class="habit-day-cell">
