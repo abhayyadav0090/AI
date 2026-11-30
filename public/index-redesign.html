@@ -5240,10 +5240,11 @@ function renderPomTimerUI() {
   if (fgMini) fgMini.style.strokeDashoffset = (377 - (377 * progressFraction));
 
   const focusTotals = getEffectivePomodoroTotals();
+  // This panel is explicitly scoped to today; do not display all-time aggregates here.
   const totalEl = document.getElementById('focus-stat-total-mins');
-  if (totalEl) totalEl.textContent = focusTotals.totalMins + ' min';
+  if (totalEl) totalEl.textContent = focusTotals.todayMins + ' min';
   const sessEl = document.getElementById('focus-stat-sessions');
-  if (sessEl) sessEl.textContent = focusTotals.sessions;
+  if (sessEl) sessEl.textContent = focusTotals.todaySessions;
   const streakEl = document.getElementById('focus-stat-streak');
   if (streakEl) streakEl.textContent = (state.pomodoroStats.streak || 0) + ' sessions';
   const cycleEl = document.getElementById('pomo-cycle-label');
