@@ -70,6 +70,34 @@
     return { streak: streak + best, meta, milestone, title };
   }
 
+  function rowSummaryHtml(habit, todayKey) {
+    const st = stats(habit, todayKey);
+    const unit = st.mode === 'day' ? 'day' : 'week';
+    const escape = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const current = st.current > 0 ? `🔥 ${st.current}-${unit} streak` : 'No current streak';
+    const best = st.best > 0 ? `Best: ${st.best} ${unit}${st.best === 1 ? '' : 's'}` : '';
+    const weekly = st.mode === 'week' ? `<span class="habit-row-week-goal">${st.weekDone}/${st.goal} this week</span>` : '';
+    const milestone = st.milestone ? `<span class="habit-row-milestone">🏅 ${st.milestone}-${unit} club</span>` : '';
+    const percent = Math.max(0, Math.min(100, Math.round(Number(st.rate30) || 0)));
+    const total = Number(st.total) || 0;
+    return `<div class="habit-row-stats" title="${escape(labels(st).title)}">
+      <div class="habit-row-streaks">
+        <span class="habit-row-current-streak">${escape(current)}</span>
+        ${best ? `<span class="habit-row-best-streak">${escape(best)}</span>` : ''}
+        ${weekly}${milestone}
+      </div>
+      <div class="habit-row-progress">
+        <div class="habit-row-progress-copy">
+          <span class="habit-row-rate"><strong>${percent}%</strong><span>last 30 days</span></span>
+          <span class="habit-row-total">${total} ${total === 1 ? 'check-in' : 'check-ins'}</span>
+        </div>
+        <div class="habit-row-progress-track" role="progressbar" aria-label="Completion rate over the last 30 days" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}">
+          <span style="width:${percent}%"></span>
+        </div>
+      </div>
+    </div>`;
+  }
+
   function summary(habits, todayKey) {
     const list = (Array.isArray(habits) ? habits : []).map((h) => stats(h, todayKey));
     const started = list.filter((s) => s.total > 0);
@@ -169,7 +197,7 @@
       + `<button type="button" class="${o.btn}" onclick="archiveHabit('${id}')" title="Hide it from your day without losing its history">Pause</button>`;
   }
 
-  const api = { stats, labels, summary, summaryHtml, renderSummary, goalOf, GOAL_OPTIONS, dayNum, isActive, move, heatmapHtml, insights, detailHtml, editExtrasHtml, TIME };
+  const api = { stats, labels, rowSummaryHtml, summary, summaryHtml, renderSummary, goalOf, GOAL_OPTIONS, dayNum, isActive, move, heatmapHtml, insights, detailHtml, editExtrasHtml, TIME };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.NexHabits = api;
   /* Pages draw habits on first load before this deferred script runs; redraw once so the stats appear. */

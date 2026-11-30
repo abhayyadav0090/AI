@@ -150,3 +150,17 @@ F. REQUIRED ANTIGRAVITY HANDOFF INSTRUCTIONS
 8. Run the complete npm test suite and report exact passed/failed/skipped results. Never claim tests passed if they were not run.
 9. Do not bump package version, update release notes, merge branches, push, or deploy unless the project owner explicitly requests it.
 10. Separate facts into: implemented in source, tested locally, verified in CI, and verified on live Render. Never mix these statuses.
+
+
+G. NEXOS 5.1.1 — HABITS DATA VIEW REFINEMENT (2026-12-01)
+- Refined Classic and Enterprise habit rows to make long names readable with a two-line wrap and full-name title text.
+- Added a shared, read-only row statistics renderer in public/habits.js so both interfaces use the same source calculations and labels.
+- Split current streak, best streak, weekly goal progress (for non-daily goals), 30-day completion rate, and all-time check-in count into separate readable elements.
+- Added an accessible 30-day completion progress rail using the existing NexHabits.stats() value.
+- Widened the desktop habit-information column and grouped edit/details actions so they no longer steal width from the habit name and metrics.
+- Preserved the existing check-in grid, storage model, history, streak algorithm, reminders, pause/resume, ordering, and cross-device synchronization behavior.
+- Added scripts/test-habit-ui-511.js and included it in npm test.
+- Updated package.json/package-lock.json to 5.1.1, asset query strings to 5.1.1, and Service Worker cache namespace to nexos-shell-v47.
+- Updated README.md and added RELEASE-NOTES/RELEASE-NOTES NexOS 5.1/RELEASE-NOTES-5.1.1.md.
+- Work branch: release/nexos-5.1.1-habits-data-view.
+- This is source implementation only. Full npm test, visual browser verification, real mobile checks, merge, and Render deployment remain separate verification steps.
