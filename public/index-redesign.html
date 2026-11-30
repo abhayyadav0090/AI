@@ -6419,11 +6419,12 @@ function renderEnterpriseInsightsStrip() {
   const focus7d = (Array.isArray(state.pomodoroLog) ? state.pomodoroLog : [])
     .filter(l => l && last7Keys.has(l.date))
     .reduce((s, l) => s + (Number(l.minutes) || 0), 0);
+  const focus7dDisplay = NexFocusSession.formatMinutes(focus7d);
   const habitSum = window.NexHabits ? window.NexHabits.summary(activeHabits(), t0) : { rate30: 0, bestCurrent: 0 };
   strip.innerHTML =
     `<div class="habit-stat"><b>${overdueCount}</b><span>Overdue open tasks</span></div>` +
     `<div class="habit-stat"><b>${completionRate}%</b><span>Tasks completed (${doneCount}/${all.length})</span></div>` +
-    `<div class="habit-stat"><b>${focus7d}m</b><span>Deep focus (last 7 days)</span></div>` +
+    `<div class="habit-stat"><b>${focus7dDisplay}m</b><span>Deep focus (last 7 days)</span></div>` +
     `<div class="habit-stat"><b>${habitSum.rate30}%</b><span>Habit consistency (30d)</span></div>`;
 }
 
@@ -6446,7 +6447,7 @@ function renderEnterpriseOfflineCharts(focusDays) {
     parent.appendChild(box);
   };
 
-  const totalFocus = focusDays.reduce((s, d) => s + d.minutes, 0);
+  const totalFocus = NexFocusSession.formatMinutes(focusDays.reduce((s, d) => s + d.minutes, 0));
   renderBars(
     'analyticsFocusChart',
     focusDays.map(d => ({ label: d.label, short: d.label.slice(0, 5), value: d.minutes })),
@@ -6504,7 +6505,8 @@ async function renderAnalyticsCharts() {
     const label = totalDays <= 7
       ? d.toLocaleDateString('en-US', { weekday: 'short' })
       : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-    focusDays.push({ label, minutes: (Array.isArray(state.pomodoroLog) ? state.pomodoroLog : []).filter(l => l && l.date === key).reduce((s, l) => s + (Number(l.minutes) || 0), 0) });
+    const dayMinutes = (Array.isArray(state.pomodoroLog) ? state.pomodoroLog : []).filter(l => l && l.date === key).reduce((s, l) => s + (Number(l.minutes) || 0), 0);
+    focusDays.push({ label, minutes: Number(NexFocusSession.formatMinutes(dayMinutes)) });
   }
   if (!window.Chart) {
     renderEnterpriseOfflineCharts(focusDays);
