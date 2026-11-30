@@ -3853,6 +3853,9 @@ window.addEventListener('DOMContentLoaded', async () => {
     renderQuickStartCard();
   }
   if (typeof initEnterpriseOnboarding === 'function') initEnterpriseOnboarding();
+  // Restore the last selected Enterprise destination after workspace hydration.
+  // An explicit Study revision deep link takes priority over the saved destination.
+  if (new URLSearchParams(location.search).get('study') !== 'revision') restoreEnterpriseLastView();
   performance.mark?.('nexos-enterprise-workspace-ready');
   try { performance.measure?.('nexos-enterprise-cache-to-ready', 'nexos-enterprise-start', 'nexos-enterprise-workspace-ready'); } catch (_) {}
   // Chat history and reminder preferences are not needed to display the workspace.
@@ -3953,12 +3956,29 @@ function activateEnterpriseStudyPane(opts = {}) {
   document.documentElement.scrollTop = 0;
   document.body.scrollTop = 0;
 }
-function switchNexusView(name, opts = {}) {
+const ENTERPRISE_LAST_VIEW_KEY = 'nexos_last_view_enterprise_v1';
+function rememberEnterpriseView(name) {
+  try {
+    if (name === 'study' || Object.prototype.hasOwnProperty.call(NEXUS_VIEWS, name)) {
+      localStorage.setItem(ENTERPRISE_LAST_VIEW_KEY, name);
+    }
+  } catch (_) { /* View preference is optional; navigation must always work. */ }
+}
+function restoreEnterpriseLastView() {
+  let name = '';
+  try { name = localStorage.getItem(ENTERPRISE_LAST_VIEW_KEY) || ''; } catch (_) {}
+  if (!name || name === 'dashboard') return;
   if (name === 'study') { openStudyStudio(); return; }
+  if (Object.prototype.hasOwnProperty.call(NEXUS_VIEWS, name)) switchNexusView(name, { skipRecent: true });
+}
+
+function switchNexusView(name, opts = {}) {
+  if (name === 'study') { rememberEnterpriseView('study'); openStudyStudio(); return; }
   if (window.NexStudy && typeof window.NexStudy.close === 'function') window.NexStudy.close({ fromNav: true });
   document.documentElement.classList.remove('nexos-study-active');
   const validTarget = Object.prototype.hasOwnProperty.call(NEXUS_VIEWS, name);
   if (!validTarget) name = 'dashboard'; // never leave the workspace blank
+  rememberEnterpriseView(name);
   const previousPane = document.querySelector('.view-pane.active')?.id;
   playTactileClick();
   closeAISheet();
@@ -8677,6 +8697,7 @@ function enterpriseRecordStudyCheckIn() {
 }
 function openStudyStudio(opts) {
   if (!window.NexStudy) { showToast('Study Studio is still loading. Try again in a moment.'); return; }
+  rememberEnterpriseView('study');
   closeSidebarDrawer();
   closePrefsPopover();
   const cleanOpts = (opts && typeof opts === 'object' && typeof opts.tab === 'string') ? { tab: opts.tab } : undefined;
