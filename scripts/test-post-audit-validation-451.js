@@ -376,11 +376,12 @@ function extractSlice(src, startMarker, endMarker) {
     const cVm = { escHtml };
     vm.runInNewContext(classicJs.slice(cStart, cEnd), cVm);
 
-    const eStart = entHtml.indexOf('function renderSimpleMarkdown(md) {');
-    const eEnd = entHtml.indexOf('\n}\n', eStart) + 2;
+    const entHtmlNorm = entHtml.replace(/\r\n/g, '\n');
+    const eStart = entHtmlNorm.indexOf('function renderSimpleMarkdown(md) {');
+    const eEnd = entHtmlNorm.indexOf('\n}\n', eStart) + 2;
     const escapeHtml = (v) => String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     const eVm = { escapeHtml };
-    vm.runInNewContext(entHtml.slice(eStart, eEnd), eVm);
+    vm.runInNewContext(entHtmlNorm.slice(eStart, eEnd), eVm);
 
     const promptsAndResponses = [
       // Prompt 1: hello 3 things, anything
@@ -463,7 +464,7 @@ function extractSlice(src, startMarker, endMarker) {
       assert.equal(hRes.status, 200);
       const hJson = await hRes.json();
       assert.equal(hJson.status, 'ok');
-      assert.equal(hJson.version, '5.1.0');
+      assert.equal(hJson.version, '5.1.1');
 
       for (const p of ['/', '/enterprise', '/style.css', '/app.js', '/study.js', '/recover.html']) {
         const r = await fetch(urlBase + p);

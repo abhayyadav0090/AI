@@ -1,6 +1,6 @@
 # NexOS — Architecture & Design Decisions
 
-Updated for NexOS 5.1.0 (**Focus Reliability & Navigation Simplification**). This document describes what the code does today. For exact HTTP routes and request/response shapes see [API.md](API.md).
+Updated for NexOS 5.1.1 (**Habits Data View, View Restore & Reliability Hardening**). This document describes what the code does today. For exact HTTP routes and request/response shapes see [API.md](API.md).
 
 ## System overview
 
@@ -52,7 +52,7 @@ Classic holds one core `state` object: `tasks`, `habits`, `notes`, `pomodoroLog`
 
 - **Adaptive personalization (`public/adaptive.js`, `public/onboarding.js`):**
   - `NexAdaptive` (`SCHEMA_VERSION = 1`) manages workspace profiles (`balanced`, `deep-work`, `study`, `minimal`, plus `custom`) and strict normalized `adaptivePrefs` sections:
-    - `general`: `landingView` (`dashboard`, `kanban`, `focus`, `habits`, `notes`, `analytics`, `calendar`, `study`, `ai`), `startupBehavior` (`landing` | `last`).
+    - `general`: `landingView` (`dashboard`, `kanban`, `focus`, `habits`, `notes`, `analytics`, `calendar`, `study`, `ai`), `startupBehavior` (`landing` | `last`). Kept in the normalized schema and server validation for backward compatibility, while runtime fresh launches strictly open Home Dashboard (`dashboard`).
     - `appearance`: `accentPreset` (`theme`, `cobalt`, `emerald`, `violet`, `amber`), `textScale` (`90`, `100`, `110`, `120`), `interfaceDensity` (`compact`, `comfortable`, `spacious`), `reducedMotion`, `highContrast`.
     - `workspace`: ordered `widgets` / `hiddenWidgets` (`tasks`, `pomodoro`, `habits`, `notes`), `widgetSizes` (`compact`, `normal`, `wide`), `minimalChrome`, `focusEmphasis`.
     - `navigation`: `sidebarMode` (`expanded` | `compact`), `pinned` and `collapsedGroups` remain in the stored preference schema for backward compatibility, but sidebar rendering ignores them and no pin/category controls are exposed. `hidden` (optional non-dashboard views), `order`, and `mobilePrimary` (4 fixed mobile bottom-nav slots) remain active.
@@ -63,19 +63,22 @@ Classic holds one core `state` object: `tasks`, `habits`, `notes`, `pomodoroLog`
 - **Intentional Removal of Sidebar `Recent` (5.0.0):**
   - Sidebar `#classic-nav-recent` and `#ent-nav-recent` DOM containers, sidebar empty-state/slot styles, visit tracking helpers (`recordVisit`, `getVisibleRecent`, `RECENT_VISIBLE_LIMIT`, `RECENT_HISTORY_LIMIT` in `public/adaptive.js`), and server `navigation.recent` / `navigation.recentUpdatedAt` output (`sanitizeServerAdaptivePrefs()` in `server.js`) were completely removed.
   - Both client `NexAdaptive.sanitizePrefs()` and server `sanitizeServerAdaptivePrefs()` silently drop legacy `navigation.recent` and `recentUpdatedAt` fields on load or save without rejecting payloads or modifying `pinned`, `order`, `hidden`, `collapsedGroups`, `mobilePrimary`, or `general.startupBehavior === 'last'` (`nexos_classic_last_view_v1` / `nexos_ent_last_view_v1`).
+- **Session-Scoped Reload View Restoration (5.1.1+):**
+  - Fresh application launches (homescreen/PWA icon launch including `/?source=pwa`, new tab, closed browser/PWA relaunch, link navigation, back/forward, logout) **always** open **Home** (`dashboard`)—even if `adaptivePrefs.general.startupBehavior` is `'last'` or a custom `landingView` is configured—and clear transient view state (`nexos_session_view_classic_v1` / `nexos_session_view_enterprise_v1`) plus legacy durable `nexos_last_view_*` keys.
+  - Only an active-session page reload (`navigation.type === 'reload'`) restores the exact current view (including Study Studio) synchronously inside `<head>` (`<script data-nexos-boot-script>`) before first paint so Dashboard never flashes.
 
 Persistence & Optimistic Sync:
-- **Guest:** Browser only (`localStorage`). NexAI is disabled; Action Mode and Day derailed present scripted demos.
+- **Guest:** Browser only (`localStorage`). NexAI is disabled; Action Board and Day derailed present scripted demos.
 - **Signed in:** Account-scoped `localStorage` cache hydrates first paint, startup loads `GET /api/bootstrap` (returning user, workspace `state`, `workspaceUpdatedAt`, and `workspaceRev`), and writes use `PUT /api/state` with `expectedRev` revision checks (`409 STATE_CONFLICT` triggers 3-way merge / conflict resolution).
 
-### Focus session accounting (5.1.0)
-- Classic and Enterprise use the shared `public/focus-session.js` accounting helpers. A focus session has a stable `sessionId`, closed active-time segments, an optional current `activeSince` timestamp, and a running/paused/completed state persisted in the shell-specific localStorage timer record.
-- `pomodoroLog` is the daily reporting source: each session upserts one record per local calendar date, keyed by `sessionId + date`. Pausing flushes elapsed work immediately; running sessions checkpoint periodically and on visibility/page lifecycle changes; completion updates the same record rather than appending a second fixed-duration row.
+### Focus session accounting (5.1.0–5.1.1)
+- Classic and Enterprise use the shared `public/focus-session.js` accounting helpers. A focus session has a stable `sessionId`, closed active-time segments, an optional current `activeSince` timestamp, and a running/paused/completed state persisted in the shell-specific localStorage timer record and synced via `state.activeFocusSession` (with cleared tombstones and log completion checks).
+- `pomodoroLog` is the daily reporting source: each session upserts one record per local calendar date, keyed by `sessionId + date`. Pausing flushes elapsed work immediately; running sessions checkpoint periodically and on visibility/page lifecycle changes; completion updates the same record rather than appending a second fixed-duration row (with full-duration fallback on synthetic/clock-skew completions).
 - Each active interval is split at local midnight using local calendar boundaries, so a session spanning two days contributes only its actual active minutes to each day. Merge logic deduplicates by stable session identity and prevents a newer but smaller stale snapshot from reducing logged minutes. Legacy log rows without `sessionId` retain the previous merge behavior.
-- Focus Dashboard, daily totals, Analytics and task attribution consume the same daily log. This is client-side session persistence plus the normal workspace sync path; it is not a guarantee of cross-device recovery for an un-synced active timer.
+- Focus Dashboard today KPIs (`#stat-focus-val` / `#kpi-focus-val`), Today's Focus Metrics side panel (`#focus-stat-total-mins` / `#pomo-total-today`), all-time totals (`#kpi-focus-trend` / reconciled `pomodoroStats`), Analytics, and NexAI summaries consume the same daily log and format values consistently to two decimals via `NexFocusSession.formatMinutes()`. Cross-device restoration recomputes remaining timer duration deterministically from `restoredFocus` so paused and running sessions align across devices even when local storage is empty or stale.
 
 ### Service worker and installability
-`public/sw.js` precaches the Classic app shell and shared scripts (currently `CACHE = 'nexos-shell-v45'` with `?v=5.1.0` query strings covering `/`, CSS, `push-client.js`, `adaptive.js`, `focus-session.js`, `onboarding.js`, `attach.js`, `chat-tasks.js`, `habits.js`, `derail.js`, `study.js`, `app.js`, `ui.js`, `manifest.json`, and vector/PNG/ICO brand icons). Versioned assets (`?v=x.y.z`) use `Cache-Control: public, max-age=31536000, immutable`; HTML uses `public, max-age=60, stale-while-revalidate=300`; `/enterprise` stays network-first; `/api/*` requests bypass SW caching.
+`public/sw.js` precaches the Classic app shell and shared scripts (currently `CACHE = 'nexos-shell-v49'` with `?v=5.1.1` query strings covering `/`, CSS, `push-client.js`, `adaptive.js`, `focus-session.js`, `onboarding.js`, `attach.js`, `chat-tasks.js`, `habits.js`, `derail.js`, `study.js`, `app.js`, `ui.js`, `manifest.json`, and vector/PNG/ICO brand icons). Versioned assets (`?v=x.y.z`) use `Cache-Control: public, max-age=31536000, immutable`; HTML uses `public, max-age=60, stale-while-revalidate=300`; `/enterprise` stays network-first; `/api/*` requests bypass SW caching.
 
 ### Shared Feature Modules
 - **Voice (`3.2.0`+):** Browser Web Speech API recognition fills chat/task/Action Mode inputs without duplicate transcript appending or auto-submit.

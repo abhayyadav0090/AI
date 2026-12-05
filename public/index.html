@@ -20,8 +20,8 @@
 <link rel="stylesheet" href="design.css?v=5.1.1">
 <link rel="manifest" href="manifest.json?v=5.1.1">
 <meta name="theme-color" content="#131314">
-<script>
-  /* Apply saved design, theme and adaptive workspace tokens before first paint so there is no flash. */
+<script data-nexos-boot-script>
+  /* Apply saved design, theme and session-reload view restoration before first paint. */
   (function () {
     var root = document.documentElement, ui = {};
     try { ui = JSON.parse(localStorage.getItem('nexos_ui_v1') || '{}'); } catch (e) {}
@@ -30,11 +30,27 @@
     var dark = t === 'dark' || (t === 'system' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
     root.dataset.theme = dark ? 'dark' : 'light';
 
-    // Restore the last selected Classic view before the browser's first paint.
-    // Startup still hydrates real workspace data asynchronously; these boot rules
-    // only prevent the default Dashboard from flashing while that work completes.
+    // Fresh app launches always open Home. Only an in-session reload restores
+    // the exact active destination synchronously before first paint (no Home flash).
+    var sessionKey = 'nexos_session_view_classic_v1';
+    try { localStorage.removeItem('nexos_last_view_classic_v1'); } catch (e) {}
+    var isReload = false;
+    try {
+      var navEntries = window.performance && window.performance.getEntriesByType ? window.performance.getEntriesByType('navigation') : null;
+      if (navEntries && navEntries.length && navEntries[0] && navEntries[0].type) {
+        isReload = navEntries[0].type === 'reload';
+      } else if (window.performance && performance.navigation) {
+        isReload = performance.navigation.type === 1;
+      }
+    } catch (e) {}
+    var isStudyDeepLink = false;
+    try { isStudyDeepLink = /[?&]study=revision(?:&|$)/.test((window.location && window.location.search) || ''); } catch (e) {}
     var lastView = '';
-    try { lastView = localStorage.getItem('nexos_last_view_classic_v1') || ''; } catch (e) {}
+    if (isReload && !isStudyDeepLink) {
+      try { lastView = sessionStorage.getItem(sessionKey) || ''; } catch (e) {}
+    } else {
+      try { sessionStorage.removeItem(sessionKey); } catch (e) {}
+    }
     var classicViewLabels = { dashboard: 'Home', kanban: 'Tasks', pomodoro: 'Focus', habits: 'Habits', notes: 'Notes', analytics: 'Insights', ai: 'NexAI', study: 'Study Studio' };
     if (Object.prototype.hasOwnProperty.call(classicViewLabels, lastView) && lastView !== 'dashboard') {
       root.setAttribute('data-nexos-boot-view', lastView);
@@ -63,6 +79,8 @@
           item.classList.toggle('active', active);
           item.setAttribute('aria-current', active ? 'page' : 'false');
         });
+        if (document.body) document.body.classList.toggle('nexos-ai-view-active', lastView === 'ai');
+        root.classList.toggle('nexos-ai-fit', lastView === 'ai');
         if (lastView !== 'study') {
           var target = document.getElementById('view-' + lastView);
           if (target) {

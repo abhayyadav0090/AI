@@ -159,6 +159,7 @@ function contrastRatio(fgStr, bgStr) {
     cdp = new CDPClient(wsUrl);
     await cdp.send('Page.enable');
     await cdp.send('Runtime.enable');
+    await cdp.send('Network.enable');
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
 
     // ── 1. CLASSIC (/): Dashboard ordering, Kanban filter/search across Board+List, Notes switch, Pomodoro reload, Offline Analytics, Study Studio shortcuts, Responsive viewports ──
@@ -171,6 +172,8 @@ function contrastRatio(fgStr, bgStr) {
       document.querySelectorAll('.modal-overlay.is-open').forEach((el) => el.classList.remove('is-open'));
     })()`);
 
+    // Deterministically simulate Chart.js CDN failure even when tests run online
+    await cdp.send('Network.setBlockedURLs', { urls: ['*cdn.jsdelivr.net*'] });
     const classicCheck = await cdp.eval(`(async () => {
       const yest = (() => { const d = new Date(); d.setDate(d.getDate() - 1); return dateKey(d); })();
       const nextWk = (() => { const d = new Date(); d.setDate(d.getDate() + 7); return dateKey(d); })();
@@ -260,6 +263,7 @@ function contrastRatio(fgStr, bgStr) {
     assert.equal(classicCheck.overdueBoardCount, 1, 'Classic Kanban Overdue filter isolates overdue card');
     assert.equal(classicCheck.overdueListCount, 1, 'Classic Task List View applies same Overdue filter');
     assert.ok(classicCheck.offlineBoxCount >= 2 && classicCheck.offlineStatCount >= 2, 'Classic offline analytics shows real summary stats when Chart.js is absent');
+    await cdp.send('Network.setBlockedURLs', { urls: [] });
     assert.equal(classicCheck.pomoRunningBeforeReload, true, 'Classic focusOnTask starts focus timer');
     assert.equal(classicCheck.pomoSavedHasEndAt, true, 'Classic Pomodoro persists running endAt to localStorage');
     assert.equal(classicCheck.autoTimerClearedOnReset, true, 'Classic resetPomodoro cancels pending auto-start timer');
@@ -357,6 +361,7 @@ function contrastRatio(fgStr, bgStr) {
     await cdp.waitFor('document.readyState === "complete" && typeof switchNexusView === "function" && typeof applyNexusTheme === "function"');
 
     const dialogsBefore = cdp.dialogs.length;
+    await cdp.send('Network.setBlockedURLs', { urls: ['*cdn.jsdelivr.net*'] });
     const entDesktop = await cdp.eval(`(async () => {
       const yest = (() => { const d = new Date(); d.setDate(d.getDate() - 1); return localDateKey(d); })();
       const nextWk = (() => { const d = new Date(); d.setDate(d.getDate() + 7); return localDateKey(d); })();
@@ -469,6 +474,7 @@ function contrastRatio(fgStr, bgStr) {
     assert.equal(entDesktop.habitModalOpen, true, 'Enterprise openNewHabitModal opens accessible #modal-new-habit');
     assert.equal(entDesktop.createdHabitGoal, 4, 'Creating a habit via modal saves selected weekly goal');
     assert.ok(entDesktop.insightsText.includes('Overdue') && entDesktop.offlineChartCount >= 2, 'Enterprise Analytics shows insights strip and offline chart boxes');
+    await cdp.send('Network.setBlockedURLs', { urls: [] });
     assert.equal(entDesktop.longTabText, 'Long Break (20m)', 'Changing #cfg-long-min updates #tab-pomo-long label dynamically');
     assert.equal(entDesktop.entPomoRunning, true, 'Enterprise focusOnTask starts focus timer');
     assert.equal(entDesktop.entSavedHasEndAt, true, 'Enterprise Pomodoro persists running endAt to localStorage');

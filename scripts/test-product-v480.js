@@ -258,8 +258,10 @@ async function runRecoveryBackupSanitizationUnitTest() {
       renderDashboard(); renderKanban(); renderHabits(); updateStats();
     })()`);
 
-    await cdp.eval("switchView('analytics')");
-    await new Promise((r) => setTimeout(r, 350));
+    // Deterministically simulate Chart.js CDN unavailability even when tests run online
+    await cdp.send('Network.enable');
+    await cdp.send('Network.setBlockedURLs', { urls: ['*cdn.jsdelivr.net*'] });
+    await cdp.eval(`(async () => { window.Chart = undefined; switchView('analytics'); await renderAnalytics(); })()`);
     const classicAnalyticsCheck = await cdp.eval(`(() => {
       const focusCard = document.querySelector('#view-analytics .analytics-card.wide');
       const cards = Array.from(document.querySelectorAll('#view-analytics .analytics-card'));
@@ -283,6 +285,7 @@ async function runRecoveryBackupSanitizationUnitTest() {
     assert.equal(classicAnalyticsCheck.canvasHidden, true, 'Classic offline chart hides <canvas> element');
     assert.ok(classicAnalyticsCheck.statBottom <= classicAnalyticsCheck.cardBottom + 1, 'Offline summary stays inside card border');
     assert.ok(classicAnalyticsCheck.cardBottom <= classicAnalyticsCheck.nextRowTop + 1, 'Focus analytics card never overlaps lower cards');
+    await cdp.send('Network.setBlockedURLs', { urls: [] });
 
     // Classic Study Studio runtime: keyboard dropzone activation + final card-again check-in
     const studyRevisionPosts = [];
@@ -515,11 +518,11 @@ async function runRecoveryBackupSanitizationUnitTest() {
     cdp.onFetch = null;
     await cdp.send('Fetch.disable');
 
-    assert.equal(entDesktop.kpiFocus, '75m', 'Enterprise KPI Focus reconciles totalMins from pomodoroLog');
-    assert.equal(entDesktop.kpiTrend, '50m logged today', 'Enterprise KPI Focus trend shows today minutes');
+    assert.equal(entDesktop.kpiFocus, '50m', 'Enterprise KPI Focus displays today\'s minutes from pomodoroLog');
+    assert.equal(entDesktop.kpiTrend, '75m total', 'Enterprise KPI Focus trend reconciles all-time totalMins from pomodoroLog');
     assert.equal(entDesktop.ctxFocus, '50m', 'Enterprise NexAI Context Today\'s Focus displays today minutes');
-    assert.equal(entDesktop.focusStudioMins, '75 min', 'Focus Studio Total Minutes reconciles from pomodoroLog');
-    assert.equal(entDesktop.focusStudioSess, '2', 'Focus Studio Completed Sessions reconciles from pomodoroLog');
+    assert.equal(entDesktop.focusStudioMins, '50 min', 'Focus Studio Today\'s Focus Metrics displays today minutes');
+    assert.equal(entDesktop.focusStudioSess, '1', 'Focus Studio Today\'s Focus Metrics displays today completed sessions');
     assert.equal(entDesktop.sysCtxHas75, true, 'enterpriseWorkspaceContext passes reconciled totals to NexAI');
     assert.equal(entDesktop.bridgeTotalMins, 75, 'classicRootToEnterprise reconciles pomodoroStats.totalMins');
     assert.equal(entDesktop.bridgeSessions, 2, 'classicRootToEnterprise reconciles pomodoroStats.sessions');

@@ -754,7 +754,7 @@
       if (detail === 'focus' && Date.now() - bootedAt > 2500) maybeShowHint('focus-mode');
       else if (viewNavCount >= 4 && Date.now() - bootedAt > 2500) maybeShowHint('sidebar-compact');
     } else if (eventName === 'settings-tab') {
-      maybeShowHint('settings-search');
+      maybeShowHint('settings-search', { immediate: true });
     } else if (eventName === 'dash-customize') {
       maybeShowHint('dash-customize', { immediate: true });
     } else if (eventName === 'cmd-used') {

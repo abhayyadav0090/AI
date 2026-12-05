@@ -147,4 +147,78 @@ const finishAt = resumeAt + 60000;
   assert.equal(JSON.parse(store.getItem('enterprise-pomo')).focusSession, null, 'Enterprise clears only the active session after commit');
 }
 
+// Cross-device paused, running & cleared Focus reconciliation (Phone <-> Laptop & Classic <-> Enterprise)
+{
+  const phoneAt = pauseAt + 2000;
+  // 1) Device A (Classic) pauses after 14m on a 15m session -> 60s remaining.
+  const laptopStore = storage();
+  const laptop = classicContext(start, laptopStore);
+  laptop.pomState.running = true;
+  laptop.pomState.endAt = start + 15 * 60000;
+  laptop.startClassicFocusSegment(start);
+  laptop.pomState.running = false;
+  laptop.pomState.remaining = 60;
+  laptop.pomState.endAt = 0;
+  laptop.pauseClassicFocusSegment(pauseAt, true);
+  const syncedFocus = JSON.parse(JSON.stringify(laptop.state.activeFocusSession));
+  const syncedLog = JSON.parse(JSON.stringify(laptop.state.pomodoroLog));
+
+  // 2) Device B (Classic on empty Phone with NO localStorage timer record) adopts exact 60s pause & 14m log.
+  const emptyPhoneClassic = classicContext(phoneAt, storage());
+  emptyPhoneClassic.state.activeFocusSession = JSON.parse(JSON.stringify(syncedFocus));
+  emptyPhoneClassic.state.pomodoroLog = JSON.parse(JSON.stringify(syncedLog));
+  emptyPhoneClassic.restoreClassicPomodoro();
+  assert.equal(emptyPhoneClassic.pomState.running, false, 'Empty-storage Classic second device restores paused state');
+  assert.equal(emptyPhoneClassic.pomState.remaining, 60, 'Empty-storage Classic second device restores exact 60s remaining (not 25:00 default)');
+  assert.equal(emptyPhoneClassic.state.pomodoroLog[0].minutes, 14, 'Empty-storage Classic second device keeps 14m logged work');
+
+  // 3) Device B (Classic WITH stale local cache 1200s remaining) adopts NEWER cloud pause (60s remaining) instead of stale local remaining.
+  const staleClassicStore = storage({
+    'classic-pomo': JSON.stringify({
+      mode: 'focus', remaining: 1200, running: false, endAt: 0, sessionCount: 0,
+      focusSession: { id: 'old-local', mode: 'focus', durationSeconds: 1500, segments: [], activeSince: 0, running: false, completed: false, createdAt: start - 3600000, updatedAt: start - 3000000 },
+      updatedAt: start - 3000000,
+    }),
+  });
+  const stalePhoneClassic = classicContext(phoneAt, staleClassicStore);
+  stalePhoneClassic.state.activeFocusSession = JSON.parse(JSON.stringify(syncedFocus));
+  stalePhoneClassic.restoreClassicPomodoro();
+  assert.equal(stalePhoneClassic.pomState.remaining, 60, 'Newer cloud pause overrides stale local saved.remaining');
+
+  // 4) Device B (Enterprise on empty Phone AND Enterprise with stale running cache) adopts exact 60s pause from Classic cloud session.
+  const emptyPhoneEnt = enterpriseContext(phoneAt, storage());
+  emptyPhoneEnt.state.activeFocusSession = JSON.parse(JSON.stringify(syncedFocus));
+  emptyPhoneEnt.state.pomodoroLog = JSON.parse(JSON.stringify(syncedLog));
+  emptyPhoneEnt.restoreEnterprisePomodoroSession();
+  assert.equal(emptyPhoneEnt.state.pomoRunning, false, 'Empty-storage Enterprise second device restores paused state');
+  assert.equal(emptyPhoneEnt.state.pomoTimeRemaining, 60, 'Empty-storage Enterprise second device restores exact 60s remaining');
+  assert.equal(emptyPhoneEnt.state.pomoTotalTime, 900, 'Enterprise adopts session durationSeconds');
+
+  const staleEntStore = storage({
+    'enterprise-pomo': JSON.stringify({
+      mode: 'focus', remaining: 1200, total: 1500, running: true, endAt: phoneAt + 1200000,
+      focusSession: { id: 'old-ent', mode: 'focus', durationSeconds: 1500, segments: [], activeSince: start - 300000, running: true, completed: false, createdAt: start - 300000, updatedAt: start - 100000 },
+      updatedAt: start - 100000,
+    }),
+  });
+  const stalePhoneEnt = enterpriseContext(phoneAt, staleEntStore);
+  stalePhoneEnt.state.activeFocusSession = JSON.parse(JSON.stringify(syncedFocus));
+  stalePhoneEnt.restoreEnterprisePomodoroSession();
+  assert.equal(stalePhoneEnt.state.pomoRunning, false, 'Paused cloud session stops stale local Enterprise running countdown');
+  assert.equal(stalePhoneEnt.state.pomoTimeRemaining, 60, 'Paused cloud session overrides stale Enterprise remaining seconds');
+
+  // 5) Cloud cleared tombstone stops stale local timer back to full focus duration.
+  const clearedEntStore = storage({
+    'enterprise-pomo': JSON.stringify({
+      mode: 'focus', remaining: 420, total: 900, running: false, endAt: 0,
+      focusSession: syncedFocus, updatedAt: pauseAt,
+    }),
+  });
+  const afterClearEnt = enterpriseContext(phoneAt + 5000, clearedEntStore);
+  afterClearEnt.state.activeFocusSession = { cleared: true, updatedAt: phoneAt + 3000 };
+  afterClearEnt.restoreEnterprisePomodoroSession();
+  assert.equal(afterClearEnt.enterpriseFocusSession, null, 'Cleared cloud tombstone drops stale Enterprise focus session');
+  assert.equal(afterClearEnt.state.pomoTimeRemaining, 900, 'Cleared cloud tombstone resets Enterprise focus countdown to full duration');
+}
+
 console.log('NexOS 5.1.0 Classic + Enterprise pause/refresh/resume/complete lifecycle tests passed.');

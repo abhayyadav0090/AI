@@ -223,14 +223,18 @@ async function waitWs(port) {
       r.guestHiddenAllTrue = ['profile-name-section', 'profile-delete-section', 'profile-reminders-section'].every(id => document.getElementById(id)?.hidden === true);
 
       document.querySelector('#classic-settings-cats [data-cat="navigation"]')?.click();
-      for (let i = 0; i < 8; i++) {
-        const b = [...document.querySelectorAll('#classic-settings-nav-list button[aria-pressed="false"]')][0];
-        if (!b || b.disabled) break;
-        b.click();
-      }
-      const remUnpinned = [...document.querySelectorAll('#classic-settings-nav-list button[aria-pressed="false"]')];
-      r.classicPinCount = getClassicAdaptivePrefs().navigation.pinned.length;
-      r.classicPinCapDisabled = remUnpinned.length > 0 && remUnpinned.every(b => b.disabled);
+      const navListRows = [...document.querySelectorAll('#classic-settings-nav-list .settings-item-row')];
+      r.classicNavRowCount = navListRows.length;
+      r.classicPinUiRemoved = document.querySelectorAll('#classic-settings-nav-list button[aria-pressed]').length === 0
+        && !document.getElementById('classic-nav-pinned');
+      const orderBefore = [...getClassicAdaptivePrefs().navigation.order];
+      const firstDownBtn = navListRows[0]?.querySelector('button[aria-label$="down"]');
+      if (firstDownBtn) firstDownBtn.click();
+      const orderAfter = [...getClassicAdaptivePrefs().navigation.order];
+      r.classicNavReorderWorks = orderBefore.length >= 2 && orderAfter[0] === orderBefore[1] && orderAfter[1] === orderBefore[0];
+      const firstHideBtn = [...document.querySelectorAll('#classic-settings-nav-list button')].find(b => b.textContent.trim() === 'Hide');
+      if (firstHideBtn) firstHideBtn.click();
+      r.classicNavHideToggles = getClassicAdaptivePrefs().navigation.hidden.length === 1;
 
       window.confirm = () => true;
       resetAllClassicPreferences();
@@ -267,8 +271,10 @@ async function waitWs(port) {
     assert.equal(cRes.guestNotifEmpty, false, 'Guest Settings Notifications never renders dead empty state');
     assert.equal(cRes.guestNotifHasInfo, true, 'Guest Settings Notifications displays push guidance card');
     assert.equal(cRes.guestHiddenAllTrue, true, 'Guest-excluded sections strictly set hidden=true');
-    assert.equal(cRes.classicPinCount, 6);
-    assert.equal(cRes.classicPinCapDisabled, true, 'Classic 6-pin limit disables unpinned buttons with tooltip');
+    assert.equal(cRes.classicNavRowCount, 8, 'Classic flat Settings navigation lists all 8 views');
+    assert.equal(cRes.classicPinUiRemoved, true, 'Classic 5.1.0 flat sidebar removes legacy Pin UI cleanly');
+    assert.equal(cRes.classicNavReorderWorks, true, 'Classic Settings navigation Move Down reorders views cleanly');
+    assert.equal(cRes.classicNavHideToggles, true, 'Classic Settings navigation Hide/Show toggles view visibility cleanly');
     assert.equal(cRes.midnightResetOk, true, 'Classic Pomodoro midnight rollover resets stale daily counts');
     assert.equal(cRes.compactBeforeReload, true);
 
@@ -334,14 +340,18 @@ async function waitWs(port) {
     const eRes = await cdp.eval(`(async () => {
       applyNexusTheme('cobalt-lime-dark');
       openEnterpriseSettingsModal('navigation');
-      for (let i = 0; i < 10; i++) {
-        const b = [...document.querySelectorAll('#ent-settings-nav-list button[aria-pressed="false"]')][0];
-        if (!b || b.disabled) break;
-        b.click();
-      }
-      const unp = [...document.querySelectorAll('#ent-settings-nav-list button[aria-pressed="false"]')];
-      const entPinCount = getEnterpriseAdaptivePrefs().navigation.pinned.length;
-      const entPinDisabled = unp.length > 0 && unp.every(b => b.disabled);
+      const entRows = [...document.querySelectorAll('#ent-settings-nav-list .ent-settings-row, #ent-settings-nav-list .settings-item-row, #ent-settings-nav-list > div')];
+      const entNavRowCount = entRows.length;
+      const entPinUiRemoved = document.querySelectorAll('#ent-settings-nav-list button[aria-pressed]').length === 0
+        && !document.getElementById('ent-nav-pinned');
+      const entOrderBefore = [...getEnterpriseAdaptivePrefs().navigation.order];
+      const entDownBtn = entRows[0]?.querySelector('button[aria-label$="down"]');
+      if (entDownBtn) entDownBtn.click();
+      const entOrderAfter = [...getEnterpriseAdaptivePrefs().navigation.order];
+      const entNavReorderWorks = entOrderBefore.length >= 2 && entOrderAfter[0] === entOrderBefore[1] && entOrderAfter[1] === entOrderBefore[0];
+      const entHideBtn = [...document.querySelectorAll('#ent-settings-nav-list button')].find(b => b.textContent.trim() === 'Hide');
+      if (entHideBtn) entHideBtn.click();
+      const entNavHideToggles = getEnterpriseAdaptivePrefs().navigation.hidden.length === 1;
 
       window.confirm = () => true;
       resetAllEnterprisePreferences();
@@ -363,10 +373,12 @@ async function waitWs(port) {
       const at06 = rows.find(el => el.querySelector('.hour-time-label')?.textContent?.trim() === '06:00')?.textContent?.includes('Early 06h Task');
       const at23 = rows.find(el => el.querySelector('.hour-time-label')?.textContent?.trim() === '23:00')?.textContent?.includes('Late 23h Task');
 
-      return { entPinCount, entPinDisabled, resetTheme, resetAttr, at06: Boolean(at06), at23: Boolean(at23) };
+      return { entNavRowCount, entPinUiRemoved, entNavReorderWorks, entNavHideToggles, resetTheme, resetAttr, at06: Boolean(at06), at23: Boolean(at23) };
     })()`);
-    assert.equal(eRes.entPinCount, 6);
-    assert.equal(eRes.entPinDisabled, true, 'Enterprise 6-pin cap disables unpinned Pin buttons');
+    assert.equal(eRes.entNavRowCount, 9, 'Enterprise flat Settings navigation lists all 9 views');
+    assert.equal(eRes.entPinUiRemoved, true, 'Enterprise 5.1.0 flat sidebar removes legacy Pin UI cleanly');
+    assert.equal(eRes.entNavReorderWorks, true, 'Enterprise Settings navigation Move Down reorders views cleanly');
+    assert.equal(eRes.entNavHideToggles, true, 'Enterprise Settings navigation Hide/Show toggles view visibility cleanly');
     assert.equal(eRes.resetTheme, 'cyber-aubergine', 'Reset preferences restores Enterprise default Ember theme');
     assert.equal(eRes.resetAttr, 'cyber-aubergine');
     assert.equal(eRes.at06, true, 'Calendar places 06:00 scheduled task inside 06:00 slot');

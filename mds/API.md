@@ -1,6 +1,6 @@
 # NexOS — Backend API Reference
 
-Updated for NexOS 5.1.0. Base URL: `http://localhost:3000` (dev) · `https://yourdomain.com` (prod).
+Updated for NexOS 5.1.1. Base URL: `http://localhost:3000` (dev) · `https://yourdomain.com` (prod).
 
 Responses use `Content-Type: application/json` unless noted (for example SSE streams or `.ics` downloads).
 
@@ -19,7 +19,7 @@ Responses use `Content-Type: application/json` unless noted (for example SSE str
 ### `GET /api/health`
 Returns server health. No login required.
 ```json
-{ "status": "ok", "db": "connected", "timestamp": "2026-11-29T08:00:00.000Z", "version": "5.1.0" }
+{ "status": "ok", "db": "connected", "timestamp": "2026-11-29T08:00:00.000Z", "version": "5.1.1" }
 ```
 `db` is `"connected"` or `"idle"`; `version` matches `package.json`.
 

@@ -108,11 +108,11 @@ async function waitForDevToolsWs(port, timeoutMs = 8000) {
   const sw = fs.readFileSync(path.join(ROOT, 'public', 'sw.js'), 'utf8');
   const classicHtml = fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8');
   const entHtml = fs.readFileSync(path.join(ROOT, 'public', 'index-redesign.html'), 'utf8');
-  assert.equal(pkg.version, '5.1.0', 'package.json version must be 5.1.0');
-  assert.equal(lock.version, '5.1.0', 'package-lock.json version must be 5.1.0');
-  assert.equal(lock.packages[''].version, '5.1.0', 'package-lock root package version must be 5.1.0');
-  assert.ok(compose.includes('com.nexos.version=5.1.0'), 'docker-compose label matches 5.1.0');
-  assert.ok(readme.includes('Current source release: 5.1.0.'), 'README identifies 5.1.0 as current release');
+  assert.equal(pkg.version, '5.1.1', 'package.json version must be 5.1.1');
+  assert.equal(lock.version, '5.1.1', 'package-lock.json version must be 5.1.1');
+  assert.equal(lock.packages[''].version, '5.1.1', 'package-lock root package version must be 5.1.1');
+  assert.ok(compose.includes('com.nexos.version=5.1.1'), 'docker-compose label matches 5.1.1');
+  assert.ok(readme.includes('Current source release: 5.1.1.'), 'README identifies 5.1.1 as current release');
   assert.ok(readme.includes('[Notes](RELEASE-NOTES/RELEASE-NOTES%20NexOS%204.0/RELEASE-NOTES-4.6.0.md)'), 'README preserves 4.6.0 release notes link');
   assert.ok(readme.includes('[Notes](RELEASE-NOTES/RELEASE-NOTES%20NexOS%204.0/RELEASE-NOTES-4.7.0.md)'), 'README preserves 4.7.0 release notes link');
   assert.ok(readme.includes('[Notes](RELEASE-NOTES/RELEASE-NOTES%20NexOS%204.0/RELEASE-NOTES-4.8.0.md)'), 'README preserves 4.8.0 release notes link');
@@ -125,7 +125,7 @@ async function waitForDevToolsWs(port, timeoutMs = 8000) {
   assert.ok(fs.existsSync(path.join(ROOT, 'RELEASE-NOTES', 'RELEASE-NOTES NexOS 4.0', 'RELEASE-NOTES-4.9.2.md')), 'Historical 4.9.2 release notes file preserved');
   assert.ok(fs.existsSync(path.join(ROOT, 'RELEASE-NOTES', 'RELEASE-NOTES NexOS 4.0', 'RELEASE-NOTES-4.9.3.md')), 'Historical 4.9.3 release notes file preserved');
   assert.ok(fs.existsSync(path.join(ROOT, 'RELEASE-NOTES', 'RELEASE-NOTES NexOS 5.0', 'RELEASE-NOTES-5.0.0.md')), '5.0.0 release notes file exists');
-  assert.ok(sw.includes("const CACHE = 'nexos-shell-v45'"), 'SW cache namespace bumped to v45');
+  assert.ok(sw.includes("const CACHE = 'nexos-shell-v49'"), 'SW cache namespace bumped to v49');
   assert.ok(!/v=4\.(?:6|7|8)\.0/.test(sw) && !/v=4\.(?:6|7|8)\.0/.test(classicHtml) && !/v=4\.(?:6|7|8)\.0/.test(entHtml), 'No stale ?v=4.6.0, ?v=4.7.0 or ?v=4.8.0 asset queries in active shell/SW');
   assert.ok(!/v=4\.9\.[23]\b/.test(sw) && !/v=4\.9\.[23]\b/.test(classicHtml) && !/v=4\.9\.[23]\b/.test(entHtml), 'No stale ?v=4.9.2 or ?v=4.9.3 asset queries in active shell/SW');
   assert.ok(entHtml.includes('PHONE FIXES (2.5.1)'), 'Historical 2.5.1 comment preserved');
@@ -216,19 +216,22 @@ async function waitForDevToolsWs(port, timeoutMs = 8000) {
         const beforeY = await cdp.eval('Math.round(window.scrollY)');
         assert.ok(beforeY >= 400, `Classic ${vp.name} background must scroll before opening (${beforeY})`);
 
-        // Measure Insights shell reference first for direct comparison
+        // Measure trigger element and shell metrics before opening Study Studio
         const insightsRef = await cdp.eval(`(() => {
+          const isDrawer = typeof isClassicDrawerLayout === 'function' && isClassicDrawerLayout();
+          if (isDrawer && typeof openSidebar === 'function') openSidebar();
           const btn = document.getElementById('nav-study');
           btn.focus({ preventScroll: true });
           const side = document.getElementById('sidebar');
           const topbar = document.querySelector('#main > .topbar');
           return {
+            isDrawer,
             sideW: side ? Math.round(side.getBoundingClientRect().width) : 0,
             topH: topbar ? Math.round(topbar.getBoundingClientRect().height) : 0,
           };
         })()`);
 
-        // Open Study Studio without losing pre-open scroll tracking
+        // Open Study Studio via #nav-study (closes drawer on <=900px, shifting return focus to visible #menu-toggle)
         await cdp.eval(`(() => { openStudyStudio(); })()`);
         await cdp.waitFor('document.querySelector("#nexos-study-modal[data-open=\\"1\\"]") !== null');
 
@@ -421,20 +424,24 @@ async function waitForDevToolsWs(port, timeoutMs = 8000) {
         // Close via Back button & confirm previous view + exact scrollY + trigger focus restored
         await cdp.eval('document.querySelector("#nexos-study-modal .ns-back").click()');
         await cdp.waitFor('document.getElementById("nexos-study-modal").dataset.open === "0"');
-        const afterClose = await cdp.eval(`(() => ({
-          winY: Math.round(window.scrollY),
-          dashActive: Boolean(document.getElementById('view-dashboard')?.classList.contains('active')),
-          studyLocked: document.documentElement.classList.contains('nexos-study-active'),
-          bodyOverflow: document.body.style.overflow,
-          htmlOverflow: document.documentElement.style.overflow,
-          focusRestored: document.activeElement && document.activeElement.id === 'nav-study',
-        }))()`);
+        const afterClose = await cdp.eval(`(() => {
+          const expectedTriggerId = (typeof isClassicDrawerLayout === 'function' && isClassicDrawerLayout()) ? 'menu-toggle' : 'nav-study';
+          return {
+            winY: Math.round(window.scrollY),
+            dashActive: Boolean(document.getElementById('view-dashboard')?.classList.contains('active')),
+            studyLocked: document.documentElement.classList.contains('nexos-study-active'),
+            bodyOverflow: document.body.style.overflow,
+            htmlOverflow: document.documentElement.style.overflow,
+            expectedTriggerId,
+            focusRestored: document.activeElement && document.activeElement.id === expectedTriggerId,
+          };
+        })()`);
         assert.equal(afterClose.dashActive, true, `Classic ${vp.name} restores previous Dashboard view`);
         assert.equal(afterClose.winY, beforeY, `Classic ${vp.name} restores exact background scrollY (${afterClose.winY} === ${beforeY})`);
         assert.equal(afterClose.studyLocked, false, `Classic ${vp.name} releases nexos-study-active shell lock`);
         assert.equal(afterClose.bodyOverflow, '', `Classic ${vp.name} restores body overflow`);
         assert.equal(afterClose.htmlOverflow, '', `Classic ${vp.name} restores html overflow`);
-        assert.equal(afterClose.focusRestored, true, `Classic ${vp.name} restores focus to trigger element`);
+        assert.equal(afterClose.focusRestored, true, `Classic ${vp.name} restores focus to visible trigger element (${afterClose.expectedTriggerId})`);
       }
 
       // Desktop (1440x900): repeated open/close, browser back (popstate), switchView to Insights/Kanban, Day Derailed scroll lock, theme consistency across Google/Apple Light/Dark

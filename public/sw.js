@@ -1,5 +1,5 @@
 /* NexOS service worker: instant cached app-shell startup plus task-reminder push notifications. */
-const CACHE = 'nexos-shell-v48';
+const CACHE = 'nexos-shell-v49';
 const PRECACHE_URLS = [
   '/',
   '/style.css?v=5.1.1',
@@ -37,10 +37,10 @@ async function cacheSuccessfulResponse(request, response) {
 
 self.addEventListener('install', (event) => event.waitUntil((async () => {
   const cache = await caches.open(CACHE);
-  // Best-effort precache: one optional asset failure must not block the worker update.
+  // Best-effort precache: bypass stale HTTP disk caches so shell upgrades install fresh bytes.
   await Promise.all(PRECACHE_URLS.map(async (url) => {
     try {
-      const response = await fetch(url);
+      const response = await fetch(new Request(url, { cache: 'reload' }));
       if (response && response.ok && response.type === 'basic') await cache.put(url, response);
     } catch (_) {}
   }));
@@ -62,7 +62,7 @@ self.addEventListener('fetch', (event) => {
 
   if (req.mode === 'navigate' && APP_SHELL_ROUTES.has(url.pathname)) {
     // Return the installed app shell immediately; refresh its HTML quietly for the next launch.
-    const refresh = fetch(req).then((response) => cacheSuccessfulResponse(req, response));
+    const refresh = fetch(req, { cache: 'no-cache' }).then((response) => cacheSuccessfulResponse(req, response));
     event.waitUntil(refresh.then(() => undefined).catch(() => undefined));
     event.respondWith((async () => {
       const cached = await caches.match(req) || (url.pathname === '/' ? await caches.match('/') : null);

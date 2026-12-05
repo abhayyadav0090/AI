@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index-redesign.html'), 'utf8');
+const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index-redesign.html'), 'utf8').replace(/\r\n/g, '\n');
 const start = html.indexOf('function renderSimpleMarkdown(md) {');
 const end = html.indexOf('\n}\n', start) + 2;
 assert(start >= 0 && end > start, 'Enterprise Markdown renderer must exist');

@@ -11,7 +11,7 @@ const root = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 
 const classicSrc = read('public/app.js');
-const entHtml = read('public/index-redesign.html');
+const entHtml = read('public/index-redesign.html').replace(/\r\n/g, '\n');
 const classicCss = read('public/style.css');
 const serverSrc = read('server.js');
 

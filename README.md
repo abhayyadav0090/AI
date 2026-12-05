@@ -4,7 +4,7 @@
 
 NexOS is a web workspace for planning your day and staying focused. It combines a Kanban board, focus timer, habit tracker, notes and analytics with **NexAI**, an assistant powered by Google Gemini that can work with your tasks, habits, focus activity and notes.
 
-**Current source release: 5.1.1.** NexOS 5.1.1 refines the Habits data view in Classic and Enterprise with readable two-line habit names, clearer current/best streaks, an accessible 30-day completion indicator, correctly labeled all-time check-ins, and first-paint last-view restoration after refresh in both shells, avoiding a visible Dashboard flash. The existing streak calculations, habit records, check-in history, reminders, and synchronization remain unchanged.
+**Current source release: 5.1.1.** NexOS 5.1.1 refines the Habits data view in Classic and Enterprise (two-line habit names, clearer current/best streaks, accessible 30-day completion indicator, and all-time check-in labels), hardens Focus cross-device/paused session reconciliation and lifecycle guards, ensures fresh application launches open Home while in-session reloads restore the exact active page without a Dashboard flash, and aligns 5.x documentation and test coverage. The existing streak calculations, habit records, check-in history, reminders, and synchronization remain preserved.
 
 **Previous release: 5.1.0.** NexOS 5.1 (**Focus Reliability & Navigation Simplification**) builds on the 5.0.0 mobile-first redesign with session-based Focus tracking that persists paused/running work across refreshes, updates daily totals before completion, splits sessions at local midnight, and synchronizes stable session records across Classic and Enterprise. Both sidebars now use a flat view list without Pinned or Workspace/Focus & Growth sections; the duplicate Home Study Studio shortcut is removed while its dedicated sidebar entry remains. The Horizon browser test now runs Node/API checks before optionally skipping browser-only CDP checks when Chrome is unavailable. Existing 5.0.0 mobile workflows and workspace data remain supported.
 
@@ -297,9 +297,11 @@ AI generation routes (`/ask`, `/quiz`, `/flashcards`, and `/mindmaps/generate`) 
 │   ├── design.css              # Soft and Glass designs, light/dark tokens
 │   ├── ui.js                   # Shared UI interactions and Classic controls
 │   ├── adaptive.js             # Adaptive workspace profiles, layout customization and Command Center engine
+│   ├── onboarding.js           # Non-blocking Welcome card, Guided Product Tour and Contextual Hints
 │   ├── focus-session.js        # Shared stable Focus session persistence and local-day accounting
 │   ├── app.js                  # Tasks, timer, habits, notes, analytics and NexAI
 │   ├── attach.js               # NexAI attachment-picker/client handling
+│   ├── chat-tasks.js           # Quick-action buttons and undo for NexAI task/habit/note actions
 │   ├── habits.js               # Habit statistics: streaks, best streak, rates, goals (shared by Classic and Enterprise)
 │   ├── derail.js               # Day derailed dialog and guest sample (shared by Classic and Enterprise)
 │   ├── study.js                # Study Studio full-viewport workspace: upload, library, tutor, quiz, cards, mindmap and revision (shared by Classic and Enterprise)
@@ -320,7 +322,11 @@ AI generation routes (`/ask`, `/quiz`, `/flashcards`, and `/mindmaps/generate`) 
 ├── lib/
 │   ├── attachments.js          # Server-side file validation for NexAI chat
 │   ├── habit-reminders.js      # Which habit reminders are due now (pure, used by the push scheduler)
-│   └── study.js                # Study Studio: PDF/TXT/MD reading, chunking, tutor (whole-material or keyword search), quiz and flashcard routes, models
+│   ├── nexai-reliability.js    # Retry, fallback and auto-continuation helpers for NexAI
+│   ├── study.js                # Study Studio: PDF/TXT/MD reading, chunking, tutor (whole-material or keyword search), quiz and flashcard routes, models
+│   ├── study-mindmap.js        # Study Studio hierarchical mindmap generator and schema normalizer
+│   ├── study-planner.js        # Study Studio spaced-revision queue, exam planner, .ics export and Google Calendar sync
+│   └── study-reminders.js      # Due Study Studio revision push reminder helpers
 ├── scripts/                    # generate-vapid-keys.js and the regression tests run by npm test
 ├── mds/
 │   ├── API.md                  # API reference
@@ -331,7 +337,8 @@ AI generation routes (`/ask`, `/quiz`, `/flashcards`, and `/mindmaps/generate`) 
 │   ├── RELEASE-NOTES NexOS 1.0/
 │   ├── RELEASE-NOTES NexOS 2.0/
 │   ├── RELEASE-NOTES NexOS 3.0/
-│   └── RELEASE-NOTES NexOS 4.0/
+│   ├── RELEASE-NOTES NexOS 4.0/
+│   └── RELEASE-NOTES NexOS 5.0/
 ├── server.js                   # Express server: auth, state, chats and Gemini proxy
 ├── render.yaml                 # Render blueprint
 ├── Dockerfile                  # Container image (Node 20 Alpine)
@@ -534,8 +541,13 @@ One line per release. The linked notes have the details.
 - **4.9.1** — Intermediate refinement milestone: uniform SVG Enterprise navigation icons and Settings jump-hit search, refreshed NexOS brand vector/PWA icons (`maskable` 512px, Apple/favicon suite), updated documentation screenshots, Classic sidebar collapse/expand & compact-rail repairs, and reliability fixes across pinning limits, async note summarization, midnight Pomodoro rollover, and Recovery backup sanitization. [Notes](RELEASE-NOTES/RELEASE-NOTES%20NexOS%204.0/RELEASE-NOTES-4.9.1.md)
 - **4.9.2** — Workspace personalization (`Balanced`, `Deep Work`, `Study`, `Minimal` profiles and Focus Mode), interactive Command Center (`Ctrl+K`), two-group nested Enterprise sidebar navigation (`Workspace` and `Productivity`) with legacy migration, unified Settings Control Center with category search, non-blocking Smart Onboarding & 6-step Guided Product Tour with Contextual Hints, refreshed vector SVG & PWA icons (`nexos-icon-maskable-512.png`), Classic/Enterprise sidebar collapse & reliability fixes, and full documentation/release alignment. [Notes](RELEASE-NOTES/RELEASE-NOTES%20NexOS%204.0/RELEASE-NOTES-4.9.2.md)
 - **4.9.3** — Project Polish: deterministic chronological Recent navigation across Enterprise and Classic (with empty state, fixed 3-slot pool, Study Studio tracking, pinned-view stability, and cross-shell/cross-tab sync), unified responsive Settings Control Center card spacing and mobile header/overflow fixes across 9 viewports, repaired Classic Accent Emphasis across Google Soft and Apple Glass light/dark modes with accessible contrast and SVG/chart updates, and cross-module bug fixes across Smart Notes filters, Kanban modal/drag cleanup, live NexAI Continue parity, Undo double-tap protection, reduced-motion compliance, and Recovery backup merges. [Notes](RELEASE-NOTES/RELEASE-NOTES%20NexOS%204.0/RELEASE-NOTES-4.9.3.md)
-- **5.1.0** — Focus Reliability & Navigation Simplification: persistent session-based Focus accounting (including pause/refresh/resume, live daily totals, stable session IDs, and local-midnight splitting), flat Classic/Enterprise sidebars without Pinned or category sections, removal of the duplicate Home Study Studio shortcut, and browser-independent Horizon Node/API checks with optional CDP gating. [Notes](RELEASE-NOTES/RELEASE-NOTES%20NexOS%205.1/RELEASE-NOTES-5.1.0.md)
+---
+
+### NexOS 5.x
+
 - **5.0.0** — Project Horizon: mobile-first UX/UI overhaul across Classic and Enterprise shells (compact greeting, NexAI quick-ask on mobile Home including Enterprise, scrollable quick actions, compact 2×2 KPI strip, primary tasks immediately above the fold, collapsible mobile onboarding guide), reversible **Edit Home & Workspace** bottom sheet with live preview (`Reset`/`Cancel`/`Done`), mobile bottom navigation active pills and keyboard/composer auto-hide guard (`mob-keyboard-open`), mobile Kanban stage switcher tabs (`All`, `To Do`, `Progress`, `Review`, `Done` with live counts), intentional removal of sidebar `Recent` UI/tracking/schema fields with backward-compatible migration of legacy persisted preferences, Study Studio & Notes mobile safe-area clearance, and desktop (`>900px` / `>768px`) workflow preservation. [Notes](RELEASE-NOTES/RELEASE-NOTES%20NexOS%205.0/RELEASE-NOTES-5.0.0.md)
+- **5.1.0** — Focus Reliability & Navigation Simplification: persistent session-based Focus accounting (including pause/refresh/resume, live daily totals, stable session IDs, and local-midnight splitting), flat Classic/Enterprise sidebars without Pinned or category sections, removal of the duplicate Home Study Studio shortcut, and browser-independent Horizon Node/API checks with optional CDP gating. [Notes](RELEASE-NOTES/RELEASE-NOTES%20NexOS%205.0/RELEASE-NOTES-5.1.0.md)
+- **5.1.1** — Habits data view refinement (two-line titles, shared Classic/Enterprise stats strip, accessible 30-day progress rail), launch-opens-Home vs reload exact-view restoration without Dashboard flash, and Focus/bridge reliability fixes. [Notes](RELEASE-NOTES/RELEASE-NOTES%20NexOS%205.0/RELEASE-NOTES-5.1.1.md)
 
 ---
 

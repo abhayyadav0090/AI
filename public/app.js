@@ -783,6 +783,7 @@ function startGuest() {
 }
 
 async function logout() {
+  try { sessionStorage.removeItem(CLASSIC_LAST_VIEW_KEY); } catch (_) {}
   if (isGuest()) {
     // "Sign in" for guests: leave guest mode and show the sign-in screen. Guest data is kept.
     try { localStorage.removeItem(GUEST_FLAG_KEY); } catch (_) {}
@@ -1430,6 +1431,7 @@ function activateClassicStudyView() {
   const studyView = document.getElementById('view-study');
   if (studyView) studyView.classList.add('active');
   document.documentElement.removeAttribute('data-nexos-boot-view');
+  document.getElementById('nexos-view-boot-style')?.remove();
   const navStudy = document.getElementById('nav-study');
   if (navStudy) { navStudy.classList.add('active'); navStudy.setAttribute('aria-current', 'page'); }
   document.querySelectorAll('[data-bnav]').forEach(b => { b.classList.remove('active'); b.setAttribute('aria-current', 'false'); });
@@ -1449,19 +1451,49 @@ function activateClassicStudyView() {
   setTimeout(syncClassicStudyFit, 200);
 }
 
-const CLASSIC_LAST_VIEW_KEY = 'nexos_last_view_classic_v1';
+const CLASSIC_LAST_VIEW_KEY = 'nexos_session_view_classic_v1';
+function isClassicReloadNavigation() {
+  try {
+    const entries = window.performance && typeof window.performance.getEntriesByType === 'function' ? window.performance.getEntriesByType('navigation') : null;
+    if (entries && entries.length && entries[0] && entries[0].type) return entries[0].type === 'reload';
+    if (window.performance && window.performance.navigation) return window.performance.navigation.type === 1;
+  } catch (_) {}
+  return false;
+}
 function rememberClassicView(name) {
   try {
-    if (name === 'study' || document.getElementById('view-' + name)) localStorage.setItem(CLASSIC_LAST_VIEW_KEY, name);
+    if (name === 'study' || document.getElementById('view-' + name)) sessionStorage.setItem(CLASSIC_LAST_VIEW_KEY, name);
   } catch (_) { /* View preference is optional; navigation must always work. */ }
 }
 function restoreClassicLastView() {
+  try { localStorage.removeItem('nexos_last_view_classic_v1'); } catch (_) {}
+  if (!isClassicReloadNavigation()) {
+    try { sessionStorage.removeItem(CLASSIC_LAST_VIEW_KEY); } catch (_) {}
+    document.documentElement.removeAttribute('data-nexos-boot-view');
+    document.getElementById('nexos-view-boot-style')?.remove();
+    return;
+  }
   let name = '';
-  try { name = localStorage.getItem(CLASSIC_LAST_VIEW_KEY) || ''; } catch (_) {}
-  if (!name || name === 'dashboard') return;
+  try { name = sessionStorage.getItem(CLASSIC_LAST_VIEW_KEY) || ''; } catch (_) {}
+  if (!name || name === 'dashboard') {
+    document.documentElement.removeAttribute('data-nexos-boot-view');
+    document.getElementById('nexos-view-boot-style')?.remove();
+    return;
+  }
   if (name === 'study') { openStudyStudio(); return; }
   const target = document.getElementById('view-' + name);
-  if (target && target.classList.contains('active')) return;
+  if (target && target.classList.contains('active')) {
+    document.documentElement.removeAttribute('data-nexos-boot-view');
+    document.getElementById('nexos-view-boot-style')?.remove();
+    if (name === 'analytics') renderAnalytics();
+    if (name === 'ai') {
+      updateContextPanel();
+      document.body.classList.add('nexos-ai-view-active');
+      document.documentElement.classList.add('nexos-ai-fit');
+      syncClassicAIFit();
+    }
+    return;
+  }
   if (target) switchView(name);
 }
 
@@ -1474,7 +1506,7 @@ function switchView(name) {
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(n => { n.classList.remove('active'); n.removeAttribute('aria-current'); });
   const view = document.getElementById('view-' + name);
-  if (view) { view.classList.add('active'); rememberClassicView(name); document.documentElement.removeAttribute('data-nexos-boot-view'); }
+  if (view) { view.classList.add('active'); rememberClassicView(name); document.documentElement.removeAttribute('data-nexos-boot-view'); document.getElementById('nexos-view-boot-style')?.remove(); }
   const navItem = document.querySelector(`.nav-item[data-view="${name}"]`);
   if (navItem) { navItem.classList.add('active'); navItem.setAttribute('aria-current', 'page'); }
   const breadcrumb = document.getElementById('breadcrumb');
@@ -1971,7 +2003,7 @@ function startClassicFocusSegment(now = Date.now()) {
   if (!session) return;
   if (!session.running) { session.running = true; session.activeSince = now; session.updatedAt = now; }
   persistClassicPomodoro();
-  if (stateLoadedOk && !isGuest()) saveState();
+  if (typeof stateLoadedOk !== 'undefined' && stateLoadedOk && typeof isGuest === 'function' && !isGuest() && typeof saveState === 'function') saveState();
 }
 function pauseClassicFocusSegment(now = Date.now(), persist = true) {
   if (!pomFocusSession || !pomFocusSession.running) return;
@@ -1982,21 +2014,34 @@ function pauseClassicFocusSegment(now = Date.now(), persist = true) {
   pomFocusSession.updatedAt = now;
   syncClassicFocusSessionLog(now, persist);
   persistClassicPomodoro();
-  if (stateLoadedOk && !isGuest()) saveState();
+  if (typeof stateLoadedOk !== 'undefined' && stateLoadedOk && typeof isGuest === 'function' && !isGuest() && typeof saveState === 'function') saveState();
 }
 function finishClassicFocusSession(now = Date.now(), completed = false) {
   if (!pomFocusSession) return;
-  if (pomFocusSession.running) pauseClassicFocusSegment(now, false);
+  let effectiveNow = now;
+  const activeStart = Number(pomFocusSession.activeSince) || 0;
+  const hadClosedSegments = Array.isArray(pomFocusSession.segments) && pomFocusSession.segments.some(s => s && Number(s.endAt) > Number(s.startAt));
+  if (pomFocusSession.running) {
+    if (completed && activeStart > 0 && effectiveNow <= activeStart) effectiveNow = Date.now();
+    pauseClassicFocusSegment(effectiveNow, false);
+  }
+  const elapsedAfterClose = window.NexFocusSession ? NexFocusSession.elapsedMs(pomFocusSession, effectiveNow) : 0;
+  if (completed && !hadClosedSegments && (now <= activeStart || elapsedAfterClose < 1000)) {
+    const durationMs = Math.max(60000, (Number(pomFocusSession.durationSeconds) || (pomDurations.focus || 25) * 60) * 1000);
+    const fallbackEnd = Math.max(effectiveNow, Number(pomFocusSession.createdAt) || effectiveNow, Date.now());
+    pomFocusSession.segments = [{ startAt: fallbackEnd - durationMs, endAt: fallbackEnd }];
+    effectiveNow = fallbackEnd;
+  }
   pomFocusSession.completed = !!completed;
   pomFocusSession.running = false;
   pomFocusSession.activeSince = 0;
-  pomFocusSession.updatedAt = now;
+  pomFocusSession.updatedAt = effectiveNow;
   const task = pomFocusSession.taskId ? state.tasks.find(t => t.id === pomFocusSession.taskId && t.col !== 'done') : null;
-  syncClassicFocusSessionLog(now, true);
+  syncClassicFocusSessionLog(effectiveNow, true);
   if (completed && task) focusPromptId = task.id;
   pomFocusSession = null;
   persistClassicPomodoro();
-  if (stateLoadedOk && !isGuest()) saveState();
+  if (typeof stateLoadedOk !== 'undefined' && stateLoadedOk && typeof isGuest === 'function' && !isGuest() && typeof saveState === 'function') saveState();
   renderFocusTask();
 }
 function checkpointClassicFocusSession(now = Date.now()) {
@@ -2005,11 +2050,15 @@ function checkpointClassicFocusSession(now = Date.now()) {
   lastFocusLogFlushAt = now;
   syncClassicFocusSessionLog(now, true);
   persistClassicPomodoro();
-  if (stateLoadedOk && !isGuest()) saveState();
+  if (typeof stateLoadedOk !== 'undefined' && stateLoadedOk && typeof isGuest === 'function' && !isGuest() && typeof saveState === 'function') saveState();
 }
 
 function persistClassicPomodoro(extra = {}) {
-  state.activeFocusSession = pomFocusSession ? JSON.parse(JSON.stringify(pomFocusSession)) : { cleared: true, updatedAt: Date.now() };
+  if (pomFocusSession) {
+    state.activeFocusSession = JSON.parse(JSON.stringify(pomFocusSession));
+  } else if (!extra.preserveClearedAt || !(state.activeFocusSession && state.activeFocusSession.cleared)) {
+    state.activeFocusSession = { cleared: true, updatedAt: Date.now() };
+  }
   try {
     const prev = JSON.parse(localStorage.getItem(CLASSIC_POMO_KEY) || 'null') || {};
     localStorage.setItem(CLASSIC_POMO_KEY, JSON.stringify({
@@ -2022,17 +2071,24 @@ function persistClassicPomodoro(extra = {}) {
       focusTaskId: focusTaskId || '',
       durations: { ...pomDurations },
       lastCompletedEndAt: extra.lastCompletedEndAt ?? (prev.lastCompletedEndAt || 0),
-      updatedAt: Date.now()
+      updatedAt: extra.updatedAt ?? Date.now()
     }));
   } catch (_) {}
 }
 
 function restoreClassicPomodoro() {
-  let saved = null;
-  try { saved = JSON.parse(localStorage.getItem(CLASSIC_POMO_KEY) || 'null'); } catch (_) {}
-  if (!saved || typeof saved !== 'object') return;
-  if (!Number.isFinite(saved.updatedAt) || (Date.now() - saved.updatedAt > 12 * 3600 * 1000 && !saved.focusSession)) return;
-  if (!state.profile && saved.durations && typeof saved.durations === 'object') {
+  let rawSaved = null;
+  try { rawSaved = JSON.parse(localStorage.getItem(CLASSIC_POMO_KEY) || 'null'); } catch (_) {}
+  const now = Date.now();
+  const savedFresh = rawSaved && typeof rawSaved === 'object' && Number.isFinite(rawSaved.updatedAt)
+    && (now - rawSaved.updatedAt <= 12 * 3600 * 1000 || rawSaved.focusSession);
+  const saved = savedFresh ? rawSaved : null;
+  const rawCloud = state.activeFocusSession && typeof state.activeFocusSession === 'object' ? state.activeFocusSession : null;
+  const cloudFresh = rawCloud && (rawCloud.cleared || !Number.isFinite(rawCloud.updatedAt) || (now - rawCloud.updatedAt <= 12 * 3600 * 1000));
+  const cloudFocus = cloudFresh ? rawCloud : null;
+  if (!saved && (!cloudFocus || cloudFocus.cleared)) return;
+
+  if (saved && !state.profile && saved.durations && typeof saved.durations === 'object') {
     const f = document.getElementById('focus-duration');
     const sh = document.getElementById('short-duration');
     const lg = document.getElementById('long-duration');
@@ -2042,36 +2098,121 @@ function restoreClassicPomodoro() {
     // Restoring saved duration settings must not overwrite the checkpoint being restored below.
     updateDurations({ persist: false });
   }
-  const mode = ['focus', 'short', 'long'].includes(saved.mode) ? saved.mode : 'focus';
+  const cloudAt = Number(cloudFocus?.updatedAt) || 0;
+  const localFocus = saved && saved.focusSession && typeof saved.focusSession === 'object' ? saved.focusSession : null;
+  const localAt = Number(localFocus?.updatedAt) || 0;
+  const cloudWins = Boolean(cloudFocus && (!localFocus || cloudAt > localAt));
+  const restoredFocus = cloudWins ? cloudFocus : localFocus;
+  const savedMode = saved && ['focus', 'short', 'long'].includes(saved.mode) ? saved.mode : 'focus';
+  let mode = (cloudWins && restoredFocus && !restoredFocus.cleared && (!saved || cloudAt >= (Number(saved.updatedAt) || 0))) ? 'focus' : savedMode;
+
   pomState.mode = mode;
-  pomState.sessionCount = Math.max(0, Number(saved.sessionCount) || 0);
-  const cloudFocus = state.activeFocusSession && typeof state.activeFocusSession === 'object' ? state.activeFocusSession : null;
-  const localFocus = saved.focusSession && typeof saved.focusSession === 'object' ? saved.focusSession : null;
-  const restoredFocus = (Number(cloudFocus?.updatedAt) || 0) > (Number(localFocus?.updatedAt) || 0) ? cloudFocus : localFocus;
-  if (restoredFocus?.cleared) {
+  if (saved) pomState.sessionCount = Math.max(0, Number(saved.sessionCount) || 0);
+
+  const alreadyLoggedDone = restoredFocus && restoredFocus.id
+    && (Array.isArray(state.pomodoroLog) ? state.pomodoroLog : []).some(l => l && l.sessionId === restoredFocus.id && l.completed);
+  if (restoredFocus?.cleared || alreadyLoggedDone) {
     pomFocusSession = null;
+    if (cloudWins && mode === 'focus') {
+      clearInterval(pomTimer);
+      pomState.running = false;
+      pomState.endAt = 0;
+      pomState.remaining = (pomDurations.focus || 25) * 60;
+      const btn = document.getElementById('pomo-play-btn'), miniBtn = document.getElementById('mini-play-btn');
+      if (btn) btn.textContent = '\u25B6';
+      if (miniBtn) miniBtn.textContent = '\u25B6';
+      document.querySelectorAll('.pomo-tab').forEach(t => t.classList.remove('active'));
+      document.getElementById('tab-' + mode)?.classList.add('active');
+      persistClassicPomodoro({ preserveClearedAt: true, updatedAt: cloudAt || now });
+      renderPomTimer();
+      renderFocusTask();
+      return;
+    }
   } else if (restoredFocus && restoredFocus.id && Array.isArray(restoredFocus.segments)) {
     pomFocusSession = JSON.parse(JSON.stringify(restoredFocus));
-  } else if (!restoredFocus && mode === 'focus' && Number.isFinite(saved.remaining) && saved.remaining < (pomDurations.focus * 60)) {
+    if (cloudWins && Number(pomFocusSession.durationSeconds) >= 60) {
+      pomDurations.focus = Math.max(1, Math.round(Number(pomFocusSession.durationSeconds) / 60));
+    }
+  } else if (!restoredFocus && mode === 'focus' && saved && Number.isFinite(saved.remaining) && saved.remaining < (pomDurations.focus * 60)) {
     const elapsed = Math.max(0, pomDurations.focus * 60 - Number(saved.remaining));
-    const end = Number(saved.updatedAt) || Date.now();
+    const end = Number(saved.updatedAt) || now;
     pomFocusSession = { id: 'focus_legacy_' + uid(), mode: 'focus', durationSeconds: pomDurations.focus * 60, segments: elapsed > 0 ? [{ startAt: end - elapsed * 1000, endAt: end }] : [], activeSince: 0, running: false, completed: false, taskId: saved.focusTaskId || '', createdAt: end - elapsed * 1000, updatedAt: end };
+  } else if (!cloudFocus) {
+    pomFocusSession = null;
   }
+
   document.querySelectorAll('.pomo-tab').forEach(t => t.classList.remove('active'));
   document.getElementById('tab-' + mode)?.classList.add('active');
-  if (saved.focusTaskId && state.tasks.some(t => t && t.id === saved.focusTaskId && t.col !== 'done')) {
-    focusTaskId = saved.focusTaskId;
+  const candidateTaskId = (cloudWins && pomFocusSession && pomFocusSession.taskId) || (saved && saved.focusTaskId) || '';
+  if (candidateTaskId && state.tasks.some(t => t && t.id === candidateTaskId && t.col !== 'done')) {
+    focusTaskId = candidateTaskId;
   }
-  if (saved.running && Number(saved.endAt) > 0) {
-    const left = Math.ceil((Number(saved.endAt) - Date.now()) / 1000);
+
+  if (mode === 'focus' && pomFocusSession) {
+    const focusTotalSec = Math.max(60, Number(pomFocusSession.durationSeconds) || (pomDurations.focus || 25) * 60);
+    if (pomFocusSession.running && Number(pomFocusSession.activeSince) > 0) {
+      const elapsedMs = window.NexFocusSession ? NexFocusSession.elapsedMs(pomFocusSession, now) : Math.max(0, now - Number(pomFocusSession.activeSince));
+      const left = Math.ceil((focusTotalSec * 1000 - elapsedMs) / 1000);
+      if (left > 0) {
+        pomState.remaining = left;
+        pomState.endAt = now + left * 1000;
+        pomState.running = true;
+        checkpointClassicFocusSession(now);
+        const btn = document.getElementById('pomo-play-btn'), miniBtn = document.getElementById('mini-play-btn');
+        if (btn) btn.textContent = '\u23F8';
+        if (miniBtn) miniBtn.textContent = '\u23F8';
+        clearInterval(pomTimer);
+        pomTimer = setInterval(pomTick, 250);
+        if (cloudWins) persistClassicPomodoro({ updatedAt: cloudAt || now });
+        renderPomTimer();
+        renderFocusTask();
+        return;
+      }
+      const closedMs = (Array.isArray(pomFocusSession.segments) ? pomFocusSession.segments : []).reduce((s, seg) => {
+        const a = Number(seg && seg.startAt), b = Number(seg && seg.endAt);
+        return s + (Number.isFinite(a) && Number.isFinite(b) && b > a ? b - a : 0);
+      }, 0);
+      const naturalEndAt = Number(pomFocusSession.activeSince) + Math.max(0, focusTotalSec * 1000 - closedMs);
+      if (Number(saved && saved.lastCompletedEndAt) !== naturalEndAt) {
+        pomState.running = true;
+        pomState.endAt = naturalEndAt;
+        pomState.remaining = 0;
+        pomSessionComplete(true);
+        renderFocusTask();
+        return;
+      }
+    } else {
+      clearInterval(pomTimer);
+      pomState.running = false;
+      pomState.endAt = 0;
+      const btn = document.getElementById('pomo-play-btn'), miniBtn = document.getElementById('mini-play-btn');
+      if (btn) btn.textContent = '\u25B6';
+      if (miniBtn) miniBtn.textContent = '\u25B6';
+      const elapsedMs = window.NexFocusSession ? NexFocusSession.elapsedMs(pomFocusSession, now) : 0;
+      const computedRemaining = Math.max(0, focusTotalSec - Math.round(elapsedMs / 1000));
+      if (!cloudWins && saved && Number.isFinite(saved.remaining) && saved.remaining > 0 && Math.abs(saved.remaining - computedRemaining) <= 1) {
+        pomState.remaining = Math.min(focusTotalSec, saved.remaining);
+      } else {
+        pomState.remaining = computedRemaining;
+      }
+      syncClassicFocusSessionLog(now, false);
+      if (cloudWins) persistClassicPomodoro({ updatedAt: cloudAt || now });
+      renderPomTimer();
+      renderFocusTask();
+      return;
+    }
+  }
+
+  if (saved && saved.running && Number(saved.endAt) > 0) {
+    const left = Math.ceil((Number(saved.endAt) - now) / 1000);
     if (left > 0) {
       pomState.remaining = left;
       pomState.endAt = Number(saved.endAt);
       pomState.running = true;
       if (mode === 'focus') {
-        if (!pomFocusSession) pomFocusSession = { id: 'focus_' + uid(), mode: 'focus', durationSeconds: pomDurations.focus * 60, segments: [], activeSince: Number(saved.endAt) - pomDurations.focus * 60000, running: true, completed: false, taskId: saved.focusTaskId || '', createdAt: Number(saved.endAt) - pomDurations.focus * 60000, updatedAt: Date.now() };
+        if (!pomFocusSession) pomFocusSession = { id: 'focus_' + uid(), mode: 'focus', durationSeconds: pomDurations.focus * 60, segments: [], activeSince: Number(saved.endAt) - pomDurations.focus * 60000, running: true, completed: false, taskId: saved.focusTaskId || '', createdAt: Number(saved.endAt) - pomDurations.focus * 60000, updatedAt: now };
         if (!pomFocusSession.running || !Number(pomFocusSession.activeSince)) { pomFocusSession.running = true; pomFocusSession.activeSince = Number(saved.endAt) - Math.max(0, (pomDurations.focus * 60 - left)) * 1000; }
-        checkpointClassicFocusSession(Date.now());
+        checkpointClassicFocusSession(now);
       }
       const btn = document.getElementById('pomo-play-btn'), miniBtn = document.getElementById('mini-play-btn');
       if (btn) btn.textContent = '\u23F8';
@@ -2096,10 +2237,10 @@ function restoreClassicPomodoro() {
       return;
     }
   }
-  if (Number.isFinite(saved.remaining) && saved.remaining > 0) {
+  if (saved && Number.isFinite(saved.remaining) && saved.remaining > 0) {
     pomState.remaining = Math.min((pomDurations[mode] || 25) * 60, saved.remaining);
   }
-  if (pomFocusSession) syncClassicFocusSessionLog(Date.now(), false);
+  if (pomFocusSession) syncClassicFocusSessionLog(now, false);
   renderPomTimer();
   renderFocusTask();
 }
@@ -2240,6 +2381,7 @@ function pomSessionComplete(fromRestore = false) {
   if (btn) btn.textContent = '▶';
   if (miniBtn) miniBtn.textContent = '▶';
   if (pomState.mode === 'focus') {
+    if (!pomFocusSession) ensureClassicFocusSession(finishedEndAt || Date.now());
     finishClassicFocusSession(finishedEndAt || Date.now(), true);
     if (finishedEndAt) persistClassicPomodoro({ lastCompletedEndAt: finishedEndAt });
     const todayKey = today();
@@ -2861,11 +3003,47 @@ function ensureClassicChartLibrary() {
     const script = document.createElement('script');
     script.src = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js';
     script.async = true;
-    script.onload = () => resolve(!!window.Chart);
+    script.onload = () => { if (!window.Chart) classicChartLoadPromise = null; resolve(!!window.Chart); };
     script.onerror = () => { classicChartLoadPromise = null; resolve(false); };
     document.head.appendChild(script);
   });
   return classicChartLoadPromise;
+}
+
+function renderClassicOfflineCharts(days) {
+  const doneTotal = state.tasks.filter(t => t && t.col === 'done').length;
+  const openTotal = state.tasks.filter(t => t && t.col !== 'done').length;
+  const overdueTotal = state.tasks.filter(t => t && t.col !== 'done' && t.due && t.due < today()).length;
+  const totalFocusRange = (() => {
+    let sum = 0;
+    for (let i = days - 1; i >= 0; i--) {
+      const d = new Date(); d.setDate(d.getDate() - i); const k = dateKey(d);
+      sum += (Array.isArray(state.pomodoroLog) ? state.pomodoroLog : []).filter(l => l && l.date === k).reduce((s, l) => s + (Number(l.minutes) || 0), 0);
+    }
+    return sum;
+  })();
+  const fmtFocus = typeof NexFocusSession !== 'undefined' && NexFocusSession && typeof NexFocusSession.formatMinutes === 'function'
+    ? NexFocusSession.formatMinutes(totalFocusRange)
+    : String(Math.round(totalFocusRange * 100) / 100);
+  const summaryByChart = {
+    focusChart: `${fmtFocus} min deep focus across last ${days} days`,
+    taskDonut: `${openTotal} open${overdueTotal ? ` (${overdueTotal} overdue)` : ''} · ${doneTotal} completed`,
+    velocityChart: `${doneTotal} completed tasks recorded`
+  };
+  ['focusChart', 'taskDonut', 'velocityChart'].forEach(id => {
+    const canvas = document.getElementById(id);
+    const parent = canvas && canvas.parentElement;
+    if (parent) {
+      canvas.style.display = 'none';
+      parent.classList.add('is-offline');
+      parent.querySelectorAll('.chart-unavailable, .offline-chart-stat').forEach(el => el.remove());
+      const msg = document.createElement('div'); msg.className = 'chart-unavailable empty-state';
+      msg.textContent = 'Charts could not load. Check your connection and refresh.';
+      const note = document.createElement('div'); note.className = 'offline-chart-stat';
+      note.textContent = summaryByChart[id] || '';
+      parent.append(msg, note);
+    }
+  });
 }
 
 async function renderAnalytics() {
@@ -2873,41 +3051,13 @@ async function renderAnalytics() {
   const renderToken = ++classicAnalyticsRenderToken;
   const rawDays = parseInt(document.getElementById('analytics-range')?.value || 7, 10);
   const days = [7, 14, 30].includes(rawDays) ? rawDays : 7;
+  renderHabitBars();
+  renderProductivityScore();
+  renderWeeklyReview();
   if (!window.Chart) {
+    renderClassicOfflineCharts(days);
     const loaded = await ensureClassicChartLibrary();
-    if (renderToken !== classicAnalyticsRenderToken || !document.getElementById('view-analytics')?.classList.contains('active')) return;
-    if (!loaded) {
-      const doneTotal = state.tasks.filter(t => t && t.col === 'done').length;
-      const openTotal = state.tasks.filter(t => t && t.col !== 'done').length;
-      const overdueTotal = state.tasks.filter(t => t && t.col !== 'done' && t.due && t.due < today()).length;
-      const totalFocusRange = (() => {
-        let sum = 0;
-        for (let i = days - 1; i >= 0; i--) {
-          const d = new Date(); d.setDate(d.getDate() - i); const k = dateKey(d);
-          sum += (Array.isArray(state.pomodoroLog) ? state.pomodoroLog : []).filter(l => l && l.date === k).reduce((s, l) => s + (Number(l.minutes) || 0), 0);
-        }
-        return sum;
-      })();
-      const summaryByChart = {
-        focusChart: `${NexFocusSession.formatMinutes(totalFocusRange)} min deep focus across last ${days} days`,
-        taskDonut: `${openTotal} open${overdueTotal ? ` (${overdueTotal} overdue)` : ''} · ${doneTotal} completed`,
-        velocityChart: `${doneTotal} completed tasks recorded`
-      };
-      ['focusChart', 'taskDonut', 'velocityChart'].forEach(id => {
-        const canvas = document.getElementById(id);
-        const parent = canvas && canvas.parentElement;
-        if (parent) {
-          canvas.style.display = 'none';
-          parent.classList.add('is-offline');
-          parent.querySelectorAll('.chart-unavailable, .offline-chart-stat').forEach(el => el.remove());
-          const msg = document.createElement('div'); msg.className = 'chart-unavailable empty-state';
-          msg.textContent = 'Charts could not load. Check your connection and refresh.';
-          const note = document.createElement('div'); note.className = 'offline-chart-stat';
-          note.textContent = summaryByChart[id] || '';
-          parent.append(msg, note);
-        }
-      });
-    }
+    if (!loaded || renderToken !== classicAnalyticsRenderToken || !document.getElementById('view-analytics')?.classList.contains('active')) return;
   }
   if (window.Chart) {
     document.querySelectorAll('.chart-unavailable, .offline-chart-stat').forEach(el => el.remove());
@@ -2919,9 +3069,6 @@ async function renderAnalytics() {
     renderTaskDonut();
     renderVelocityChart(days);
   }
-  renderHabitBars();
-  renderProductivityScore();
-  renderWeeklyReview();
 }
 
 function renderFocusChart(days) {
@@ -3761,7 +3908,10 @@ function nexFocusMinutesMap(st) {
   (Array.isArray(st && st.pomodoroLog) ? st.pomodoroLog : []).forEach(l => {
     if (l && l.taskId && Number(l.minutes) > 0) out[l.taskId] = (out[l.taskId] || 0) + Number(l.minutes);
   });
-  Object.keys(out).forEach(id => { out[id] = Number(NexFocusSession.formatMinutes(out[id])); });
+  const fmt = typeof NexFocusSession !== 'undefined' && NexFocusSession && typeof NexFocusSession.formatMinutes === 'function'
+    ? v => Number(NexFocusSession.formatMinutes(v))
+    : v => Math.round((Number(v) || 0) * 100) / 100;
+  Object.keys(out).forEach(id => { out[id] = fmt(out[id]); });
   return out;
 }
 function nexSessionEntry(dateKey, minutes, taskId, tasks) {
@@ -5368,22 +5518,8 @@ function applyClassicAdaptiveOnBoot(options) {
     updateDurations();
   }
   applyClassicAdaptiveVisuals();
-  const calStudy = new URLSearchParams(location.search).get('study');
-  if (!calStudy && !(options && options.optimisticPainted)) {
-    const gen = state.adaptivePrefs.general;
-    let targetView = 'dashboard';
-    if (gen.startupBehavior === 'last') {
-      try {
-        const last = localStorage.getItem('nexos_classic_last_view_v1');
-        if (last && document.getElementById('view-' + last)) targetView = last;
-      } catch (_) {}
-    } else if (gen.landingView && gen.landingView !== 'dashboard') {
-      targetView = NexAdaptive.toClassicViewId(gen.landingView);
-    }
-    if (targetView && targetView !== 'dashboard' && document.getElementById('view-' + targetView)) {
-      switchView(targetView, { skipRecent: true });
-    }
-  }
+  // Fresh application launches always open Home Dashboard, even when startupBehavior='last'
+  // or a custom landingView is stored; in-session refreshes restore via restoreClassicLastView().
 }
 
 function applyClassicAdaptiveVisuals() {
