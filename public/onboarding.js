@@ -143,7 +143,7 @@
       .nex-tour-nav { display: flex; gap: 6px; align-items: center; }
 
       .nex-hint-pill {
-        position: fixed; z-index: 2800; right: 20px; bottom: 24px; width: min(340px, calc(100vw - 24px));
+        position: fixed; z-index: 2400; right: 20px; bottom: 24px; width: min(340px, calc(100vw - 24px));
         padding: 12px 14px; border-radius: 14px;
         background: var(--bg-surface, var(--surface, #1e1b26));
         backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
@@ -151,6 +151,12 @@
         box-shadow: 0 12px 30px rgba(0,0,0,.32);
         color: var(--text-main, var(--text, #f8fafc));
         font-size: 12.5px; line-height: 1.45;
+      }
+      .nex-hint-pill.is-inline {
+        position: static; z-index: auto; right: auto; left: auto; bottom: auto;
+        width: 100%; max-width: 100%; margin: 4px 0 6px;
+        box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none;
+        background: var(--bg-card, var(--surface-2, rgba(148,163,184,.08)));
       }
       .nex-hint-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; font-weight: 700; }
       .nex-hint-acts { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
@@ -161,7 +167,7 @@
       .nex-hint-link.muted { color: var(--text-muted, var(--text-3, #94a3b8)); margin-left: auto; }
       #ent-welcome-host[hidden], #classic-welcome-host[hidden] { display: none !important; }
       @media (max-width: 900px) {
-        .nex-hint-pill { left: 12px; right: 12px; bottom: calc(78px + env(safe-area-inset-bottom, 0px)); width: auto; }
+        .nex-hint-pill:not(.is-inline) { left: 12px; right: 12px; bottom: calc(78px + env(safe-area-inset-bottom, 0px)); width: auto; }
       }
       html[data-reduced-motion="1"] .nex-tour-highlight,
       html[data-reduced-motion="1"] .nex-wchoice { transition: none !important; }
@@ -715,7 +721,15 @@
 
   function maybeShowHint(hintId, opts) {
     if (typeof document === 'undefined' || !adapter || tourActive) return false;
-    if (document.getElementById('nex-welcome-card')) return false;
+    const classicSettingsOpen = Boolean(document.querySelector('#profile-modal.is-open'));
+    const entSettingsOpen = Boolean(document.querySelector('#modal-enterprise-settings.open'));
+    const inlineHost = hintId === 'settings-search'
+      ? (entSettingsOpen
+        ? document.getElementById('ent-settings-main')
+        : (classicSettingsOpen ? document.getElementById('classic-settings-toolbar') : null))
+      : null;
+    if (hintId === 'settings-search' && !inlineHost) return false;
+    if (!inlineHost && (document.getElementById('nex-welcome-card') || document.querySelector('.modal-overlay.is-open, .modal-overlay-backdrop.open'))) return false;
     const def = HINT_DEFS[hintId];
     const prefs = getPrefs();
     if (!def || !prefs) return false;
@@ -729,7 +743,7 @@
     activeHintId = hintId;
     const el = document.createElement('aside');
     el.id = 'nex-hint-pill';
-    el.className = 'nex-hint-pill';
+    el.className = inlineHost ? 'nex-hint-pill is-inline' : 'nex-hint-pill';
     el.setAttribute('role', 'status');
     el.setAttribute('aria-live', 'polite');
     el.innerHTML = `
@@ -743,7 +757,12 @@
         <button type="button" class="nex-hint-link muted" onclick="NexOnboarding.neverShowHintsAgain()">Never show tips</button>
       </div>
     `;
-    document.body.appendChild(el);
+    if (inlineHost) {
+      if (entSettingsOpen) inlineHost.prepend(el);
+      else inlineHost.appendChild(el);
+    } else {
+      document.body.appendChild(el);
+    }
     return true;
   }
 

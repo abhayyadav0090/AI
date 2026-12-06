@@ -3001,27 +3001,78 @@ function ensureClassicChartLibrary() {
   if (classicChartLoadPromise) return classicChartLoadPromise;
   classicChartLoadPromise = new Promise(resolve => {
     const script = document.createElement('script');
+    let settled = false;
+    const finishSuccess = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      if (!window.Chart) classicChartLoadPromise = null;
+      resolve(!!window.Chart);
+    };
+    const finishFailure = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      classicChartLoadPromise = null; resolve(false);
+    };
+    const timer = setTimeout(finishFailure, 7000);
     script.src = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js';
     script.async = true;
-    script.onload = () => { if (!window.Chart) classicChartLoadPromise = null; resolve(!!window.Chart); };
-    script.onerror = () => { classicChartLoadPromise = null; resolve(false); };
+    script.onload = finishSuccess;
+    script.onerror = finishFailure;
     document.head.appendChild(script);
   });
   return classicChartLoadPromise;
+}
+
+function showClassicChartsLoading() {
+  ['focusChart', 'taskDonut', 'velocityChart'].forEach(id => {
+    const canvas = document.getElementById(id);
+    const parent = canvas && canvas.parentElement;
+    if (!parent) return;
+    canvas.style.display = 'none';
+    parent.classList.remove('is-offline');
+    parent.classList.add('is-loading');
+    parent.querySelectorAll('.chart-unavailable, .offline-chart-stat, .offline-visual-bars, .chart-loading-note').forEach(el => el.remove());
+    const note = document.createElement('div');
+    note.className = 'chart-loading-note empty-state';
+    note.textContent = 'Loading chart…';
+    parent.appendChild(note);
+  });
 }
 
 function renderClassicOfflineCharts(days) {
   const doneTotal = state.tasks.filter(t => t && t.col === 'done').length;
   const openTotal = state.tasks.filter(t => t && t.col !== 'done').length;
   const overdueTotal = state.tasks.filter(t => t && t.col !== 'done' && t.due && t.due < today()).length;
-  const totalFocusRange = (() => {
-    let sum = 0;
-    for (let i = days - 1; i >= 0; i--) {
-      const d = new Date(); d.setDate(d.getDate() - i); const k = dateKey(d);
-      sum += (Array.isArray(state.pomodoroLog) ? state.pomodoroLog : []).filter(l => l && l.date === k).reduce((s, l) => s + (Number(l.minutes) || 0), 0);
-    }
-    return sum;
-  })();
+  const focusEntries = [];
+  let totalFocusRange = 0;
+  for (let i = days - 1; i >= 0; i--) {
+    const d = new Date(); d.setDate(d.getDate() - i); const k = dateKey(d);
+    const mins = (Array.isArray(state.pomodoroLog) ? state.pomodoroLog : []).filter(l => l && l.date === k).reduce((s, l) => s + (Number(l.minutes) || 0), 0);
+    totalFocusRange += mins;
+    focusEntries.push({
+      label: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+      short: d.toLocaleDateString('en-US', { weekday: 'short' }).slice(0, 2),
+      value: Number(typeof NexFocusSession !== 'undefined' && NexFocusSession ? NexFocusSession.formatMinutes(mins) : mins) || 0
+    });
+  }
+  const velEntries = [];
+  for (let i = days - 1; i >= 0; i--) {
+    const d = new Date(); d.setDate(d.getDate() - i); const k = dateKey(d);
+    const cnt = state.tasks.filter(t => t && t.doneAt && dateKey(new Date(t.doneAt)) === k).length;
+    velEntries.push({
+      label: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+      short: d.toLocaleDateString('en-US', { weekday: 'short' }).slice(0, 2),
+      value: cnt
+    });
+  }
+  const stageRows = [
+    ['To Do', state.tasks.filter(t => t && t.col === 'todo').length, 'var(--chart-todo, #8F8390)'],
+    ['In Progress', state.tasks.filter(t => t && t.col === 'inprogress').length, 'var(--chart-progress, #D4A1BE)'],
+    ['Review', state.tasks.filter(t => t && t.col === 'review').length, 'var(--chart-review, #FAA000)'],
+    ['Done', doneTotal, 'var(--chart-done, #5CC6A5)']
+  ];
   const fmtFocus = typeof NexFocusSession !== 'undefined' && NexFocusSession && typeof NexFocusSession.formatMinutes === 'function'
     ? NexFocusSession.formatMinutes(totalFocusRange)
     : String(Math.round(totalFocusRange * 100) / 100);
@@ -3030,18 +3081,68 @@ function renderClassicOfflineCharts(days) {
     taskDonut: `${openTotal} open${overdueTotal ? ` (${overdueTotal} overdue)` : ''} · ${doneTotal} completed`,
     velocityChart: `${doneTotal} completed tasks recorded`
   };
+  const buildBarsEl = (entries) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'offline-visual-bars';
+    const shown = entries.slice(-10);
+    const maxVal = Math.max(1, ...shown.map(e => e.value));
+    shown.forEach(e => {
+      const col = document.createElement('div');
+      col.className = 'offline-visual-col';
+      col.title = `${e.label}: ${e.value}`;
+      const bar = document.createElement('div');
+      bar.className = 'offline-visual-bar';
+      bar.style.height = `${Math.max(6, Math.round((e.value / maxVal) * 100))}%`;
+      const lbl = document.createElement('span');
+      lbl.className = 'offline-visual-lbl';
+      lbl.textContent = e.short;
+      col.append(bar, lbl);
+      wrap.appendChild(col);
+    });
+    return wrap;
+  };
+  const buildStageListEl = () => {
+    const wrap = document.createElement('div');
+    wrap.className = 'offline-visual-bars offline-stage-list';
+    const maxStage = Math.max(1, ...stageRows.map(r => r[1]));
+    stageRows.forEach(([label, count, color]) => {
+      const row = document.createElement('div');
+      row.className = 'offline-stage-row';
+      const head = document.createElement('span');
+      head.className = 'offline-stage-label';
+      const dot = document.createElement('i');
+      dot.style.background = color;
+      head.append(dot, document.createTextNode(label));
+      const track = document.createElement('span');
+      track.className = 'offline-stage-track';
+      const fill = document.createElement('span');
+      fill.className = 'offline-stage-fill';
+      fill.style.width = `${count ? Math.max(12, Math.round((count / maxStage) * 100)) : 4}%`;
+      fill.style.background = color;
+      track.appendChild(fill);
+      const val = document.createElement('strong');
+      val.textContent = String(count);
+      row.append(head, track, val);
+      wrap.appendChild(row);
+    });
+    return wrap;
+  };
   ['focusChart', 'taskDonut', 'velocityChart'].forEach(id => {
     const canvas = document.getElementById(id);
     const parent = canvas && canvas.parentElement;
     if (parent) {
       canvas.style.display = 'none';
+      parent.classList.remove('is-loading');
       parent.classList.add('is-offline');
-      parent.querySelectorAll('.chart-unavailable, .offline-chart-stat').forEach(el => el.remove());
+      parent.querySelectorAll('.chart-unavailable, .offline-chart-stat, .offline-visual-bars, .chart-loading-note').forEach(el => el.remove());
+      const visual = id === 'taskDonut'
+        ? buildStageListEl()
+        : buildBarsEl(id === 'focusChart' ? focusEntries : velEntries);
       const msg = document.createElement('div'); msg.className = 'chart-unavailable empty-state';
-      msg.textContent = 'Charts could not load. Check your connection and refresh.';
+      msg.textContent = 'Chart preview (offline summary)';
       const note = document.createElement('div'); note.className = 'offline-chart-stat';
       note.textContent = summaryByChart[id] || '';
-      parent.append(msg, note);
+      parent.append(visual, msg, note);
     }
   });
 }
@@ -3055,15 +3156,19 @@ async function renderAnalytics() {
   renderProductivityScore();
   renderWeeklyReview();
   if (!window.Chart) {
-    renderClassicOfflineCharts(days);
+    showClassicChartsLoading();
     const loaded = await ensureClassicChartLibrary();
-    if (!loaded || renderToken !== classicAnalyticsRenderToken || !document.getElementById('view-analytics')?.classList.contains('active')) return;
+    if (renderToken !== classicAnalyticsRenderToken || !document.getElementById('view-analytics')?.classList.contains('active')) return;
+    if (!loaded) {
+      renderClassicOfflineCharts(days);
+      return;
+    }
   }
   if (window.Chart) {
-    document.querySelectorAll('.chart-unavailable, .offline-chart-stat').forEach(el => el.remove());
+    document.querySelectorAll('.chart-unavailable, .offline-chart-stat, .offline-visual-bars, .chart-loading-note').forEach(el => el.remove());
     ['focusChart', 'taskDonut', 'velocityChart'].forEach(id => {
       const c = document.getElementById(id);
-      if (c) { c.style.display = ''; c.parentElement?.classList.remove('is-offline'); }
+      if (c) { c.style.display = ''; c.parentElement?.classList.remove('is-offline', 'is-loading'); }
     });
     renderFocusChart(days);
     renderTaskDonut();
@@ -4213,6 +4318,9 @@ function openProfile() {
   const modal = document.getElementById('profile-modal');
   if (!modal || !currentUser) return;
   renderProfile();
+  if (typeof NexOnboarding !== 'undefined' && document.querySelector('#nex-hint-pill:not(.is-inline)')) {
+    NexOnboarding.dismissActiveHint(false);
+  }
   applySettingsLayout();
   closeSidebar(); // closes the drawer, its backdrop and the scroll lock together
   modal.classList.add('is-open');
@@ -4220,7 +4328,11 @@ function openProfile() {
 
 function closeProfile(event) {
   if (!event || event.target?.id === 'profile-modal' || event.target?.closest?.('.modal-close')) {
-    document.getElementById('profile-modal')?.classList.remove('is-open');
+    const modal = document.getElementById('profile-modal');
+    if (modal && typeof NexOnboarding !== 'undefined' && modal.querySelector('#nex-hint-pill')) {
+      NexOnboarding.dismissActiveHint(false);
+    }
+    modal?.classList.remove('is-open');
   }
 }
 

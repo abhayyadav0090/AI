@@ -83,9 +83,9 @@ assert.equal(classicJs.includes("NexAdaptive.togglePin(getClassicAdaptivePrefs()
 assert.equal(enterpriseHtml.includes("NexAdaptive.togglePin(getEnterpriseAdaptivePrefs()"), false, 'Enterprise sidebar pin controls removed');
 
 const sw = fs.readFileSync(require('node:path').join(__dirname, '../public/sw.js'), 'utf8');
-assert.equal(classicHtml.includes('focus-session.js?v=5.1.1'), true, 'Classic loads the shared Focus session helper');
-assert.equal(enterpriseHtml.includes('focus-session.js?v=5.1.1'), true, 'Enterprise loads the shared Focus session helper');
-assert.equal(sw.includes("'/focus-session.js?v=5.1.1'"), true, 'Service Worker precaches the shared Focus session helper');
+assert.equal(classicHtml.includes('focus-session.js?v=5.1.2'), true, 'Classic loads the shared Focus session helper');
+assert.equal(enterpriseHtml.includes('focus-session.js?v=5.1.2'), true, 'Enterprise loads the shared Focus session helper');
+assert.equal(sw.includes("'/focus-session.js?v=5.1.2'"), true, 'Service Worker precaches the shared Focus session helper');
 assert.equal(classicJs.includes('focusSession: pomFocusSession ? JSON.parse(JSON.stringify(pomFocusSession)) : null'), true, 'Classic persists the active Focus session with its timer');
 assert.equal(enterpriseHtml.includes('focusSession: enterpriseFocusSession ? JSON.parse(JSON.stringify(enterpriseFocusSession)) : null'), true, 'Enterprise persists the active Focus session with its timer');
 assert.equal(classicJs.includes('pauseClassicFocusSegment(Date.now(), true)'), true, 'Classic pause immediately flushes Focus time');

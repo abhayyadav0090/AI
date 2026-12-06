@@ -202,8 +202,18 @@ html[data-design] .btn-round { background: var(--accent-fill); color: var(--on-a
 html[data-design] .btn-pair { display: inline-flex; gap: 6px; }
 html[data-design] .link-btn { border: 0; background: none; color: var(--accent); text-decoration: underline; padding: 0; font: inherit; }
 html[data-design] .input-inline, html[data-design] .select-inline, html[data-design] .modal-input, html[data-design] .chat-textarea, html[data-design] .inline-label input { height: 40px; padding: 0 14px; background: var(--surface); color: var(--text); border: 1px solid var(--outline-strong); border-radius: var(--radius-md); font-size: 14px; }
+html[data-design] select.select-inline, html[data-design] select.modal-input {
+  appearance: none; -webkit-appearance: none;
+  padding: 0 36px 0 14px;
+  line-height: 38px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%238e94a0' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 12px 12px;
+}
 html[data-design] .modal-textarea, html[data-design] .chat-textarea { height: auto; padding: 10px 14px; }
-html[data-design="google"] .input-inline, html[data-design="google"] .select-inline { border-radius: 999px; padding: 0 18px; }
+html[data-design="google"] .input-inline { border-radius: 999px; padding: 0 18px; }
+html[data-design="google"] .select-inline { border-radius: 999px; padding: 0 38px 0 18px; background-position: right 14px center; }
 html[data-design] .input-inline:focus, html[data-design] .select-inline:focus, html[data-design] .modal-input:focus, html[data-design] .chat-textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); outline: none; }
 html[data-design] input[type="checkbox"] { accent-color: var(--accent-fill); }
 html[data-design] .chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
@@ -660,6 +670,7 @@ html[data-design="apple"] .btn-danger { border-radius: 999px; border-width: 0; b
 html[data-design="apple"] .chip, html[data-design="apple"] .prompt-chip { background: var(--g-bg-strong); border: 1px solid var(--g-line); border-radius: 999px; box-shadow: var(--shadow-1); }
 html[data-design="apple"] .input-inline, html[data-design="apple"] .select-inline, html[data-design="apple"] .modal-input, html[data-design="apple"] .chat-textarea, html[data-design="apple"] .inline-label input { background: var(--surface-2); border: 1px solid transparent; border-radius: 14px; }
 html[data-design="apple"] .input-inline, html[data-design="apple"] .select-inline { border-radius: 999px; }
+html[data-design="apple"] .select-inline { padding: 0 38px 0 18px; background-position: right 14px center; }
 html[data-design="apple"] .input-inline:focus, html[data-design="apple"] .select-inline:focus, html[data-design="apple"] .modal-input:focus, html[data-design="apple"] .chat-textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 28%, transparent); }
 html[data-design="apple"] .ask-box { background: var(--g-bg); border: 1px solid var(--g-line); box-shadow: var(--g-shadow); -webkit-backdrop-filter: var(--g-blur); backdrop-filter: var(--g-blur); border-radius: 30px; }
 html[data-design="apple"] .ask-box:focus-within { background: var(--g-bg-strong); border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 24%, transparent); }
@@ -902,16 +913,16 @@ html[data-design="apple"] .focus-mode-hud { background: var(--g-bg-strong); bord
   html[data-design] .bottom-nav { grid-template-columns: repeat(5, minmax(0, 1fr)); transition: transform 0.16s ease; }
   html[data-design] .bottom-nav button { min-width: 0; padding: 0 2px; }
   html[data-design] .bottom-nav button span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  html[data-design] .hero { margin: 0 0 6px !important; max-width: none; }
+  html[data-design] .hero { margin: 0 0 2px !important; max-width: none; }
   html[data-design] .hero-date { font-size: 11px; margin: 0; }
   html[data-design] .hero-title,
-  html[data-design="apple"] .hero-title { font-size: clamp(19px, 5vw, 22px) !important; font-weight: 700; line-height: 1.15; margin-bottom: 6px !important; padding-bottom: 0 !important; }
-  html[data-design] .ask-box { min-height: 40px; padding: 2px 4px 2px 12px; }
-  html[data-design] .chip-row { flex-wrap: nowrap; overflow-x: auto; gap: 6px; margin-top: 6px; padding-bottom: 2px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-  html[data-design] .chip-row::-webkit-scrollbar { display: none; }
-  html[data-design] .chip-row .chip { flex: 0 0 auto; min-height: 32px; padding: 4px 10px; font-size: 11.5px; }
-  html[data-design] .stats-grid { gap: 6px !important; margin-bottom: 8px !important; }
-  html[data-design] .stat-card { padding: 7px 10px !important; border-radius: 12px !important; }
+  html[data-design="apple"] .hero-title { font-size: clamp(18px, 4.8vw, 21px) !important; font-weight: 700; line-height: 1.12; margin-bottom: 3px !important; padding-bottom: 0 !important; }
+  html[data-design] .ask-box { min-height: 36px; padding: 2px 4px 2px 12px; }
+  html[data-design] .chip-row { flex-wrap: wrap; overflow: visible; gap: 4px 5px; margin-top: 4px; }
+  html[data-design] .chip-row .chip { flex: 0 0 auto; height: 32px; min-height: 32px; padding: 0 8px; gap: 4px; font-size: 11px; }
+  html[data-design] .chip .ic { width: 13px; height: 13px; }
+  html[data-design] .stats-grid { gap: 4px !important; margin-bottom: 5px !important; }
+  html[data-design] .stat-card { padding: 5px 10px !important; border-radius: 12px !important; }
   html[data-design] .stat-value { font-size: 18px !important; line-height: 1.1; margin: 0; }
   html[data-design] #classic-dashboard-widgets .widget { padding: 11px 12px !important; border-radius: 16px !important; }
 }

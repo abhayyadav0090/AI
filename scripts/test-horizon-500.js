@@ -111,24 +111,27 @@ function runReleaseAndUnitChecks() {
   const studyJs = fs.readFileSync(path.join(ROOT, 'public', 'study.js'), 'utf8');
   const releaseNotes510Path = path.join(ROOT, 'RELEASE-NOTES', 'RELEASE-NOTES NexOS 5.0', 'RELEASE-NOTES-5.1.0.md');
   const releaseNotes511Path = path.join(ROOT, 'RELEASE-NOTES', 'RELEASE-NOTES NexOS 5.0', 'RELEASE-NOTES-5.1.1.md');
+  const releaseNotes512Path = path.join(ROOT, 'RELEASE-NOTES', 'RELEASE-NOTES NexOS 5.0', 'RELEASE-NOTES-5.1.2.md');
 
-  assert.equal(pkg.version, '5.1.1', 'package.json must declare version 5.1.1');
-  assert.equal(lock.version, '5.1.1', 'package-lock.json must declare version 5.1.1');
-  assert.equal(lock.packages[''].version, '5.1.1', 'package-lock root package must declare 5.1.1');
+  assert.equal(pkg.version, '5.1.2', 'package.json must declare version 5.1.2');
+  assert.equal(lock.version, '5.1.2', 'package-lock.json must declare version 5.1.2');
+  assert.equal(lock.packages[''].version, '5.1.2', 'package-lock root package must declare 5.1.2');
   assert.ok(pkg.scripts.test.includes('node scripts/test-horizon-500.js'), 'npm test script runs test-horizon-500.js');
   assert.ok(pkg.scripts.test.includes('node scripts/test-focus-session-510.js'), 'npm test script runs Focus session regression tests');
-  assert.ok(compose.includes('com.nexos.version=5.1.1'), 'docker-compose label aligned to 5.1.1');
-  assert.ok(readme.includes('Current source release: 5.1.1.'), 'README identifies 5.1.1 as current release');
+  assert.ok(compose.includes('com.nexos.version=5.1.2'), 'docker-compose label aligned to 5.1.2');
+  assert.ok(readme.includes('Current source release: 5.1.2.'), 'README identifies 5.1.2 as current release');
   assert.ok(readme.includes('[Notes](RELEASE-NOTES/RELEASE-NOTES%20NexOS%205.0/RELEASE-NOTES-5.1.0.md)'), 'README links 5.1.0 release notes');
   assert.ok(readme.includes('[Notes](RELEASE-NOTES/RELEASE-NOTES%20NexOS%205.0/RELEASE-NOTES-5.1.1.md)'), 'README links 5.1.1 release notes');
-  assert.ok(fs.existsSync(releaseNotes510Path) && fs.existsSync(releaseNotes511Path), 'RELEASE-NOTES-5.1.0.md and RELEASE-NOTES-5.1.1.md exist in RELEASE-NOTES NexOS 5.0');
+  assert.ok(readme.includes('[Notes](RELEASE-NOTES/RELEASE-NOTES%20NexOS%205.0/RELEASE-NOTES-5.1.2.md)'), 'README links 5.1.2 release notes');
+  assert.ok(fs.existsSync(releaseNotes510Path) && fs.existsSync(releaseNotes511Path) && fs.existsSync(releaseNotes512Path), 'RELEASE-NOTES-5.1.0.md, 5.1.1.md and 5.1.2.md exist in RELEASE-NOTES NexOS 5.0');
   assert.ok(fs.readFileSync(releaseNotes510Path, 'utf8').startsWith('# NexOS 5.1.0'), 'RELEASE-NOTES-5.1.0.md header present');
   assert.ok(fs.readFileSync(releaseNotes511Path, 'utf8').startsWith('# NexOS 5.1.1'), 'RELEASE-NOTES-5.1.1.md header present');
-  assert.ok(sw.includes("const CACHE = 'nexos-shell-v49';"), 'SW cache bumped to nexos-shell-v49');
-  assert.ok(sw.includes("'/app.js?v=5.1.1'") && sw.includes("'/adaptive.js?v=5.1.1'") && sw.includes("'/study.js?v=5.1.1'") && sw.includes("'/focus-session.js?v=5.1.1'"), 'SW precaches 5.1.1 assets');
-  assert.ok(classicHtml.includes('style.css?v=5.1.1') && classicHtml.includes('app.js?v=5.1.1'), 'Classic HTML uses 5.1.1 assets');
-  assert.ok(entHtml.includes('adaptive.js?v=5.1.1') && entHtml.includes('focus-session.js?v=5.1.1') && entHtml.includes('study.js?v=5.1.1'), 'Enterprise HTML uses 5.1.1 assets');
-  assert.ok(contactHtml.includes('/style.css?v=5.1.1') && privacyHtml.includes('/style.css?v=5.1.1'), 'Contact & Privacy pages reference 5.1.1 CSS');
+  assert.ok(fs.readFileSync(releaseNotes512Path, 'utf8').startsWith('# NexOS 5.1.2'), 'RELEASE-NOTES-5.1.2.md header present');
+  assert.ok(sw.includes("const CACHE = 'nexos-shell-v50';"), 'SW cache bumped to nexos-shell-v50');
+  assert.ok(sw.includes("'/app.js?v=5.1.2'") && sw.includes("'/adaptive.js?v=5.1.2'") && sw.includes("'/study.js?v=5.1.2'") && sw.includes("'/focus-session.js?v=5.1.2'"), 'SW precaches 5.1.2 assets');
+  assert.ok(classicHtml.includes('style.css?v=5.1.2') && classicHtml.includes('app.js?v=5.1.2'), 'Classic HTML uses 5.1.2 assets');
+  assert.ok(entHtml.includes('adaptive.js?v=5.1.2') && entHtml.includes('focus-session.js?v=5.1.2') && entHtml.includes('study.js?v=5.1.2'), 'Enterprise HTML uses 5.1.2 assets');
+  assert.ok(contactHtml.includes('/style.css?v=5.1.2') && privacyHtml.includes('/style.css?v=5.1.2'), 'Contact & Privacy pages reference 5.1.2 CSS');
   assert.ok(!/v=4\.9\.3\b/.test(sw) && !/v=4\.9\.3\b/.test(classicHtml) && !/v=4\.9\.3\b/.test(entHtml), 'No leftover 4.9.3 asset queries');
   assert.ok(studyJs.includes('padding-bottom:max(76px'), 'Study Studio embedded mobile safe-area padding present');
 
@@ -450,8 +453,28 @@ async function runBrowserAndServerSuite() {
     assert.equal(clKb.fabOpacity, '0', 'mob-keyboard-open fades Classic FAB out');
     assert.equal(clKbCleared, false, 'Blurring input clears mob-keyboard-open');
 
-    // Classic Mobile narrow viewports (360x740 & 320x700) + Tablet 768x1024 + Desktop 1440x900
+    // Classic Mobile narrow viewports (375x812, 360x740 & 320x700) + Tablet 768x1024 + Desktop 1440x900
     await cdp.eval(`switchView('dashboard');`);
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 375, height: 812, deviceScaleFactor: 2, mobile: true });
+    await new Promise((r) => setTimeout(r, 120));
+    const clMob375 = await cdp.eval(`(() => {
+      const vw = window.innerWidth;
+      const homeChips = Array.from(document.querySelectorAll('#view-dashboard .chip-row .chip')).map(el => el.getBoundingClientRect());
+      switchView('kanban');
+      const stageTabs = Array.from(document.querySelectorAll('#classic-kanban-stage-tabs .stage-tab-btn')).map(el => el.getBoundingClientRect());
+      switchView('habits');
+      const selHab = getComputedStyle(document.getElementById('new-habit-color'));
+      switchView('dashboard');
+      return {
+        homeMaxRight: Math.max(...homeChips.map(r => Math.round(r.right))),
+        tabsMaxRight: Math.max(...stageTabs.map(r => Math.round(r.right))),
+        vw,
+        selectCentered: selHab.appearance === 'none' && selHab.height === '40px' && selHab.lineHeight === '38px' && selHab.paddingTop === '0px' && selHab.paddingBottom === '0px',
+      };
+    })()`);
+    assert.ok(clMob375.homeMaxRight <= clMob375.vw - 12, `Classic 375px home chips unclipped on right (maxRight=${clMob375.homeMaxRight})`);
+    assert.ok(clMob375.tabsMaxRight <= clMob375.vw - 12, `Classic 375px kanban stage tabs unclipped on right (maxRight=${clMob375.tabsMaxRight})`);
+    assert.equal(clMob375.selectCentered, true, 'Classic pill select centers text vertically with custom chevron');
     for (const [w, h, mob] of [[360, 740, true], [320, 700, true], [768, 1024, true], [1440, 900, false]]) {
       await cdp.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: mob });
       await new Promise((r) => setTimeout(r, 120));
@@ -614,6 +637,22 @@ async function runBrowserAndServerSuite() {
     assert.equal(entKb.navPointer, 'none', 'Enterprise mob-keyboard-open disables and hides mobile bottom nav');
 
     await cdp.eval(`switchNexusView('dashboard');`);
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 375, height: 812, deviceScaleFactor: 2, mobile: true });
+    await new Promise((r) => setTimeout(r, 140));
+    const entMob375 = await cdp.eval(`(() => {
+      const vw = window.innerWidth;
+      const quickChips = Array.from(document.querySelectorAll('#pane-dashboard .quick-action-chip')).map(el => el.getBoundingClientRect()).filter(r => r.width > 0);
+      switchNexusView('kanban');
+      const entTabs = Array.from(document.querySelectorAll('#ent-kanban-stage-tabs .ent-stage-tab-btn')).map(el => el.getBoundingClientRect());
+      switchNexusView('dashboard');
+      return {
+        vw,
+        quickMaxRight: Math.max(...quickChips.map(r => Math.round(r.right))),
+        tabsMaxRight: Math.max(...entTabs.map(r => Math.round(r.right))),
+      };
+    })()`);
+    assert.ok(entMob375.quickMaxRight <= entMob375.vw - 12, `Enterprise 375px quick actions unclipped on right (maxRight=${entMob375.quickMaxRight})`);
+    assert.ok(entMob375.tabsMaxRight <= entMob375.vw - 12, `Enterprise 375px kanban stage tabs unclipped on right (maxRight=${entMob375.tabsMaxRight})`);
     for (const [w, h, mob] of [[360, 740, true], [320, 700, true], [768, 1024, true], [1440, 900, false]]) {
       await cdp.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: mob });
       await new Promise((r) => setTimeout(r, 120));

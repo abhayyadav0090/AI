@@ -218,9 +218,12 @@ function contrastRatio(fgStr, bgStr) {
       // Offline analytics summary check (no Chart global in sandbox / offline)
       window.Chart = undefined;
       switchView('analytics');
+      const syncErrCount = document.querySelectorAll('#view-analytics .chart-unavailable').length;
+      const syncLoadingCount = document.querySelectorAll('#view-analytics .chart-loading-note').length;
       await renderAnalytics();
       const offlineBoxCount = document.querySelectorAll('#view-analytics .chart-unavailable').length;
       const offlineStatCount = document.querySelectorAll('#view-analytics .offline-chart-stat').length;
+      const offlineVisualCount = document.querySelectorAll('#view-analytics .offline-visual-bars').length;
 
       // Pomodoro: start running timer, check cancelClassicAutoStart on resetPomodoro, keep running for reload test
       setMode('focus');
@@ -246,8 +249,11 @@ function contrastRatio(fgStr, bgStr) {
         searchBoardCount,
         overdueBoardCount,
         overdueListCount,
+        syncErrCount,
+        syncLoadingCount,
         offlineBoxCount,
         offlineStatCount,
+        offlineVisualCount,
         pomoRunningBeforeReload,
         pomoSavedHasEndAt: Boolean(pomoSavedRaw && JSON.parse(pomoSavedRaw).endAt > Date.now()),
         autoTimerClearedOnReset,
@@ -262,7 +268,9 @@ function contrastRatio(fgStr, bgStr) {
     assert.equal(classicCheck.searchBoardCount, 1, 'Classic Kanban search filters by #ops');
     assert.equal(classicCheck.overdueBoardCount, 1, 'Classic Kanban Overdue filter isolates overdue card');
     assert.equal(classicCheck.overdueListCount, 1, 'Classic Task List View applies same Overdue filter');
-    assert.ok(classicCheck.offlineBoxCount >= 2 && classicCheck.offlineStatCount >= 2, 'Classic offline analytics shows real summary stats when Chart.js is absent');
+    assert.equal(classicCheck.syncErrCount, 0, 'Classic Analytics does not flash chart error synchronously while Chart.js loads');
+    assert.ok(classicCheck.syncLoadingCount >= 2, 'Classic Analytics shows calm loading indicator while Chart.js loads');
+    assert.ok(classicCheck.offlineBoxCount >= 2 && classicCheck.offlineStatCount >= 2 && classicCheck.offlineVisualCount >= 2, 'Classic offline analytics shows visual summary bars and real stats when Chart.js is absent');
     await cdp.send('Network.setBlockedURLs', { urls: [] });
     assert.equal(classicCheck.pomoRunningBeforeReload, true, 'Classic focusOnTask starts focus timer');
     assert.equal(classicCheck.pomoSavedHasEndAt, true, 'Classic Pomodoro persists running endAt to localStorage');

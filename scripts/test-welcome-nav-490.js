@@ -159,9 +159,9 @@ function runUnitAndMigrationChecks() {
   assert.ok(entHtml.includes('id="ent-sidebar-nav"') && !entHtml.includes('data-group="workspace"') && !entHtml.includes('data-group="productivity"'), 'Enterprise sidebar uses flat navigation container');
   assert.ok(entHtml.includes('data-view="dashboard"') && entHtml.includes('data-view="kanban"') && entHtml.includes('data-view="focus"') && entHtml.includes('id="nav-study"'), 'Enterprise flat sidebar retains all primary views and Study Studio');
   assert.equal(entHtml.includes('data-group="knowledge"'), false, 'Legacy third Knowledge group must be removed');
-  assert.ok(entHtml.includes('onboarding.js?v=5.1.1'), 'Enterprise loads onboarding.js');
+  assert.ok(entHtml.includes('onboarding.js?v=5.1.2'), 'Enterprise loads onboarding.js');
   const classicHtml = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8');
-  assert.ok(classicHtml.includes('onboarding.js?v=5.1.1'), 'Classic loads onboarding.js');
+  assert.ok(classicHtml.includes('onboarding.js?v=5.1.2'), 'Classic loads onboarding.js');
 
   console.log('Unit, migration, existing-user guard & DOM structure checks passed.');
 }
@@ -499,8 +499,24 @@ async function runBrowserJourneysSuite() {
       openEnterpriseSettingsModal('navigation');
     })()`);
     await new Promise((r) => setTimeout(r, 120));
-    const hintShown = await cdp.eval('Boolean(document.getElementById("nex-hint-pill"))');
-    assert.equal(hintShown, true, 'Navigation Settings tab triggers the valid Settings search hint');
+    const hintCheck = await cdp.eval(`(() => {
+      const hint = document.getElementById('nex-hint-pill');
+      const hr = hint ? hint.getBoundingClientRect() : null;
+      const overlapped = hr ? Array.from(document.querySelectorAll('#modal-enterprise-settings button')).filter(b => {
+        if (hint.contains(b)) return false;
+        const r = b.getBoundingClientRect();
+        return r.width > 0 && !(r.right <= hr.left || r.left >= hr.right || r.bottom <= hr.top || r.top >= hr.bottom);
+      }).length : -1;
+      return {
+        hintShown: Boolean(hint),
+        hintInline: Boolean(hint?.classList.contains('is-inline')),
+        inModal: Boolean(document.querySelector('#modal-enterprise-settings #nex-hint-pill')),
+        overlapped,
+      };
+    })()`);
+    assert.equal(hintCheck.hintShown, true, 'Navigation Settings tab triggers the valid Settings search hint');
+    assert.equal(hintCheck.hintInline && hintCheck.inModal, true, 'Settings search hint renders inline inside Enterprise Settings modal');
+    assert.equal(hintCheck.overlapped, 0, 'Settings search hint overlaps zero Enterprise Settings buttons');
     await cdp.eval('document.querySelector("#nex-hint-pill .nex-hint-link.muted")?.click();');
     const afterNever = await cdp.eval(`(() => ({
       pillRemoved: !document.getElementById('nex-hint-pill'),
@@ -591,14 +607,41 @@ async function runBrowserJourneysSuite() {
         && document.getElementById('classic-start-tour-btn')
         && document.getElementById('classic-pref-tips-enabled')
       );
+      const tipsCb = document.getElementById('classic-pref-tips-enabled');
+      if (tipsCb && !tipsCb.checked) { tipsCb.checked = true; tipsCb.dispatchEvent(new Event('change')); }
+      setClassicSettingsCat('navigation');
+      const sWrap = document.querySelector('#profile-modal .settings-search-wrap')?.getBoundingClientRect();
+      const sIc = document.querySelector('#profile-modal .settings-search-wrap .ic')?.getBoundingClientRect();
+      const hint = document.getElementById('nex-hint-pill');
+      const inModalBeforeClose = Boolean(hint?.classList.contains('is-inline') && document.querySelector('#profile-modal #nex-hint-pill'));
+      const hr = hint ? hint.getBoundingClientRect() : null;
+      const overlapped = hr ? Array.from(document.querySelectorAll('#profile-modal button')).filter(b => {
+        if (hint.contains(b)) return false;
+        const r = b.getBoundingClientRect();
+        return r.width > 0 && !(r.right <= hr.left || r.left >= hr.right || r.bottom <= hr.top || r.top >= hr.bottom);
+      }).length : -1;
+      setClassicSettingsCat('general');
+      const topGap = sWrap && sIc ? sIc.top - sWrap.top : -1;
+      const botGap = sWrap && sIc ? sWrap.bottom - sIc.bottom : -1;
+      closeProfile();
+      const cleanedOnClose = !document.getElementById('nex-hint-pill');
+      openProfile('general');
       document.getElementById('classic-start-tour-btn')?.click();
       return {
         hasControls,
+        iconCentered: topGap >= 4 && botGap >= 4 && Math.abs(topGap - botGap) <= 2,
+        classicHintInline: inModalBeforeClose,
+        overlapped,
+        cleanedOnClose,
         tourActive: NexOnboarding.isTourActive(),
         stepText: document.querySelector('#nex-tour-card .nex-tour-step')?.textContent || '',
       };
     })()`);
     assert.equal(classicCheck.hasControls && classicCheck.tourActive, true, 'Classic Settings General exposes Onboarding & Tour controls cleanly');
+    assert.equal(classicCheck.iconCentered, true, 'Classic Settings search icon is vertically centered');
+    assert.equal(classicCheck.classicHintInline, true, 'Classic Settings search hint renders inline inside #profile-modal');
+    assert.equal(classicCheck.overlapped, 0, 'Classic Settings search hint overlaps zero Settings buttons');
+    assert.equal(classicCheck.cleanedOnClose, true, 'Closing Classic Settings clears inline hint cleanly');
     assert.ok(classicCheck.stepText.includes('Step 1 of 6'), 'Classic Tour runs all 6 steps');
     await cdp.eval('NexOnboarding.nextTourStep();');
     await new Promise((r) => setTimeout(r, 200));

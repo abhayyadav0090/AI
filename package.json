@@ -1,6 +1,6 @@
 {
   "name": "nexos-ai-productivity-os",
-  "version": "5.1.1",
+  "version": "5.1.2",
   "description": "NexOS \u2014 AI-powered productivity workspace",
   "main": "server.js",
   "scripts": {
