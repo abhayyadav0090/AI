@@ -13,6 +13,7 @@ const study = require('./lib/study');
 const { dueHabitReminders, habitReminderKey, habitReminderPayload } = require('./lib/habit-reminders');
 const { dueStudyReminders, studyReminderKey, studyReminderPayload } = require('./lib/study-reminders');
 const nexaiReliability = require('./lib/nexai-reliability');
+const workspaceContext = require('./public/workspace-context');
 const compression = require('compression');
 const morgan     = require('morgan');
 const path       = require('path');
@@ -24,6 +25,7 @@ const cookieParser = require('cookie-parser');
 const { OAuth2Client } = require('google-auth-library');
 
 const app  = express();
+app.locals.workspaceContext = workspaceContext;
 const PORT = process.env.PORT || 3000;
 app.set('trust proxy', 1);
 
@@ -365,6 +367,7 @@ app.get('/api/bootstrap', requireAuth, wrap(async (req, res) => {
     state: workspace ? workspace.data : null,
     workspaceUpdatedAt: workspace?.updatedAt || null,
     workspaceRev: stateRevisionFor(workspace),
+    aiConfigured: Boolean(process.env.GEMINI_API_KEY),
   });
 }));
 
@@ -1370,8 +1373,26 @@ app.post('/api/chat', requireAuth, aiLimiter, aiDailyLimiter, express.json({ lim
     timing.historyMessages = effectiveHistory.length;
     const contents = toGeminiContents([...effectiveHistory, { role: 'user', content: text }]);
     if (files.parts.length && contents.length) contents[contents.length - 1].parts.push(...files.parts);
-    const clientSystem = typeof system === 'string' ? system.slice(0, 6000) : '';
+    const clientSystem = typeof system === 'string' ? system.slice(0, 10000) : '';
     let baseSystem = (clientSystem ? clientSystem + '\n\n' : '') + historyScopeNote({ recall, shown: history.length, complete });
+    if (mongoose.connection.readyState === 1 && !clientSystem.includes('PENDING LECTURES & STUDY STUDIO')) {
+      const studySummary = await loadUserStudyContext(req.userId);
+      if (studySummary.available && (studySummary.reviews.length || studySummary.examPlans.length || studySummary.documents.length)) {
+        const studyBlock = workspaceContext.buildWorkspaceContext({
+          state: null,
+          study: studySummary,
+          now: Date.now(),
+          dataStatus: { stateAvailable: true, studyAvailable: true },
+        }).study;
+        baseSystem += `\n\nAUTHENTICATED STUDY STUDIO CONTEXT (strictly for this user):\n`
+          + `- Due revisions (${studyBlock.dueRevisionsCount}): ${studyBlock.dueRevisions.slice(0, 20).map((r) => `"${r.topic}"`).join(', ') || 'None'}\n`
+          + `- Pending Exam Plan topics (${studyBlock.pendingExamTopicsCount}): ${studyBlock.pendingExamTopics.slice(0, 25).map((p) => `"${p.title}" (${p.planTitle})`).join(', ') || 'None'}\n`
+          + `- Uploaded Study Studio documents (${studyBlock.documentsCount}): ${studyBlock.documents.slice(0, 15).map((d) => `"${d.title}"`).join(', ') || 'None'}`;
+      }
+    }
+    if (clientSystem) {
+      baseSystem += `\n\nWORKSPACE DATA FACTUALITY: Never conflate lifetime completed tasks with today's completed tasks, preserve verbatim task/habit/lecture names, acknowledge all pending items accurately without pretending a partial list is everything, and note that Pomodoro sessions only log focus time/streak rather than completing or protecting habit streaks.`;
+    }
     if (userAskedContinue) {
       baseSystem += `\n\nCONTINUATION MODE: The user is asking you to continue your immediately preceding assistant response${rawLastSaved?.incomplete ? ' (which stopped before finishing)' : ''}. Continue seamlessly from the exact end of that previous response. Do NOT repeat, summarize, or restart any already-written headings, lists, or sentences.`;
     } else if (userReportedBug) {
@@ -1491,13 +1512,174 @@ app.delete('/api/chats/:id', requireAuth, wrap(async (req, res) => {
   res.json({ ok: true });
 }));
 
+async function loadUserStudyContext(userId) {
+  if (mongoose.connection.readyState !== 1 || !userId) {
+    return { available: false, reason: 'Study Studio database unavailable', reviews: [], examPlans: [], documents: [] };
+  }
+  try {
+    const [reviews, examPlans, documents] = await Promise.all([
+      StudyReview.find({ userId }).sort({ dueAt: 1, updatedAt: -1 }).limit(120).select('topic prompt dueAt sourcePage lastRating').lean(),
+      StudyExamPlan.find({ userId }).sort({ examDate: 1 }).limit(24).select('title subject examDate dailyMinutes topics completedTopics').lean(),
+      StudyDocument.find({ userId }).sort({ updatedAt: -1 }).limit(40).select('title originalName subject createdAt').lean(),
+    ]);
+    return { available: true, reviews, examPlans, documents };
+  } catch (err) {
+    console.warn('Could not load Study Studio context:', err && err.message);
+    return { available: false, reason: 'Could not query Study Studio data', reviews: [], examPlans: [], documents: [] };
+  }
+}
+
+app.post('/api/insights', requireAuth, aiLimiter, aiDailyLimiter, wrap(async (req, res) => {
+  res.setHeader('Cache-Control', 'private, no-store');
+  const body = req.body && typeof req.body === 'object' ? req.body : {};
+  if (body.userId && String(body.userId) !== String(req.userId)) {
+    return res.status(403).json({ error: 'Account mismatch for workspace insights.', code: 'ACCOUNT_MISMATCH' });
+  }
+  const authEmail = String((req.authUser && req.authUser.email) || '').trim().toLowerCase();
+  const clientEmail = typeof body.accountEmail === 'string' ? body.accountEmail.trim().toLowerCase() : '';
+  const clientMatchesAccount = !clientEmail || !authEmail || clientEmail === authEmail;
+  if (clientEmail && authEmail && !clientMatchesAccount) {
+    return res.status(409).json({ error: 'Session account changed. Reloading your workspace.', code: 'ACCOUNT_MISMATCH' });
+  }
+
+  let dbStateDoc = null;
+  let stateDbAvailable = mongoose.connection.readyState === 1;
+  let pushPref = null;
+  if (stateDbAvailable) {
+    try {
+      [dbStateDoc, pushPref] = await Promise.all([
+        UserState.findOne({ userId: req.userId }).select('data updatedAt rev').lean(),
+        PushPreference.findOne({ userId: req.userId }).select('timeZone').lean(),
+      ]);
+    } catch (err) {
+      console.warn('Could not load workspace state for insights:', err && err.message);
+      stateDbAvailable = false;
+    }
+  }
+
+  let resolvedState = null;
+  let stateAvailable = false;
+  if (clientMatchesAccount && body.workspaceState && typeof body.workspaceState === 'object' && !Array.isArray(body.workspaceState)) {
+    try {
+      resolvedState = sanitizeWorkspaceState(body.workspaceState);
+      stateAvailable = true;
+    } catch (err) {
+      return res.status(400).json({ error: err.message || 'Invalid workspace state.', code: 'BAD_STATE' });
+    }
+  } else if (stateDbAvailable) {
+    resolvedState = (dbStateDoc && dbStateDoc.data && typeof dbStateDoc.data === 'object') ? dbStateDoc.data : {};
+    stateAvailable = true;
+  }
+
+  const studySummary = await loadUserStudyContext(req.userId);
+  const requestedTz = typeof body.timeZone === 'string' ? body.timeZone.trim() : '';
+  const timeZone = workspaceContext.validTimeZone(requestedTz)
+    ? requestedTz
+    : (pushPref && workspaceContext.validTimeZone(pushPref.timeZone) ? pushPref.timeZone : 'Asia/Kolkata');
+  const todayKey = workspaceContext.isValidDateKey(body.todayKey) ? String(body.todayKey).trim() : '';
+  const nowMs = workspaceContext.parseTimestamp(body.nowMs) ?? Date.now();
+  const focusConfigMinutes = Number(body.focusConfigMinutes) > 0 ? Math.round(Number(body.focusConfigMinutes)) : 25;
+
+  const ctx = workspaceContext.buildWorkspaceContext({
+    state: resolvedState,
+    study: studySummary,
+    now: nowMs,
+    todayKey,
+    timeZone,
+    focusConfigMinutes,
+    dataStatus: {
+      stateAvailable,
+      studyAvailable: studySummary.available,
+    },
+  });
+
+  if (!ctx.tasks.totalCount && !ctx.habits.activeCount && !ctx.study.hasAnyStudyItems && ctx.dataStatus.stateAvailable) {
+    const emptyInsight = workspaceContext.buildGroundedLocalInsight(ctx);
+    return res.json({
+      text: emptyInsight,
+      insight: emptyInsight,
+      generatedAt: new Date(nowMs).toISOString(),
+      validated: true,
+      fallbackUsed: false,
+      contextSummary: {
+        todayKey: ctx.meta.todayKey,
+        weekStartKey: ctx.meta.weekStartKey,
+        completedTodayCount: ctx.tasks.completedTodayCount,
+        completedThisWeekCount: ctx.tasks.completedThisWeekCount,
+        completedLifetimeCount: ctx.tasks.completedLifetimeCount,
+        activeTasksCount: ctx.tasks.activeCount,
+        pendingHabitsCount: ctx.habits.pendingActionableCount,
+        pendingLecturesCount: ctx.study.pendingLectureItemsCount,
+        todayFocusMinutes: ctx.focus.todayMinutes,
+        habitStreaksAtRiskCount: ctx.streaks.habitStreaksAtRiskCount,
+      },
+    });
+  }
+
+  const { system, prompt } = workspaceContext.buildInsightPrompt(ctx);
+  try {
+    const first = await nexaiReliability.askWithAutoContinuation({
+      askOnce: (opts) => askGemini({ ...opts, returnMeta: true }),
+      system,
+      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+      maxContinuations: 1,
+    });
+    let finalText = String(first.text || '').trim();
+    let check = workspaceContext.validateInsightText(finalText, ctx);
+    let fallbackUsed = false;
+
+    if (!check.valid) {
+      const correctionPrompt = `${prompt}\n\nIMPORTANT CORRECTION NEEDED — your previous draft failed factual verification (${check.reasons.join(', ')}):\n"${finalText}"\nRewrite the 1-2 sentence insight obeying EVERY rule:\n- Tasks completed today (${ctx.meta.todayKey}): ${ctx.tasks.completedTodayCount}\n- Tasks completed lifetime all-time: ${ctx.tasks.completedLifetimeCount}\n- Focus minutes today: ${ctx.focus.todayMinutes}\n- Actionable pending habits (${ctx.habits.pendingActionableCount}): ${ctx.habits.pendingActionable.map((h) => h.name).join(', ') || 'None'}\n- Active habit streaks at risk today (${ctx.streaks.habitStreaksAtRiskCount}): ${ctx.streaks.habitStreaksAtRisk.map((h) => `${h.name} (${h.currentStreak})`).join(', ') || 'None'}\n- Pending study/lecture items (${ctx.study.pendingLectureItemsCount}): ${ctx.study.pendingLectureItems.map((l) => l.title).join(', ') || 'None'}`;
+      const second = await nexaiReliability.askWithAutoContinuation({
+        askOnce: (opts) => askGemini({ ...opts, returnMeta: true }),
+        system,
+        contents: [{ role: 'user', parts: [{ text: correctionPrompt }] }],
+        maxContinuations: 1,
+      });
+      const retryText = String(second.text || '').trim();
+      const retryCheck = workspaceContext.validateInsightText(retryText, ctx);
+      if (retryCheck.valid) {
+        finalText = retryText;
+        check = retryCheck;
+      } else {
+        finalText = workspaceContext.buildGroundedLocalInsight(ctx);
+        check = retryCheck;
+        fallbackUsed = true;
+      }
+    }
+
+    res.json({
+      text: finalText,
+      insight: finalText,
+      generatedAt: new Date(nowMs).toISOString(),
+      validated: true,
+      fallbackUsed,
+      validationReasons: fallbackUsed ? check.reasons : [],
+      contextSummary: {
+        todayKey: ctx.meta.todayKey,
+        weekStartKey: ctx.meta.weekStartKey,
+        completedTodayCount: ctx.tasks.completedTodayCount,
+        completedThisWeekCount: ctx.tasks.completedThisWeekCount,
+        completedLifetimeCount: ctx.tasks.completedLifetimeCount,
+        activeTasksCount: ctx.tasks.activeCount,
+        pendingHabitsCount: ctx.habits.pendingActionableCount,
+        pendingLecturesCount: ctx.study.pendingLectureItemsCount,
+        todayFocusMinutes: ctx.focus.todayMinutes,
+        habitStreaksAtRiskCount: ctx.streaks.habitStreaksAtRiskCount,
+      },
+    });
+  } catch (err) {
+    sendAIError(err, res);
+  }
+}));
+
 app.post('/api/complete', requireAuth, aiLimiter, aiDailyLimiter, async (req, res) => {
   const { prompt, system } = req.body || {};
   if (typeof prompt !== 'string' || !prompt.trim()) return res.status(400).json({ error: 'prompt required' });
   try {
     const result = await nexaiReliability.askWithAutoContinuation({
       askOnce: (opts) => askGemini({ ...opts, returnMeta: true }),
-      system: typeof system === 'string' ? system.slice(0, 6000) : 'You are a helpful productivity assistant.',
+      system: typeof system === 'string' ? system.slice(0, 8000) : 'You are a helpful productivity assistant.',
       contents: [{ role: 'user', parts: [{ text: prompt.slice(0, 12000) }] }],
       maxContinuations: 1,
     });

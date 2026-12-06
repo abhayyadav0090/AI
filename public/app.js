@@ -705,8 +705,72 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('pagehide', flushPendingStateOnExit);
 
 // ═══════════════════════════ AUTH ═══════════════════════════
+let classicAuthenticatedFromServer = false;
+let classicAiConfigured = false;
+let classicInsightSeq = 0;
+let classicInsightRefreshTimer = null;
+let classicLastStartedIdentity = '';
+let classicInsightMeta = { account: '', signature: '', active: false };
+let classicStudyContextCache = { identity: '', available: false, reason: 'Not loaded yet', fetchedAt: 0, reviews: [], examPlans: [], documents: [] };
+
+function classicCurrentIdentity() {
+  if (!currentUser || isGuest()) return 'guest';
+  return String(currentUser.email || currentUser._id || currentUser.id || 'user').trim().toLowerCase();
+}
+function clearClassicInsightState() {
+  classicInsightSeq++;
+  if (classicInsightRefreshTimer) { clearTimeout(classicInsightRefreshTimer); classicInsightRefreshTimer = null; }
+  classicInsightMeta = { account: '', signature: '', active: false };
+  classicStudyContextCache = { identity: '', available: false, reason: 'Not loaded yet', fetchedAt: 0, reviews: [], examPlans: [], documents: [] };
+  const text = document.getElementById('ai-insight-text');
+  if (text) text.textContent = 'Get one AI-powered insight about your day.';
+  const btn = document.querySelector('#ai-insight-bar .btn-sm');
+  if (btn) { btn.disabled = false; btn.textContent = 'Get insight'; }
+}
+async function ensureClassicStudyContext(force = false) {
+  if (isGuest() || !classicAuthenticatedFromServer) {
+    return { available: false, reason: isGuest() ? 'Guest mode does not sync Study Studio cloud data' : 'Study Studio cloud data unavailable', reviews: [], examPlans: [], documents: [] };
+  }
+  const identity = classicCurrentIdentity();
+  if (!force && classicStudyContextCache.identity === identity && (Date.now() - classicStudyContextCache.fetchedAt) < 120000) {
+    return classicStudyContextCache;
+  }
+  try {
+    const [revRes, planRes, docRes] = await Promise.all([
+      fetch('/api/study/reviews', { credentials: 'same-origin', cache: 'no-store' }),
+      fetch('/api/study/plans', { credentials: 'same-origin', cache: 'no-store' }),
+      fetch('/api/study/docs', { credentials: 'same-origin', cache: 'no-store' }),
+    ]);
+    if (identity !== classicCurrentIdentity() || isGuest()) {
+      return { available: false, reason: 'Account switched', reviews: [], examPlans: [], documents: [] };
+    }
+    if (!revRes.ok || !planRes.ok) {
+      classicStudyContextCache = { identity, available: false, reason: 'Study Studio data temporarily unavailable', fetchedAt: Date.now(), reviews: [], examPlans: [], documents: [] };
+      return classicStudyContextCache;
+    }
+    const revJson = await revRes.json().catch(() => ({}));
+    const planJson = await planRes.json().catch(() => ({}));
+    const docJson = docRes.ok ? await docRes.json().catch(() => ({})) : { docs: [] };
+    classicStudyContextCache = {
+      identity,
+      available: true,
+      reason: 'ok',
+      fetchedAt: Date.now(),
+      reviews: Array.isArray(revJson.items) ? revJson.items : [],
+      examPlans: Array.isArray(planJson.plans) ? planJson.plans : [],
+      documents: Array.isArray(docJson.docs) ? docJson.docs : [],
+    };
+    return classicStudyContextCache;
+  } catch (_) {
+    classicStudyContextCache = { identity, available: false, reason: 'Study Studio request failed', fetchedAt: Date.now(), reviews: [], examPlans: [], documents: [] };
+    return classicStudyContextCache;
+  }
+}
+
 async function checkLogin() {
   const LAST_USER = 'nexos_last_user_v1';
+  classicAuthenticatedFromServer = false;
+  classicAiConfigured = false;
   try {
     let res = await fetch('/api/bootstrap', { credentials: 'same-origin', cache: 'no-store' });
     // Support an older backend during a rolling deployment or local development.
@@ -714,6 +778,8 @@ async function checkLogin() {
     if (res.ok) {
       const payload = await res.json();
       const user = payload.user || payload;
+      classicAuthenticatedFromServer = true;
+      classicAiConfigured = Boolean(payload && payload.aiConfigured);
       if (payload.user && Object.prototype.hasOwnProperty.call(payload, 'state')) initialBootstrapPayload = payload;
       try { localStorage.setItem(LAST_USER, JSON.stringify({ name: user.name, email: user.email, picture: user.picture })); } catch (_) {}
       return user;
@@ -773,16 +839,24 @@ async function handleGoogleLogin(response) {
       const detail = await res.json().catch(() => ({}));
       throw new Error(detail.error || 'login failed');
     }
+    classicAuthenticatedFromServer = true;
+    clearClassicInsightState();
     startApp(await res.json());
   } catch (e) { errEl.textContent = 'Sign-in failed. ' + (e.message && e.message !== 'login failed' ? e.message + '. ' : '') + 'Please try again.'; }
 }
 
 function startGuest() {
+  classicAuthenticatedFromServer = false;
+  classicAiConfigured = false;
+  clearClassicInsightState();
   try { localStorage.setItem(GUEST_FLAG_KEY, '1'); } catch (_) {}
   return startApp({ name: 'Guest', guest: true });
 }
 
 async function logout() {
+  classicAuthenticatedFromServer = false;
+  classicAiConfigured = false;
+  clearClassicInsightState();
   try { sessionStorage.removeItem(CLASSIC_LAST_VIEW_KEY); } catch (_) {}
   if (isGuest()) {
     // "Sign in" for guests: leave guest mode and show the sign-in screen. Guest data is kept.
@@ -922,6 +996,11 @@ async function startApp(user, options = {}) {
   // Arrived from Enterprise's "Sign in" button: now that we are signed in (or a guest), go back there.
   if (new URLSearchParams(location.search).get('next') === 'enterprise') { location.replace('/enterprise?from=classic'); return; }
   currentUser = user;
+  const nextIdentity = classicCurrentIdentity();
+  if (classicLastStartedIdentity && classicLastStartedIdentity !== nextIdentity) {
+    clearClassicInsightState();
+  }
+  classicLastStartedIdentity = nextIdentity;
   stateLoadedOk = false;
   if (!user.guest) {
     setAccountStorageKeys(user);
@@ -1514,7 +1593,11 @@ function switchView(name) {
   document.querySelectorAll('[data-bnav]').forEach(b => { const on = b.dataset.bnav === name; b.classList.toggle('active', on); b.setAttribute('aria-current', on ? 'page' : 'false'); });
   if (window.NexUI) NexUI.closeMenus();
   if (breadcrumb) breadcrumb.textContent = labels[name] || name;
-  if (name === 'dashboard') { renderDashboard(); updateStats(); }
+  if (name === 'dashboard') {
+    syncClassicInsightBanner(true);
+    renderDashboard();
+    updateStats();
+  }
   if (name === 'analytics') renderAnalytics();
   if (name === 'ai') updateContextPanel();
   if (name !== 'ai') closeClassicAISheet();
@@ -1651,6 +1734,32 @@ function renderDashboard() {
       </button>`).join('')
     : '<div class="empty-state">No notes yet.</div>';
   renderFocusTask();
+  if (typeof syncClassicInsightBanner === 'function') syncClassicInsightBanner(false);
+}
+
+function syncClassicInsightBanner(immediate = false) {
+  if (typeof classicInsightMeta === 'undefined' || !classicInsightMeta.active) return;
+  const idNow = classicCurrentIdentity();
+  const sigNow = `${idNow}|${today()}|${stableSyncKey(pickClassicShared(state))}`;
+  if (classicInsightMeta.account !== idNow) {
+    clearClassicInsightState();
+    return;
+  }
+  if (classicInsightMeta.signature === sigNow) return;
+  const insightEl = document.getElementById('ai-insight-text');
+  if (insightEl && window.NexWorkspaceContext) {
+    insightEl.textContent = NexWorkspaceContext.buildGroundedLocalInsight({
+      state,
+      study: classicStudyContextCache,
+      todayKey: today(),
+      focusConfigMinutes: (typeof pomDurations !== 'undefined' && pomDurations.focus) || 25,
+    });
+  }
+  if (classicAuthenticatedFromServer && classicAiConfigured && !isGuest()) {
+    if (classicInsightRefreshTimer) { clearTimeout(classicInsightRefreshTimer); classicInsightRefreshTimer = null; }
+    if (immediate) getDailyInsight();
+    else classicInsightRefreshTimer = setTimeout(() => { classicInsightRefreshTimer = null; getDailyInsight(); }, 450);
+  }
 }
 
 function askFromHome(event) {
@@ -3298,31 +3407,52 @@ let welcomeHtml = '';     // the welcome bubble, copied from the page on first l
 function buildSystemContext() {
   const now = new Date();
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+  const focusCfg = (typeof pomDurations !== 'undefined' && pomDurations.focus) ? pomDurations.focus : 25;
+  const studyData = (typeof classicStudyContextCache === 'object' && classicStudyContextCache && classicStudyContextCache.identity === classicCurrentIdentity())
+    ? classicStudyContextCache
+    : { available: false, reason: isGuest() ? 'Guest session has no cloud Study Studio data' : 'Study Studio summary not fetched yet', reviews: [], examPlans: [], documents: [] };
+
+  if (typeof NexWorkspaceContext !== 'undefined' && NexWorkspaceContext && typeof NexWorkspaceContext.buildWorkspaceContext === 'function') {
+    const ctx = NexWorkspaceContext.buildWorkspaceContext({
+      state,
+      study: studyData,
+      now,
+      todayKey: today(),
+      timeZone,
+      focusConfigMinutes: focusCfg,
+      dataStatus: { stateAvailable: true, studyAvailable: Boolean(studyData.available) },
+    });
+    return `You are NexAI, the intelligent assistant inside NexOS, created by Abhay Yadav. You have structured, time-scoped context of the signed-in user's workspace.\n\n${ctx.promptSummary}\n\nOnly reference workspace tasks, habits, or notes when the user's question relates to them; for general conceptual questions, answer directly without injecting workspace data. You can only give advice. You cannot change the user's tasks, habits or notes, so tell them what to do in the app instead of saying you did it. Strictly keep TODAY vs THIS WEEK vs ALL-TIME separate, preserve verbatim names/abbreviations, and never claim Pomodoro sessions protect habit streaks.`;
+  }
+
+  const td = today();
   const localNow = new Intl.DateTimeFormat('en-GB', { dateStyle: 'full', timeStyle: 'short', timeZone }).format(now);
-  const tasksActive = state.tasks.filter(t => t.col !== 'done').slice(0, 24);
-  const tasksDone = state.tasks.filter(t => t.col === 'done');
-  const focusMins = NexFocusSession.formatMinutes(state.pomodoroLog.filter(l => l.date === today()).reduce((s, l) => s + (Number(l.minutes) || 0), 0));
-  const doneHabits = activeHabits().filter(h => h.checks[today()]).slice(0, 12);
-  const pendingHabits = activeHabits().filter(h => !h.checks[today()]).slice(0, 12);
+  const allActive = state.tasks.filter(t => t.col !== 'done');
+  const tasksDoneToday = state.tasks.filter(t => t.col === 'done' && t.doneAt && dateKey(new Date(t.doneAt)) === td);
+  const tasksDoneLifetime = state.tasks.filter(t => t.col === 'done');
+  const focusMins = NexFocusSession.formatMinutes(state.pomodoroLog.filter(l => l.date === td).reduce((s, l) => s + (Number(l.minutes) || 0), 0));
+  const doneHabits = activeHabits().filter(h => h.checks && h.checks[td]);
+  const pendingHabits = activeHabits().filter(h => !(h.checks && h.checks[td]));
   const recentNotes = state.notes.slice(0, 3);
   return `You are NexAI, the intelligent, empathetic assistant inside NexOS, created by Abhay Yadav. You have full context of the user's data.
 
 Current local date and time: ${localNow} (${timeZone}). Treat this as the authoritative current local time.
 
 TASKS:
-- Active tasks (${tasksActive.length}): ${tasksActive.map(t => `"${t.title}" [${t.priority}/${t.col}]`).join(', ') || 'None'}
-- Completed today (${tasksDone.length}): ${tasksDone.map(t => t.title).slice(0, 5).join(', ') || 'None'}
+- Completed TODAY (${td}): ${tasksDoneToday.length} (${tasksDoneToday.map(t => t.title).slice(0, 10).join(', ') || 'None'})
+- Completed ALL-TIME lifetime history (NOT today): ${tasksDoneLifetime.length}
+- Active / pending tasks (${allActive.length}): ${allActive.slice(0, 40).map(t => `"${t.title}" [${t.priority}/${t.col}]`).join(', ') || 'None'}
 
 FOCUS:
-- Today's focus time: ${focusMins} minutes
-- Total pomodoro sessions today: ${NexFocusSession.completedSessionCount(state.pomodoroLog.filter(l => l.date === today()))}
+- Today's focus time (${td}): ${focusMins} minutes
+- Total pomodoro sessions today: ${NexFocusSession.completedSessionCount(state.pomodoroLog.filter(l => l.date === td))}
 
 HABITS (today):
 - Done: ${doneHabits.map(h => h.name).join(', ') || 'None yet'}
-- Pending: ${pendingHabits.map(h => h.name).join(', ') || 'All done!'}
-- Active habit streaks: ${activeHabits().slice(0, 12).map(h => `${h.name}: ${calcStreak(h)}d`).join(', ') || 'None'}
+- Pending (${pendingHabits.length}): ${pendingHabits.map(h => h.name).join(', ') || 'All done!'}
+- Active habit streaks: ${activeHabits().map(h => `${h.name}: ${calcStreak(h)}d`).join(', ') || 'None'}
 
-NOTES (recent titles):
+NOTES (${state.notes.length} total):
 ${recentNotes.map(n => `- "${n.title}"`).join('\n') || 'None'}
 
 Be concise, warm, and helpful. Use emojis sparingly. Format responses clearly.
@@ -4002,7 +4132,15 @@ function nexLocalInsight(st, todayKey, focusMin) {
   if (!tasks.length && !habits.length) return 'Add one task or habit and NexOS can suggest what to do first.';
   if (overdue.length) return overdue.length + (overdue.length === 1 ? ' task is' : ' tasks are') + ' overdue. Start with ' + name(overdue[0]) + ' and clear it before anything new.';
   if (open.length && focusToday === 0) return 'Start with ' + name(open[0]) + '. One ' + fm + '-minute focus block is enough to build momentum.';
-  if (habitsLeft.length) return habitsLeft.length + ' of ' + habits.length + (habits.length === 1 ? ' habit is' : ' habits are') + ' still open today. Checking one off now keeps your streak moving.';
+  const hasLiveHabitStreak = habitsLeft.some(h => {
+    const c = (h && h.checks && typeof h.checks === 'object') ? h.checks : {};
+    if (h && Number(h.goal) >= 1 && Number(h.goal) < 7) return Number(h.streak) > 0;
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(todayKey || ''));
+    if (!m) return false;
+    const prev = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3] - 1)).toISOString().slice(0, 10);
+    return Boolean(c[prev]);
+  });
+  if (habitsLeft.length) return habitsLeft.length + ' of ' + habits.length + (habits.length === 1 ? ' habit is' : ' habits are') + ' still open today.' + (hasLiveHabitStreak ? ' Checking one off now keeps your streak moving.' : ' Complete one today to build momentum.');
   if (open.length) return 'You have focused ' + NexFocusSession.formatMinutes(focusToday) + ' min today. Next up: ' + name(open[0]) + '.';
   return 'Everything is done for now. Add a task or take a proper break.';
 }
@@ -4036,21 +4174,53 @@ async function getDailyInsight() {
     if (btn) btn.textContent = 'Refresh';
     return;
   }
+  const reqSeq = ++classicInsightSeq;
+  const reqAccount = classicCurrentIdentity();
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+  const td = today();
   if (btn) { btn.disabled = true; btn.textContent = '…'; }
   if (text) text.textContent = 'Generating insight…';
   try {
-    const insight = await callAI(
-      `Based on this productivity snapshot, give ONE sharp, actionable insight in 1-2 sentences:\n${buildSystemContext()}`,
-      'You are a concise productivity assistant. One key insight only.'
-    );
-    if (!insight || !insight.trim()) throw new Error('Empty insight');
-    if (text) text.textContent = insight.trim();
+    await ensureClassicStudyContext(true);
+    let insight = '';
+    const payload = {
+      workspaceState: { tasks: state.tasks, habits: state.habits, notes: state.notes, pomodoroLog: state.pomodoroLog, pomodoroStats: state.pomodoroStats },
+      accountEmail: currentUser?.email || '',
+      timeZone,
+      todayKey: td,
+      nowMs: Date.now(),
+      focusConfigMinutes: pomDurations.focus || 25,
+    };
+    const res = await fetch('/api/insights', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (res.status === 404) {
+      insight = await callAI(
+        `Based on this productivity snapshot, give ONE sharp, actionable insight in 1-2 sentences:\n${buildSystemContext()}`,
+        'You are a concise productivity assistant. One key insight only. Follow all strict time-period and streak rules.'
+      );
+    } else if (!res.ok) {
+      const err = new Error('API error ' + res.status);
+      err.userMessage = await apiErrorMessage(res);
+      throw err;
+    } else {
+      const data = await res.json();
+      insight = String((data && (data.insight || data.text)) || '').trim();
+    }
+    if (reqSeq !== classicInsightSeq || isGuest() || reqAccount !== classicCurrentIdentity()) return;
+    if (!insight) throw new Error('Empty insight');
+    classicInsightMeta = { account: reqAccount, signature: `${reqAccount}|${td}|${stableSyncKey(pickClassicShared(state))}`, active: true };
+    if (text) text.textContent = insight;
     if (btn) btn.textContent = 'Refresh';
   } catch (e) {
+    if (reqSeq !== classicInsightSeq || reqAccount !== classicCurrentIdentity()) return;
     if (text) text.textContent = e.userMessage || 'Could not load insight. Try again.';
     if (btn) btn.textContent = 'Retry';
   } finally {
-    if (btn) btn.disabled = false;
+    if (btn && reqSeq === classicInsightSeq) btn.disabled = false;
   }
 }
 
@@ -5161,6 +5331,7 @@ function openStudyStudio(opts) {
     addStudyTasks: nexChatAddTasks,
     onOpen: () => activateClassicStudyView(),
     onClose: ({ fromNav, savedScrollX, savedScrollY } = {}) => {
+      classicStudyContextCache.fetchedAt = 0;
       document.body.classList.remove('nexos-study-view-active');
       document.documentElement.classList.remove('nexos-study-active');
       if (!fromNav) {

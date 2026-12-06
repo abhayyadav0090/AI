@@ -4,9 +4,9 @@
 
 NexOS is a web workspace for planning your day and staying focused. It combines a Kanban board, focus timer, habit tracker, notes and analytics with **NexAI**, an assistant powered by Google Gemini that can work with your tasks, habits, focus activity and notes.
 
-**Current source release: 5.1.2.** NexOS 5.1.2 improves Classic and Enterprise Analytics chart loading (timeout/retry guards, non-flashing load state, and pure-CSS offline visual fallbacks), vertically centers rounded `<select>` pill controls across themes, aligns the Settings search icon cleanly, docks the contextual Settings search tip inline so dialog buttons are never covered, eliminates `375px` mobile right-edge clipping on Home action chips and Kanban stage/filter tabs while keeping `>= 32px` touch targets, and retains the Enterprise `.habit-name-text` `line-clamp` compatibility fix.
+**Current source release: 5.1.3.** NexOS 5.1.3 fixes Live Insights and NexAI workspace context accuracy across Classic and Enterprise via a canonical time-scoped context engine (`public/workspace-context.js`), an authenticated `POST /api/insights` pipeline with strict `req.userId` Study Studio isolation and factual self-correction, complete pending habit/lecture reporting, live `NexHabits` streak calculations, and updated `nexos-shell-v51` asset caching (`?v=5.1.3`).
 
-**Previous release: 5.1.1.** NexOS 5.1.1 refined the Habits data view in Classic and Enterprise (two-line habit names, clearer current/best streaks, accessible 30-day completion indicator, and all-time check-in labels), hardened Focus cross-device/paused session reconciliation and lifecycle guards, and enforced fresh-launch Home routing with flash-free in-session reload restoration.
+**Previous release: 5.1.2.** NexOS 5.1.2 improved Classic and Enterprise Analytics chart loading (timeout/retry guards, non-flashing load state, and pure-CSS offline visual fallbacks), centered rounded `<select>` pill controls, aligned Settings search icons and inline contextual hints, fixed `375px` mobile right-edge clipping while keeping `>= 32px` touch targets, and added `.habit-name-text` `line-clamp` compatibility.
 
 **Live demo:** [https://ai-aqit.onrender.com](https://ai-aqit.onrender.com)
 
@@ -549,6 +549,7 @@ One line per release. The linked notes have the details.
 - **5.1.0** — Focus Reliability & Navigation Simplification: persistent session-based Focus accounting (including pause/refresh/resume, live daily totals, stable session IDs, and local-midnight splitting), flat Classic/Enterprise sidebars without Pinned or category sections, removal of the duplicate Home Study Studio shortcut, and browser-independent Horizon Node/API checks with optional CDP gating. [Notes](RELEASE-NOTES/RELEASE-NOTES%20NexOS%205.0/RELEASE-NOTES-5.1.0.md)
 - **5.1.1** — Habits data view refinement (two-line titles, shared Classic/Enterprise stats strip, accessible 30-day progress rail), launch-opens-Home vs reload exact-view restoration without Dashboard flash, and Focus/bridge reliability fixes. [Notes](RELEASE-NOTES/RELEASE-NOTES%20NexOS%205.0/RELEASE-NOTES-5.1.1.md)
 - **5.1.2** — Analytics chart loading/timeout/retry and visual offline fallbacks, rounded `<select>` vertical text centering, Settings search icon centering and inline non-overlapping tips, `375px` mobile chip/tab unclipped wrapping with `32px` tap targets, and Enterprise `line-clamp` CSS compatibility. [Notes](RELEASE-NOTES/RELEASE-NOTES%20NexOS%205.0/RELEASE-NOTES-5.1.2.md)
+- **5.1.3** — Live Insights and AI context reliability: shared time-scoped context engine (`public/workspace-context.js`) separating today/this-week/lifetime/undated task totals across timezones, complete pending habit and Study Studio lecture reporting, live streak truthfulness, authenticated `POST /api/insights` validation/self-correction/account isolation, and `nexos-shell-v51` cache invalidation. [Notes](RELEASE-NOTES/RELEASE-NOTES%20NexOS%205.0/RELEASE-NOTES-5.1.3.md)
 
 ---
 

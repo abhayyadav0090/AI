@@ -1,15 +1,15 @@
 # NexOS — Architecture & Design Decisions
 
-Updated for NexOS 5.1.2 (**Analytics, Mobile UX & Alignment Polish**). This document describes what the code does today. For exact HTTP routes and request/response shapes see [API.md](API.md).
+Updated for NexOS 5.1.3 (**Live Insights Accuracy & Contextual Intelligence**). This document describes what the code does today. For exact HTTP routes and request/response shapes see [API.md](API.md).
 
 ## System overview
 
 ```text
 Browser
-  Classic     index.html + style.css + design.css + ui.js + adaptive.js + focus-session.js + onboarding.js + app.js
-              + attach.js + chat-tasks.js + habits.js + derail.js + study.js + push-client.js
-  Enterprise  index-redesign.html (inline shell script) + adaptive.js + focus-session.js + onboarding.js + push-client.js
-              + attach.js + chat-tasks.js + habits.js + derail.js + study.js
+  Classic     index.html + style.css + design.css + ui.js + adaptive.js + focus-session.js + workspace-context.js
+              + onboarding.js + app.js + attach.js + chat-tasks.js + habits.js + derail.js + study.js + push-client.js
+  Enterprise  index-redesign.html (inline shell script) + adaptive.js + focus-session.js + workspace-context.js
+              + onboarding.js + push-client.js + attach.js + chat-tasks.js + habits.js + derail.js + study.js
   Shared      sw.js (service worker), recover.html, contact.html, privacy.html
         |
         |  HTTPS, JSON, httpOnly cookie (`token`)
@@ -78,7 +78,7 @@ Persistence & Optimistic Sync:
 - Focus Dashboard today KPIs (`#stat-focus-val` / `#kpi-focus-val`), Today's Focus Metrics side panel (`#focus-stat-total-mins` / `#pomo-total-today`), all-time totals (`#kpi-focus-trend` / reconciled `pomodoroStats`), Analytics, and NexAI summaries consume the same daily log and format values consistently to two decimals via `NexFocusSession.formatMinutes()`. Cross-device restoration recomputes remaining timer duration deterministically from `restoredFocus` so paused and running sessions align across devices even when local storage is empty or stale.
 
 ### Service worker and installability
-`public/sw.js` precaches the Classic app shell and shared scripts (currently `CACHE = 'nexos-shell-v50'` with `?v=5.1.2` query strings covering `/`, CSS, `push-client.js`, `adaptive.js`, `focus-session.js`, `onboarding.js`, `attach.js`, `chat-tasks.js`, `habits.js`, `derail.js`, `study.js`, `app.js`, `ui.js`, `manifest.json`, and vector/PNG/ICO brand icons). Versioned assets (`?v=x.y.z`) use `Cache-Control: public, max-age=31536000, immutable`; HTML uses `public, max-age=60, stale-while-revalidate=300`; `/enterprise` stays network-first; `/api/*` requests bypass SW caching.
+`public/sw.js` precaches the Classic app shell and shared scripts (currently `CACHE = 'nexos-shell-v51'` with `?v=5.1.3` query strings covering `/`, CSS, `push-client.js`, `adaptive.js`, `focus-session.js`, `workspace-context.js`, `onboarding.js`, `attach.js`, `chat-tasks.js`, `habits.js`, `derail.js`, `study.js`, `app.js`, `ui.js`, `manifest.json`, and vector/PNG/ICO brand icons). Versioned assets (`?v=x.y.z`) use `Cache-Control: public, max-age=31536000, immutable`; HTML uses `public, max-age=60, stale-while-revalidate=300`; `/enterprise` stays network-first; `/api/*` requests bypass SW caching.
 
 ### Shared Feature Modules
 - **Voice (`3.2.0`+):** Browser Web Speech API recognition fills chat/task/Action Mode inputs without duplicate transcript appending or auto-submit.
@@ -109,11 +109,12 @@ See [API.md](API.md). General middleware order in `server.js`: `helmet` CSP, `co
 | `StudyCalendarConnection` | AES-GCM encrypted Google Calendar OAuth `refreshToken` and granted `scope` | `userId` (unique) |
 
 ### NexAI flow (`server.js`, `lib/nexai-reliability.js`)
-1. The browser builds a workspace context snapshot (`<= 6,000` chars `system`) and posts `{ chatId?, message, system?, attachments?, stream? }` to `POST /api/chat`. Simple non-attachment greetings return a fast local response without hitting Gemini or sending workspace context.
+1. The browser builds a structured time-scoped workspace context via `NexWorkspaceContext` (`<= 10,000` chars `system`) and posts `{ chatId?, message, system?, attachments?, stream? }` to `POST /api/chat`, which also enriches signed-in chats with `req.userId`-scoped Study Studio workload. Simple non-attachment greetings return a fast local response without hitting Gemini or sending workspace context.
 2. `requireAuth` checks the `token` JWT cookie against the in-memory `authCache` (`AUTH_CACHE_TTL_MS = 60000`, `AUTH_CACHE_MAX = 500`, invalidated on sign-in, rename, or deletion).
 3. The server loads the latest `CONTEXT_MESSAGES = 24` messages from MongoDB (or the full chat when look-back recall triggers or its short follow-up window is active), sanitizes history, detects continuation/diagnostic/deictic follow-ups, and calls `GEMINI_MODEL` (`gemini-3.5-flash` default) via `streamWithAutoContinuation` (SSE) or `askWithAutoContinuation` (JSON), retrying first-token timeouts and failing over to `GEMINI_FALLBACK_MODEL`.
 4. Only when text is produced (or partial streamed text arrived before interruption) does `persistChatTurn()` append the turn (`incomplete`, `incompleteReason`) and prune old chats above `100`.
-5. **Action Mode** calls `POST /api/complete` and applies only user-approved mutations via client state.
+5. **Live Insights (`POST /api/insights`)** queries `UserState` and Study Studio collections strictly for `req.userId`, validates factual time-period, habit/lecture, and streak invariants via `NexWorkspaceContext.validateInsightText()`, runs a targeted retry on mismatch, and falls back to `buildGroundedLocalInsight()` if needed.
+6. **Action Mode** calls `POST /api/complete` and applies only user-approved mutations via client state.
 
 ### Study Studio (`lib/study.js`, `lib/study-mindmap.js`, `lib/study-planner.js`)
 - **Library & Chunking (`lib/study.js`):** Accepts up to 4 MB raw base64 PDF (via `pdfjs-dist` with `isEvalSupported: false`, up to 300 pages, 600,000 chars) or UTF-8 `.txt`/`.md`, enforcing one synchronous parse at a time (`STUDY_BUSY` 503 if busy) and user quotas (20 docs / 1,500 chunks of `<= 1,200` chars). Original file bytes are never stored.

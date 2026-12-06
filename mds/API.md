@@ -1,6 +1,6 @@
 # NexOS — Backend API Reference
 
-Updated for NexOS 5.1.2. Base URL: `http://localhost:3000` (dev) · `https://yourdomain.com` (prod).
+Updated for NexOS 5.1.3. Base URL: `http://localhost:3000` (dev) · `https://yourdomain.com` (prod).
 
 Responses use `Content-Type: application/json` unless noted (for example SSE streams or `.ics` downloads).
 
@@ -19,7 +19,7 @@ Responses use `Content-Type: application/json` unless noted (for example SSE str
 ### `GET /api/health`
 Returns server health. No login required.
 ```json
-{ "status": "ok", "db": "connected", "timestamp": "2026-11-29T08:00:00.000Z", "version": "5.1.2" }
+{ "status": "ok", "db": "connected", "timestamp": "2026-11-29T08:00:00.000Z", "version": "5.1.3" }
 ```
 `db` is `"connected"` or `"idle"`; `version` matches `package.json`.
 
@@ -56,7 +56,8 @@ Requires login. Sets `Cache-Control: private, no-store` and returns identity, sa
   "user": { "_id": "...", "name": "...", "email": "...", "picture": "..." },
   "state": null,
   "workspaceUpdatedAt": null,
-  "workspaceRev": 0
+  "workspaceRev": 0,
+  "aiConfigured": true
 }
 ```
 `workspaceRev` is `0` when no workspace exists yet, otherwise an integer `>= 1`. Does not mutate stored data.
@@ -97,7 +98,7 @@ Requires login + `aiLimiter` + `aiDailyLimiter`. Sends a message (and optional f
 ```
 - `chatId` (optional): 24-hex ObjectId. Bad hex returns `400`; unknown/unowned returns `404 CHAT_NOT_FOUND`.
 - `message`: string up to `4000` chars (`413 MESSAGE_TOO_LONG` if exceeded). Required unless non-empty `attachments` are attached (`400 BAD_REQUEST`). Non-attachment greetings hit a local fast-path without invoking Gemini.
-- `system`: optional context string sliced to `6000` chars.
+- `system`: optional context string sliced to `10,000` chars; authenticated chats also append server-scoped `StudyReview`, `StudyExamPlan`, and `StudyDocument` workload for `req.userId`.
 - `attachments`: optional array (`<= 3` files, `<= 6 MB` decoded total) verified by magic bytes (`%PDF-`, PNG, JPEG, WEBP) or non-binary text/code extensions (`MAX_TEXT_CHARS = 60,000`). Not persisted after request (`400` / `413` / `415` `BAD_ATTACHMENT`).
 - `stream`: when `true`, streams SSE `delta` (`{ "text" }`), `done` (`{ "chatId", "title", "updatedAt", "incomplete", "incompleteReason", "finishReason", "continuations" }`), or `error` (`{ "error", "code" }`).
 - **Context & storage:** Loads up to `24` latest messages (`CONTEXT_MESSAGES`) unless recall keywords switch the lookup to full saved history (`MAX_CHAT_MESSAGES = 200`, `MAX_CHATS = 100` oldest pruned). Automatically invokes retry/fallback model (`GEMINI_FALLBACK_MODEL`) and continuation (`maxContinuations`).
@@ -114,9 +115,14 @@ Requires login. Validates 24-hex ObjectId (`404` if invalid/missing/unowned) and
 Requires login. Deletes owned chat and returns `{ "ok": true }` (`404` if invalid hex ID).
 
 ### `POST /api/complete`
-Requires login + `aiLimiter` + `aiDailyLimiter`. Single-shot completion used by Action Mode, Day Derailed, insights, and note summaries (not persisted).
-- **Body:** `{ "prompt": string, "system": string? }` (`prompt` required non-empty string -> `400` if missing; sliced server-side to `12,000` chars prompt / `6,000` chars system).
+Requires login + `aiLimiter` + `aiDailyLimiter`. Single-shot completion used by Action Mode, Day Derailed, insights fallback, and note summaries (not persisted).
+- **Body:** `{ "prompt": string, "system": string? }` (`prompt` required non-empty string -> `400` if missing; sliced server-side to `12,000` chars prompt / `8,000` chars system).
 - **200:** `{ "text": "...", "incomplete": boolean, "finishReason": "..." }`.
+
+### `POST /api/insights`
+Requires login + `aiLimiter` + `aiDailyLimiter`. Sets `Cache-Control: private, no-store`. Builds a strictly time-scoped, user-isolated (`req.userId`) workspace + Study Studio snapshot (`today`, Mon–Sun `this week`, `all-time lifetime`, complete pending habits/lectures, and live streaks), generates a grounded 1–2 sentence Live Insight via Gemini, validates factual invariants with a single automatic self-correction retry, and falls back cleanly if needed.
+- **Body:** `{ "workspaceState"?: object, "accountEmail"?: string, "userId"?: string, "timeZone"?: string, "todayKey"?: string, "nowMs"?: number, "focusConfigMinutes"?: number }` (`403` on `userId` mismatch, `409 ACCOUNT_MISMATCH` on `accountEmail` mismatch).
+- **200:** `{ "text": "...", "insight": "...", "generatedAt": ISOString, "validated": true, "fallbackUsed": boolean, "validationReasons"?: string[], "contextSummary": object }`.
 
 ---
 
