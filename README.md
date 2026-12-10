@@ -4,9 +4,9 @@
 
 NexOS is a web workspace for planning your day and staying focused. It combines a Kanban board, focus timer, habit tracker, notes and analytics with **NexAI**, an assistant powered by Google Gemini that can work with your tasks, habits, focus activity and notes.
 
-**Current source release: 5.1.3.** NexOS 5.1.3 fixes Live Insights and NexAI workspace context accuracy across Classic and Enterprise via a canonical time-scoped context engine (`public/workspace-context.js`), an authenticated `POST /api/insights` pipeline with strict `req.userId` Study Studio isolation and factual self-correction, complete pending habit/lecture reporting, live `NexHabits` streak calculations, and updated `nexos-shell-v51` asset caching (`?v=5.1.3`).
+**Current source release: 5.2.0.** NexOS 5.2.0 adds Cloudflare Workers AI image generation (`POST /api/image` via `@cf/black-forest-labs/flux-1-schnell`) across Classic and Enterprise NexAI (image-mode toggle buttons, `/image <prompt>` and natural-language image prompts, in-session preview/download/regeneration, and lightweight chat markers), upgrades NexAI to an ordered multi-model Gemini + Gemma failover chain with per-model cooldowns and Gemini 4 / Gemma request normalization (`lib/nexai-providers.js`), fixes Enterprise `scheduledHour: null` midnight timeblocking coercion (`00:00`), provides an incremental `render.env.example` template, and updates Service Worker caching to `nexos-shell-v52` (`?v=5.2.0`).
 
-**Previous release: 5.1.2.** NexOS 5.1.2 improved Classic and Enterprise Analytics chart loading (timeout/retry guards, non-flashing load state, and pure-CSS offline visual fallbacks), centered rounded `<select>` pill controls, aligned Settings search icons and inline contextual hints, fixed `375px` mobile right-edge clipping while keeping `>= 32px` touch targets, and added `.habit-name-text` `line-clamp` compatibility.
+**Previous release: 5.1.3.** NexOS 5.1.3 fixed Live Insights and NexAI workspace context accuracy across Classic and Enterprise via a canonical time-scoped context engine (`public/workspace-context.js`), an authenticated `POST /api/insights` pipeline with strict `req.userId` Study Studio isolation and factual self-correction, complete pending habit/lecture reporting, live `NexHabits` streak calculations, and updated `nexos-shell-v51` asset caching (`?v=5.1.3`).
 
 **Live demo:** [https://ai-aqit.onrender.com](https://ai-aqit.onrender.com)
 
@@ -124,9 +124,11 @@ NexOS is developed independently, with AI used as a pair-programming tool.
 - Task reminders for due and overdue tasks can be turned on or off. The daily reminder time is configurable (default 09:00, India Standard Time) and applies to in-app notifications and background Web Push alerts.
 - **Recently deleted:** deleted tasks, habits and notes (in Enterprise, tasks and habits) are kept in your account for 30 days, up to 30 items, and can be restored from any device. This is the Recovery Center page.
 
-### NexAI (Google Gemini)
+### NexAI (Google Gemini & Cloudflare Workers AI)
 
 - Chat with saved history: open, continue and delete past conversations.
+- **Multi-model free-tier reliability (5.2.0):** automatic ordered failover (`GEMINI_MODEL` `gemini-3.5-flash-lite` default plus `GEMINI_FALLBACK_MODELS` across Gemini and Gemma free-tier quota pools) with per-model `429`/`404` cooldowns and automatic Gemini 4 / Gemma request normalization.
+- **AI image generation (5.2.0):** toggle Image Mode (Classic chat bar and Enterprise full view / floating copilot), type `/image <prompt>` (or `/imagine <prompt>`), or ask naturally to generate an image via Cloudflare Workers AI (`@cf/black-forest-labs/flux-1-schnell`). Generated images support one-tap download and regeneration inside the active session without storing base64 payloads in MongoDB.
 - Each message can use a current snapshot of workspace information, including tasks, habits, focus time and notes.
 - Daily AI insight on the dashboard.
 - **Action Mode:** describe a goal, review proposed actions (such as creating tasks, updating tasks or creating notes), and apply only the actions you approve.
@@ -168,7 +170,7 @@ NexOS is developed independently, with AI used as a pair-programming tool.
 | Backend | Node.js 18+, Express 4 |
 | Database | MongoDB Atlas with Mongoose |
 | Authentication | Google Sign-In, with JWT in an httpOnly cookie |
-| AI | Google Gemini API, called from the server |
+| AI | Google Gemini API (chat, actions, insights, Study Studio) and optional Cloudflare Workers AI (image generation), called from the server |
 | Study files | pdf.js (`pdfjs-dist`) reads text PDFs on the server; sections are searched with a MongoDB text index |
 | Security | Helmet (CSP), CORS allow-list and express-rate-limit |
 | Hosting | Render |
@@ -180,18 +182,19 @@ NexOS is developed independently, with AI used as a pair-programming tool.
 ```text
 Browser (HTML, CSS, JavaScript)
    |
-   |  /api/auth, /api/bootstrap, /api/state, /api/chat, /api/chats, /api/complete, /api/study
+   |  /api/auth, /api/bootstrap, /api/state, /api/chat, /api/insights, /api/image, /api/complete, /api/study
    v
 Express server  --->  MongoDB Atlas (users, saved state, chats, study documents and sections)
    |
-   +--> Google Gemini API (the API key stays on the server)
+   +--> Google Gemini API (the API key stays on the server; multi-model fallback chain)
+   +--> Cloudflare Workers AI (optional CF_ACCOUNT_ID / CF_API_TOKEN stay on the server)
 ```
 
 - **State:** tasks, habits, notes and timer logs are saved as one JSON document per user and synchronised after changes. The browser keeps a local copy to help protect against network interruptions.
 - **Startup:** Classic and Enterprise can use `/api/bootstrap` to load account information and workspace data together, reducing separate startup requests.
-- **Chats:** NexAI conversations are saved in MongoDB. A message and its reply are saved only when the AI call succeeds.
-- **AI reliability:** the server can retry temporary Gemini failures and switch to a configured fallback model. NexOS shows a clear message when the available quota is exhausted.
-- **Limits:** AI requests are rate-limited per signed-in user, at 30 per minute and 500 per day (set in `server.js`).
+- **Chats:** NexAI conversations are saved in MongoDB. Text replies are saved when produced, and generated images store a lightweight `Generated image for: "..."` marker so base64 image data never bloats MongoDB.
+- **AI reliability (`lib/nexai-providers.js`):** the server routes through `GEMINI_MODEL` and the ordered `GEMINI_FALLBACK_MODELS` chain, records per-model cooldowns on `429`/`404` responses, normalizes Gemini 4 `thinkingConfig.thinkingLevel` and Gemma payloads, and retries first-token timeouts.
+- **Limits:** Text AI requests are rate-limited per signed-in user at 30 per minute and 500 per day; image generation requests (`/api/image`) are limited at 6 per minute and 40 per day (set in `server.js`).
 - **File handling:** supported attachments are checked by the server, subject to the chat upload limits, and are not retained as permanent user files.
 - **Study Studio (4.1.0):** a study upload is read inside the request (no background queue), so a restart cannot leave a half-processed document. Only extracted text sections are stored, in their own collections and never inside the workspace document. Every study query is filtered by the user id from the login cookie.
 - **Safe rendering:** user and AI text is escaped before it is placed in the page.
@@ -224,8 +227,13 @@ Open [http://localhost:3000](http://localhost:3000).
 | `GEMINI_API_KEY` | Yes | [Google AI Studio](https://aistudio.google.com/apikey) |
 | `JWT_SECRET` | Yes | A long, random secret string |
 | `ALLOWED_ORIGINS` | Yes | Comma-separated site origins (scheme, host and port, no path), for example `https://your-app.onrender.com,http://localhost:3000`. The app's own host is always allowed. |
-| `GEMINI_MODEL` | No | Model name; defaults to the value configured by the server. |
-| `GEMINI_FALLBACK_MODEL` | No | Second model used when the primary model is unavailable or over quota. |
+| `GEMINI_MODEL` | No | Primary Google Gemini model name (defaults to `gemini-3.5-flash-lite`). |
+| `GEMINI_FALLBACK_MODELS` | No | Comma-separated ordered fallback models (default free-tier pool includes `gemini-3.1-flash-lite`, `gemini-4-hydrogen`, `gemini-3.6-flash`, `gemma-4-31b-it`, `gemma-4-26b-a4b-it`, `gemini-2.5-flash-lite`, `gemini-2.5-flash`; set `none` to disable). |
+| `GEMINI_FALLBACK_MODEL` | No | Optional single fallback model appended after `GEMINI_FALLBACK_MODELS`. |
+| `GEMINI_4_THINKING_LEVEL` | No | Reasoning level sent on Gemini 4 models (`MINIMAL`, `LOW`, `MEDIUM`, `HIGH`; defaults to `LOW`). |
+| `GEMINI_FIRST_TOKEN_TIMEOUT_MS` | No | First-token failover timeout in milliseconds before switching or retrying (defaults to `15000`). |
+| `CF_ACCOUNT_ID`, `CF_API_TOKEN` | No | Optional Cloudflare Account ID and Workers AI API token enabling free NexAI image generation (`10,000` Neurons/day free tier). |
+| `CF_IMAGE_MODEL`, `CF_IMAGE_STEPS` | No | Optional Cloudflare image model (defaults to `@cf/black-forest-labs/flux-1-schnell`) and inference steps (`1`–`8`, default `4`). |
 | `PORT` | No | Defaults to `3000`. |
 | `NODE_ENV` | No | `development` for local use, `production` on a server. |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | No | Needed only for push reminders. Create the pair with `node scripts/generate-vapid-keys.js`. |
@@ -251,7 +259,8 @@ Setup notes:
 | "Sign-in is not set up on the server" after choosing an account | `JWT_SECRET` is not set | Set a long random value and restart. |
 | "This origin is not allowed to use the NexOS API." (403) | The page's origin is not in `ALLOWED_ORIGINS` | Add the exact origin, with no path or trailing slash. |
 | The server starts but never reaches MongoDB | Wrong `MONGO_URI`, a database user without access to `nexos`, an IP that is not allowed, or a password with special characters that is not URL-encoded | Check all four in Atlas (Database Access and Network Access) and read the server log for the connection error. |
-| NexAI says it is busy or the quota is used up | The Gemini quota is exhausted | Wait and try again, or set `GEMINI_FALLBACK_MODEL`. |
+| NexAI says it is busy or the quota is used up | The configured Gemini/Gemma models hit rate or daily limits | Wait a moment or configure fallback models in `GEMINI_FALLBACK_MODELS`. |
+| Image generation says it is not configured (`503`) | `CF_ACCOUNT_ID` or `CF_API_TOKEN` is missing | Add `CF_ACCOUNT_ID` and `CF_API_TOKEN` in `.env` or Render Environment (see `render.env.example`). |
 | A file is rejected as unsupported or too large | Unsupported type, more than 3 files or more than 6 MB in total | Use PDF, PNG, JPG, WEBP or a text/code file, and export Word files to PDF. |
 | "Background task alerts are not configured on the server yet." | The `VAPID_*` variables are missing | Run `node scripts/generate-vapid-keys.js`, set the three `VAPID_*` variables and redeploy. |
 | The first load takes up to a minute on Render | The free instance was asleep | Wait for it to wake up. |
@@ -260,7 +269,7 @@ Setup notes:
 
 1. Push the project to GitHub.
 2. In Render, choose **New → Blueprint** to use `render.yaml`, or create a **Web Service** with build command `npm install` and start command `npm start`.
-3. Add the environment variables listed above.
+3. Add the environment variables listed above (on an existing Render service, you can use **Environment → Add from .env** with [`render.env.example`](render.env.example) to add the new fallback and Cloudflare keys without overwriting existing secrets).
 4. After the first deploy, add the Render address to **Authorised JavaScript origins** in Google Cloud Console and to `ALLOWED_ORIGINS`.
 5. Before releasing, run `npm test` on the complete merged project and verify the deployed app in the target desktop and mobile browsers.
 
@@ -323,6 +332,7 @@ AI generation routes (`/ask`, `/quiz`, `/flashcards`, and `/mindmaps/generate`) 
 │   ├── attachments.js          # Server-side file validation for NexAI chat
 │   ├── habit-reminders.js      # Which habit reminders are due now (pure, used by the push scheduler)
 │   ├── nexai-reliability.js    # Retry, fallback and auto-continuation helpers for NexAI
+│   ├── nexai-providers.js      # Ordered Gemini/Gemma failover chain, cooldowns & Cloudflare image client
 │   ├── study.js                # Study Studio: PDF/TXT/MD reading, chunking, tutor (whole-material or keyword search), quiz and flashcard routes, models
 │   ├── study-mindmap.js        # Study Studio hierarchical mindmap generator and schema normalizer
 │   ├── study-planner.js        # Study Studio spaced-revision queue, exam planner, .ics export and Google Calendar sync
@@ -347,6 +357,7 @@ AI generation routes (`/ask`, `/quiz`, `/flashcards`, and `/mindmaps/generate`) 
 ├── nginx.docker.conf           # Nginx config used by Docker Compose
 ├── vercel.json                 # Vercel routing
 ├── .env.example                # Template for environment variables
+├── render.env.example          # Incremental Render "Add from .env" template (omits existing secrets)
 ├── .gitignore
 ├── .dockerignore
 ├── package.json
@@ -375,7 +386,9 @@ All routes start with `/api`. Authentication is required for workspace and chat 
 | POST | `/api/chat` | Send a NexAI message, optionally with supported attachments, and save the chat |
 | GET | `/api/chats`, `/api/chats/:id` | List and open saved chats |
 | DELETE | `/api/chats/:id` | Delete a chat |
-| POST | `/api/complete` | One-off AI prompt (insights, summaries) |
+| POST | `/api/complete` | One-off AI prompt (summaries, parsing) |
+| POST | `/api/insights` | Grounded dashboard Live Insight backed by user tasks, focus, habits and Study Studio |
+| POST | `/api/image` | Generate an image via Cloudflare Workers AI and append a lightweight marker in chat |
 | GET, POST | `/api/study/docs` | List your study documents, or upload one (`{ name, data }`, base64) |
 | DELETE | `/api/study/docs/:id` | Delete a study document and its sections |
 | POST | `/api/study/ask` | Ask the tutor a question about your material; returns the answer and page references, or "not found" |
@@ -550,6 +563,7 @@ One line per release. The linked notes have the details.
 - **5.1.1** — Habits data view refinement (two-line titles, shared Classic/Enterprise stats strip, accessible 30-day progress rail), launch-opens-Home vs reload exact-view restoration without Dashboard flash, and Focus/bridge reliability fixes. [Notes](RELEASE-NOTES/RELEASE-NOTES%20NexOS%205.0/RELEASE-NOTES-5.1.1.md)
 - **5.1.2** — Analytics chart loading/timeout/retry and visual offline fallbacks, rounded `<select>` vertical text centering, Settings search icon centering and inline non-overlapping tips, `375px` mobile chip/tab unclipped wrapping with `32px` tap targets, and Enterprise `line-clamp` CSS compatibility. [Notes](RELEASE-NOTES/RELEASE-NOTES%20NexOS%205.0/RELEASE-NOTES-5.1.2.md)
 - **5.1.3** — Live Insights and AI context reliability: shared time-scoped context engine (`public/workspace-context.js`) separating today/this-week/lifetime/undated task totals across timezones, complete pending habit and Study Studio lecture reporting, live streak truthfulness, authenticated `POST /api/insights` validation/self-correction/account isolation, and `nexos-shell-v51` cache invalidation. [Notes](RELEASE-NOTES/RELEASE-NOTES%20NexOS%205.0/RELEASE-NOTES-5.1.3.md)
+- **5.2.0** — NexAI Multi-Model Failover & Image Generation: Cloudflare Workers AI `@cf/black-forest-labs/flux-1-schnell` image generation (`POST /api/image`) with Classic and Enterprise UI toggles, `/image` command and natural-language detection, safe in-session download/regeneration, and text-only `Chat` history markers; shared `lib/nexai-providers.js` ordered free-tier Gemini/Gemma failover chain (`GEMINI_FALLBACK_MODELS`) with per-model cooldowns, immediate `429`/`404`/`400` failover, and Gemini 4 `thinkingConfig.thinkingLevel` normalization; Enterprise Timeblocking fix preventing `scheduledHour: null` coercion to `00:00`; `render.env.example` incremental import template; and `nexos-shell-v52` Service Worker cache invalidation (`?v=5.2.0`). [Notes](RELEASE-NOTES/RELEASE-NOTES%20NexOS%205.0/RELEASE-NOTES-5.2.0.md)
 
 ---
 

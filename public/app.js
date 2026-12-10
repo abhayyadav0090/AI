@@ -707,6 +707,8 @@ window.addEventListener('pagehide', flushPendingStateOnExit);
 // ═══════════════════════════ AUTH ═══════════════════════════
 let classicAuthenticatedFromServer = false;
 let classicAiConfigured = false;
+let classicImageConfigured = false;
+let classicImageMode = false;
 let classicInsightSeq = 0;
 let classicInsightRefreshTimer = null;
 let classicLastStartedIdentity = '';
@@ -780,6 +782,7 @@ async function checkLogin() {
       const user = payload.user || payload;
       classicAuthenticatedFromServer = true;
       classicAiConfigured = Boolean(payload && payload.aiConfigured);
+      classicImageConfigured = Boolean(payload && payload.imageConfigured);
       if (payload.user && Object.prototype.hasOwnProperty.call(payload, 'state')) initialBootstrapPayload = payload;
       try { localStorage.setItem(LAST_USER, JSON.stringify({ name: user.name, email: user.email, picture: user.picture })); } catch (_) {}
       return user;
@@ -848,6 +851,7 @@ async function handleGoogleLogin(response) {
 function startGuest() {
   classicAuthenticatedFromServer = false;
   classicAiConfigured = false;
+  classicImageConfigured = false;
   clearClassicInsightState();
   try { localStorage.setItem(GUEST_FLAG_KEY, '1'); } catch (_) {}
   return startApp({ name: 'Guest', guest: true });
@@ -856,6 +860,7 @@ function startGuest() {
 async function logout() {
   classicAuthenticatedFromServer = false;
   classicAiConfigured = false;
+  classicImageConfigured = false;
   clearClassicInsightState();
   try { sessionStorage.removeItem(CLASSIC_LAST_VIEW_KEY); } catch (_) {}
   if (isGuest()) {
@@ -3613,6 +3618,8 @@ function renderMessages(messages) {
           const b = div?.querySelector('.msg-bubble');
           if (b) { b.dataset.nxIncomplete = '1'; b.dataset.nxIncompleteReason = m.incompleteReason || ''; NexChatTasks.renderIncompleteBar(b, { incomplete: true, incompleteReason: m.incompleteReason, onContinue: continueClassicChat }); }
         }
+        const savedPrompt = extractSavedImagePromptMarker(m.content);
+        if (savedPrompt && div) attachClassicImageRegenButton(div.querySelector('.msg-bubble'), savedPrompt);
       } else lastUser = m.content;
     });
     attachNexChatTasks(lastAssistant, lastText, lastUser, { incomplete: lastIncomplete, incompleteReason: lastReason });
@@ -3692,6 +3699,161 @@ document.addEventListener('DOMContentLoaded', () => {
   if (window.NexAttach && input && button && tray) chatAttach = NexAttach.create({ input, button, tray, say: (m) => { if (window.NexUI) NexUI.toast(m); } });
 });
 
+function parseImageRequestPrompt(rawText, forceImageMode = false) {
+  const clean = String(rawText || '').trim();
+  if (!clean) return { isImage: false, prompt: '', emptySlash: false };
+  const slashMatch = /^\/(?:image|imagine|draw|img)(?:\s+([\s\S]*))?$/i.exec(clean);
+  if (slashMatch) {
+    const p = String(slashMatch[1] || '').trim();
+    return { isImage: true, prompt: p, emptySlash: !p, explicitSlash: true };
+  }
+  if (clean.startsWith('/')) return { isImage: false, prompt: '', emptySlash: false };
+  if (forceImageMode) return { isImage: true, prompt: clean, emptySlash: false, explicitSlash: false };
+  const nlMatch = /^(?:please\s+)?(?:can you\s+|could you\s+)?(?:generate|create|make|draw|paint|sketch|render|design)\s+(?:me\s+)?(?:an?\s+)?(?:image|picture|photo|photograph|illustration|artwork|painting|wallpaper|portrait|logo|icon|poster|banner|avatar)(?:\s+(?:of|about|for|showing|depicting|with)\s+|\s*[:\-]\s*|\s+)([\s\S]+)$/i.exec(clean);
+  if (nlMatch) {
+    const candidate = String(nlMatch[1] || '').trim();
+    if (candidate && !/^(?:slider|carousel|gallery|uploader|component|tag|element|endpoint|api|in\s+(?:css|html|react|python|js))\b/i.test(candidate)) {
+      return { isImage: true, prompt: candidate, emptySlash: false, explicitSlash: false };
+    }
+  }
+  return { isImage: false, prompt: '', emptySlash: false };
+}
+
+function extractSavedImagePromptMarker(text) {
+  const m = /^Generated image for:\s*"([\s\S]+?)"/i.exec(String(text || '').trim());
+  return m && m[1] ? m[1].trim() : '';
+}
+
+function isSafeGeneratedImageUrl(url) {
+  return /^data:image\/(?:png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=\s]+$/i.test(String(url || '').trim());
+}
+
+function toggleClassicImageMode(forceState) {
+  classicImageMode = typeof forceState === 'boolean' ? forceState : !classicImageMode;
+  const btn = document.getElementById('chat-image-mode-btn');
+  const input = document.getElementById('chat-input');
+  if (btn) {
+    btn.classList.toggle('active', classicImageMode);
+    btn.setAttribute('aria-pressed', classicImageMode ? 'true' : 'false');
+    btn.title = classicImageMode ? 'Image mode active (click to return to chat)' : 'Generate an image (/image prompt)';
+  }
+  if (input) {
+    input.placeholder = classicImageMode
+      ? 'Describe the image to create (click image button again for text chat)…'
+      : 'Ask NexAI anything';
+  }
+}
+
+function attachClassicImageRegenButton(bubble, promptText) {
+  if (!bubble || !promptText) return;
+  const actions = document.createElement('div');
+  actions.className = 'nexos-gen-image-history-actions';
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'nexos-gen-image-btn';
+  btn.textContent = '↻ Regenerate image';
+  btn.addEventListener('click', () => generateClassicImage(promptText, { userLabel: '/image ' + promptText }));
+  actions.appendChild(btn);
+  bubble.appendChild(actions);
+}
+
+function appendClassicGeneratedImage(dataUrl, promptText) {
+  if (!isSafeGeneratedImageUrl(dataUrl)) return null;
+  const messages = document.getElementById('chat-messages');
+  if (!messages) return null;
+  const div = document.createElement('div');
+  div.className = 'chat-msg assistant';
+  const avatar = document.createElement('div');
+  avatar.className = 'msg-avatar';
+  avatar.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-sparkle"/></svg>';
+  const bubble = document.createElement('div');
+  bubble.className = 'msg-bubble';
+
+  const card = document.createElement('div');
+  card.className = 'nexos-gen-image-card';
+  const frame = document.createElement('div');
+  frame.className = 'nexos-gen-image-frame';
+  const img = document.createElement('img');
+  img.className = 'nexos-gen-image-el';
+  img.alt = String(promptText || 'Generated image').slice(0, 140);
+  img.loading = 'lazy';
+  img.src = dataUrl;
+  frame.appendChild(img);
+
+  const meta = document.createElement('div');
+  meta.className = 'nexos-gen-image-meta';
+  const caption = document.createElement('span');
+  caption.className = 'nexos-gen-image-prompt';
+  caption.textContent = promptText || 'Generated image';
+
+  const actions = document.createElement('div');
+  actions.className = 'nexos-gen-image-actions';
+  const ext = /^data:image\/png/i.test(dataUrl) ? 'png' : (/^data:image\/webp/i.test(dataUrl) ? 'webp' : 'jpg');
+  const dl = document.createElement('a');
+  dl.className = 'nexos-gen-image-btn';
+  dl.href = dataUrl;
+  dl.download = `nexai-image-${Date.now()}.${ext}`;
+  dl.textContent = '⬇ Download';
+  const regen = document.createElement('button');
+  regen.type = 'button';
+  regen.className = 'nexos-gen-image-btn';
+  regen.textContent = '↻ Regenerate';
+  regen.addEventListener('click', () => generateClassicImage(promptText, { userLabel: '/image ' + promptText }));
+
+  actions.append(dl, regen);
+  meta.append(caption, actions);
+  card.append(frame, meta);
+  bubble.appendChild(card);
+  div.append(avatar, bubble);
+  messages.appendChild(div);
+  scrollChat();
+  return div;
+}
+
+async function generateClassicImage(promptText, { userLabel, restoreEl } = {}) {
+  if (chatBusy) return false;
+  const cleanPrompt = String(promptText || '').trim();
+  if (!cleanPrompt) return false;
+  if (isGuest()) {
+    appendChatMsg('assistant', 'Please sign in with Google to generate images with NexAI.', 'error');
+    if (restoreEl && !restoreEl.value.trim()) { restoreEl.value = userLabel || cleanPrompt; autoResizeTextarea(restoreEl); }
+    return false;
+  }
+  chatBusy = true;
+  document.querySelectorAll('#chat-messages .chat-msg.error').forEach(n => n.remove());
+  setChips(false);
+  const userDiv = appendChatMsg('user', userLabel || ('/image ' + cleanPrompt));
+  showTyping();
+  const sendBtn = document.getElementById('chat-send-btn');
+  if (sendBtn) sendBtn.disabled = true;
+  try {
+    const data = await postJSON('/api/image', { prompt: cleanPrompt, chatId: activeChatId });
+    removeTyping();
+    if (!data || !isSafeGeneratedImageUrl(data.dataUrl)) {
+      throw Object.assign(new Error('Invalid image response'), { userMessage: 'NexAI did not return a valid image. Please try again.' });
+    }
+    appendClassicGeneratedImage(data.dataUrl, data.prompt || cleanPrompt);
+    if (data.chatId) activeChatId = data.chatId;
+    if (data.chatId && data.title) upsertChat({ id: data.chatId, title: data.title, updatedAt: data.updatedAt });
+    if (!state.usedAI) { state.usedAI = true; saveState(); }
+    return true;
+  } catch (e) {
+    removeTyping();
+    userDiv?.remove();
+    if (restoreEl && !restoreEl.value.trim()) {
+      restoreEl.value = userLabel || cleanPrompt;
+      autoResizeTextarea(restoreEl);
+    }
+    appendChatMsg('assistant', e.userMessage || e.message || 'Could not generate that image. Please try again.', 'error');
+    if (!activeChatId) setChips(true);
+    return false;
+  } finally {
+    chatBusy = false;
+    if (sendBtn) sendBtn.disabled = false;
+    scrollChat();
+  }
+}
+
 async function sendMessage() {
   if (chatBusy) return;
   const input = document.getElementById('chat-input');
@@ -3699,6 +3861,21 @@ async function sendMessage() {
   if (chatAttach && chatAttach.busy()) { if (window.NexUI) NexUI.toast('Still preparing your file…'); return; }
   const files = chatAttach ? chatAttach.list() : [];
   if (!msg && !files.length) return;
+  const imageReq = parseImageRequestPrompt(msg, classicImageMode);
+  if (imageReq.isImage) {
+    if (imageReq.emptySlash) {
+      if (window.NexUI) NexUI.toast('Type what to generate after /image, e.g. /image calm mountain workspace');
+      return;
+    }
+    if (files.length) {
+      if (window.NexUI) NexUI.toast('Image generation uses text prompts only. Remove attached files or turn off Image mode.');
+      return;
+    }
+    input.value = '';
+    autoResizeTextarea(input);
+    await generateClassicImage(imageReq.prompt, { userLabel: msg, restoreEl: input });
+    return;
+  }
   // 3.4.9: "add these tasks" right after NexAI listed some adds them directly (no AI call).
   const chatBox = document.getElementById('chat-messages');
   const priorReply = window.NexChatTasks ? NexChatTasks.lastReply(chatBox, '.chat-msg.assistant', '.msg-bubble') : '';

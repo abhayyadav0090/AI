@@ -423,7 +423,7 @@ async function runBrowserFortressSuite() {
       localStorage.setItem('nexos_guest_state_v1', JSON.stringify(big));
     })()`);
     await cdp.send('Page.reload', { ignoreCache: false });
-    await cdp.waitFor('document.readyState === "complete" && typeof state !== "undefined" && state.tasks.length === 250');
+    await cdp.waitFor('document.readyState === "complete" && typeof state !== "undefined" && state.tasks.length === 250 && document.querySelectorAll("#calendar-hourly-grid .calendar-hour-row").length > 0');
 
     const entCheck = await cdp.eval(`(async () => {
       // Scale Perf on 250 tasks / 120 notes / 30 habits / 200 logs
@@ -535,10 +535,12 @@ async function runBrowserFortressSuite() {
         }
         switchNexusView('dashboard');
         const ovDash = document.documentElement.scrollWidth - window.innerWidth;
-        return { ovCal, ovDash, overlap };
+        const firstHour = document.querySelector('#calendar-hourly-grid .hour-time-label')?.textContent || '';
+        return { ovCal, ovDash, overlap, firstHour };
       })()`);
       assert.ok(vpRes.ovCal <= 1 && vpRes.ovDash <= 1, `Enterprise ${w}x${h} zero horizontal overflow (cal=${vpRes.ovCal}, dash=${vpRes.ovDash})`);
       assert.equal(vpRes.overlap, false, `Enterprise ${w}x${h} Calendar rows and pills must not overlap vertically`);
+      assert.equal(vpRes.firstHour, '08:00', `Unscheduled tasks with scheduledHour=null must not pin to 00:00 (got ${vpRes.firstHour})`);
     }
 
     assert.deepEqual(cdp.errors, [], `Zero runtime/console errors during Fortress suite (got: ${cdp.errors.join('; ')})`);

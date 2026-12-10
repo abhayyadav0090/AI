@@ -1,6 +1,6 @@
 # NexOS — Architecture & Design Decisions
 
-Updated for NexOS 5.1.3 (**Live Insights Accuracy & Contextual Intelligence**). This document describes what the code does today. For exact HTTP routes and request/response shapes see [API.md](API.md).
+Updated for NexOS 5.2.0 (**NexAI Multi-Model Failover & Cloudflare Image Generation**). This document describes what the code does today. For exact HTTP routes and request/response shapes see [API.md](API.md).
 
 ## System overview
 
@@ -14,13 +14,15 @@ Browser
         |
         |  HTTPS, JSON, httpOnly cookie (`token`)
         v
-Express server (server.js, lib/attachments.js, lib/nexai-reliability.js, lib/habit-reminders.js,
-                lib/study.js, lib/study-mindmap.js, lib/study-planner.js, lib/study-reminders.js)
-        |                       |                        |
-        v                       v                        v
-MongoDB Atlas           Google Gemini API        Web Push / Optional OAuth
-(User, UserState,       (GEMINI_API_KEY stays    (VAPID push services,
- Chat, Push*, Study*)    on the server)           Google Calendar API)
+Express server (server.js, lib/attachments.js, lib/nexai-reliability.js, lib/nexai-providers.js,
+                lib/habit-reminders.js, lib/study.js, lib/study-mindmap.js, lib/study-planner.js,
+                lib/study-reminders.js)
+        |                       |                          |                          |
+        v                       v                          v                          v
+MongoDB Atlas           Google Gemini API          Cloudflare Workers AI      Web Push / Optional OAuth
+(User, UserState,       (GEMINI_API_KEY stays      (CF_ACCOUNT_ID +           (VAPID push services,
+ Chat, Push*, Study*)    on the server; Gemini +    CF_API_TOKEN stay on       Google Calendar API)
+                         Gemma failover chain)      server; Flux.1 Schnell)
 ```
 
 There is no build step and no frontend framework. Classic and Enterprise are two UI shells over the same user account and the same persisted workspace document (`UserState.data`).
@@ -78,7 +80,7 @@ Persistence & Optimistic Sync:
 - Focus Dashboard today KPIs (`#stat-focus-val` / `#kpi-focus-val`), Today's Focus Metrics side panel (`#focus-stat-total-mins` / `#pomo-total-today`), all-time totals (`#kpi-focus-trend` / reconciled `pomodoroStats`), Analytics, and NexAI summaries consume the same daily log and format values consistently to two decimals via `NexFocusSession.formatMinutes()`. Cross-device restoration recomputes remaining timer duration deterministically from `restoredFocus` so paused and running sessions align across devices even when local storage is empty or stale.
 
 ### Service worker and installability
-`public/sw.js` precaches the Classic app shell and shared scripts (currently `CACHE = 'nexos-shell-v51'` with `?v=5.1.3` query strings covering `/`, CSS, `push-client.js`, `adaptive.js`, `focus-session.js`, `workspace-context.js`, `onboarding.js`, `attach.js`, `chat-tasks.js`, `habits.js`, `derail.js`, `study.js`, `app.js`, `ui.js`, `manifest.json`, and vector/PNG/ICO brand icons). Versioned assets (`?v=x.y.z`) use `Cache-Control: public, max-age=31536000, immutable`; HTML uses `public, max-age=60, stale-while-revalidate=300`; `/enterprise` stays network-first; `/api/*` requests bypass SW caching.
+`public/sw.js` precaches the Classic app shell and shared scripts (currently `CACHE = 'nexos-shell-v52'` with `?v=5.2.0` query strings covering `/`, CSS, `push-client.js`, `adaptive.js`, `focus-session.js`, `workspace-context.js`, `onboarding.js`, `attach.js`, `chat-tasks.js`, `habits.js`, `derail.js`, `study.js`, `app.js`, `ui.js`, `manifest.json`, and vector/PNG/ICO brand icons). Versioned assets (`?v=x.y.z`) use `Cache-Control: public, max-age=31536000, immutable`; HTML uses `public, max-age=60, stale-while-revalidate=300`; `/enterprise` stays network-first; `/api/*` requests bypass SW caching.
 
 ### Shared Feature Modules
 - **Voice (`3.2.0`+):** Browser Web Speech API recognition fills chat/task/Action Mode inputs without duplicate transcript appending or auto-submit.
@@ -108,13 +110,14 @@ See [API.md](API.md). General middleware order in `server.js`: `helmet` CSP, `co
 | `StudyExamPlan` | Exam target & checklist (`title`, `subject`, `examDate`, `dailyMinutes`, `studyTime`, `timeZone`, `topics`, `completedTopics`) | `userId`, `{ userId, examDate: 1 }` |
 | `StudyCalendarConnection` | AES-GCM encrypted Google Calendar OAuth `refreshToken` and granted `scope` | `userId` (unique) |
 
-### NexAI flow (`server.js`, `lib/nexai-reliability.js`)
+### NexAI flow (`server.js`, `lib/nexai-reliability.js`, `lib/nexai-providers.js`)
 1. The browser builds a structured time-scoped workspace context via `NexWorkspaceContext` (`<= 10,000` chars `system`) and posts `{ chatId?, message, system?, attachments?, stream? }` to `POST /api/chat`, which also enriches signed-in chats with `req.userId`-scoped Study Studio workload. Simple non-attachment greetings return a fast local response without hitting Gemini or sending workspace context.
 2. `requireAuth` checks the `token` JWT cookie against the in-memory `authCache` (`AUTH_CACHE_TTL_MS = 60000`, `AUTH_CACHE_MAX = 500`, invalidated on sign-in, rename, or deletion).
-3. The server loads the latest `CONTEXT_MESSAGES = 24` messages from MongoDB (or the full chat when look-back recall triggers or its short follow-up window is active), sanitizes history, detects continuation/diagnostic/deictic follow-ups, and calls `GEMINI_MODEL` (`gemini-3.5-flash` default) via `streamWithAutoContinuation` (SSE) or `askWithAutoContinuation` (JSON), retrying first-token timeouts and failing over to `GEMINI_FALLBACK_MODEL`.
+3. The server loads the latest `CONTEXT_MESSAGES = 24` messages from MongoDB (or the full chat when look-back recall triggers or its short follow-up window is active), sanitizes history, detects continuation/diagnostic/deictic follow-ups, orders candidates via `lib/nexai-providers.js` (`GEMINI_MODEL` `gemini-3.5-flash-lite` default followed by `GEMINI_FALLBACK_MODELS` across Gemini and Gemma free-tier quota pools, normalized for Gemini 4 `thinkingConfig.thinkingLevel` and Gemma no-`thinkingConfig`), skips models in per-model cooldown, retries first-token timeouts (`GEMINI_FIRST_TOKEN_TIMEOUT_MS`), and fails over immediately on `429`/`404`/`400`/`5xx` via `streamWithAutoContinuation` (SSE) or `askWithAutoContinuation` (JSON).
 4. Only when text is produced (or partial streamed text arrived before interruption) does `persistChatTurn()` append the turn (`incomplete`, `incompleteReason`) and prune old chats above `100`.
 5. **Live Insights (`POST /api/insights`)** queries `UserState` and Study Studio collections strictly for `req.userId`, validates factual time-period, habit/lecture, and streak invariants via `NexWorkspaceContext.validateInsightText()`, runs a targeted retry on mismatch, and falls back to `buildGroundedLocalInsight()` if needed.
 6. **Action Mode** calls `POST /api/complete` and applies only user-approved mutations via client state.
+7. **Image Generation (`POST /api/image`)** accepts `/image <prompt>`, natural-language image requests, or explicit image-mode toggles from Classic and Enterprise, calls Cloudflare Workers AI (`@cf/black-forest-labs/flux-1-schnell` via `generateCloudflareImage()`), returns `data:image/*;base64,...` for in-session preview, download, and regeneration, and persists only a lightweight `Generated image for: "..."` text marker in `Chat` (never storing base64 image payloads in MongoDB).
 
 ### Study Studio (`lib/study.js`, `lib/study-mindmap.js`, `lib/study-planner.js`)
 - **Library & Chunking (`lib/study.js`):** Accepts up to 4 MB raw base64 PDF (via `pdfjs-dist` with `isEvalSupported: false`, up to 300 pages, 600,000 chars) or UTF-8 `.txt`/`.md`, enforcing one synchronous parse at a time (`STUDY_BUSY` 503 if busy) and user quotas (20 docs / 1,500 chunks of `<= 1,200` chars). Original file bytes are never stored.
@@ -127,7 +130,7 @@ An in-process scheduler (`server.js:943`) runs every 5 minutes across signed-in 
 
 ## Security model
 
-- **API key:** `GEMINI_API_KEY` remains strictly server-side.
+- **API keys:** `GEMINI_API_KEY`, `CF_ACCOUNT_ID`, and `CF_API_TOKEN` remain strictly server-side.
 - **Sign-in & deletion invalidation:** Google ID tokens are verified via `google-auth-library`; NexOS issues a 7-day `token` JWT in an `httpOnly`, `SameSite=Lax` cookie (`Secure` in production or HTTPS). `DELETE /api/me` wipes all NexOS user collections (`Chat`, `StudyChunk`, `StudyDocument`, `StudyMindmap`, `StudyReview`, `StudyExamPlan`, `StudyCalendarConnection`, `UserState`, `PushSubscription`, `PushPreference`), advances `User.sessionsValidAfter`, invalidates `authCache`, and clears cookies.
 - **Origin & XSS defense:** Foreign origins not in `ALLOWED_ORIGINS` receive `403 ORIGIN_NOT_ALLOWED`; `sanitizeWorkspaceState()` strips `__proto__`, `constructor`, `prototype`, rejects `$`-prefixed keys (`400 BAD_STATE`), caps nesting at depth 24, and enforces server-side schema normalization on `adaptivePrefs`; user/AI strings are HTML-escaped (`escHtml`) in UI rendering.
 - **CSP (`helmet` in `server.js`):** Allows `'self'`, `'unsafe-inline'` scripts/styles (needed by current inline scripts/event handlers), `cdn.jsdelivr.net`, Google Sign-In (`accounts.google.com`), Google Fonts, and `https:`/`data:`/`blob:` images. Eliminating `'unsafe-inline'` via nonces/hashes and event delegation remains a future hardening pass.
@@ -135,5 +138,5 @@ An in-process scheduler (`server.js:943`) runs every 5 minutes across signed-in 
 ## Scaling & performance notes
 
 - **Startup & caching:** Combined `GET /api/bootstrap` + account-scoped local hydration + `lean()` queries keep initial loads single-round-trip; `PUT /api/state` uses integer `rev` checks for conflict-safe multi-tab sync; Chart.js lazy-loads on Analytics open; Enterprise clock updates every 15 seconds.
-- **Single-instance constraints:** Rate-limit buckets (`600/15m`, AI `30/min`, `500/day`, Study uploads `12/hr`), `authCache`, recall windows, and the 5-minute push reminder timer live in Node process memory; horizontal scaling requires externalizing counters and running reminders on a single worker. Each user workspace sits in one MongoDB document (`2 MB` body cap; MongoDB 16 MB doc cap).
+- **Single-instance constraints:** Rate-limit buckets (`600/15m`, AI text `30/min`, `500/day`, image generation `6/min`, `40/day`, Study uploads `12/hr`), `authCache`, recall windows, and the 5-minute push reminder timer live in Node process memory; horizontal scaling requires externalizing counters and running reminders on a single worker. Each user workspace sits in one MongoDB document (`2 MB` body cap; MongoDB 16 MB doc cap).
 - **Render Free cold starts:** Idle free instances sleep, so initial startup and scheduled background reminders can pause until traffic resumes.

@@ -1,6 +1,6 @@
 # NexOS — Backend API Reference
 
-Updated for NexOS 5.1.3. Base URL: `http://localhost:3000` (dev) · `https://yourdomain.com` (prod).
+Updated for NexOS 5.2.0. Base URL: `http://localhost:3000` (dev) · `https://yourdomain.com` (prod).
 
 Responses use `Content-Type: application/json` unless noted (for example SSE streams or `.ics` downloads).
 
@@ -10,7 +10,7 @@ Responses use `Content-Type: application/json` unless noted (for example SSE str
 - **Errors:** standard JSON errors use `{ "error": "<user-safe message>", "code": "..." }` (simple validation errors may omit `code`).
 - **Origin check & CORS:** any `/api/*` request with a foreign `Origin` not matching the request host or `ALLOWED_ORIGINS` receives `403` with `code: "ORIGIN_NOT_ALLOWED"`. CORS permits `GET`, `POST`, `PUT`, `PATCH`, `DELETE` with credentials. Unknown `/api/*` paths return `404` with `{ "error": "Not found", "code": "NOT_FOUND" }`.
 - **Body limits:** `2 MB` default for JSON routes; `POST /api/chat` allows `9 MB` and `POST /api/study/docs` allows `6 MB` (both parsed inside their route after `requireAuth` and rate limiters). Malformed JSON returns `400 BAD_REQUEST`; oversized bodies return `413 TOO_LARGE`.
-- **Rate limits (in-memory):** `600` requests / 15 minutes per IP across `/api` (`429 RATE_LIMIT`); AI routes share per-user limits of `30` requests/minute (`429 RATE_LIMIT`) and `500` requests/day (`429 DAILY_LIMIT`); `POST /api/study/docs` allows `12` uploads/hour per user (`429 RATE_LIMIT`).
+- **Rate limits (in-memory):** `600` requests / 15 minutes per IP across `/api` (`429 RATE_LIMIT`); AI routes share per-user limits of `30` requests/minute (`429 RATE_LIMIT`) and `500` requests/day (`429 DAILY_LIMIT`); `POST /api/image` uses per-user limits of `6` images/minute (`429 IMAGE_RATE_LIMIT`) and `40` images/day (`429 IMAGE_DAILY_LIMIT`); `POST /api/study/docs` allows `12` uploads/hour per user (`429 RATE_LIMIT`).
 
 ---
 
@@ -19,7 +19,7 @@ Responses use `Content-Type: application/json` unless noted (for example SSE str
 ### `GET /api/health`
 Returns server health. No login required.
 ```json
-{ "status": "ok", "db": "connected", "timestamp": "2026-11-29T08:00:00.000Z", "version": "5.1.3" }
+{ "status": "ok", "db": "connected", "timestamp": "2026-11-29T08:00:00.000Z", "version": "5.2.0" }
 ```
 `db` is `"connected"` or `"idle"`; `version` matches `package.json`.
 
@@ -57,7 +57,8 @@ Requires login. Sets `Cache-Control: private, no-store` and returns identity, sa
   "state": null,
   "workspaceUpdatedAt": null,
   "workspaceRev": 0,
-  "aiConfigured": true
+  "aiConfigured": true,
+  "imageConfigured": false
 }
 ```
 `workspaceRev` is `0` when no workspace exists yet, otherwise an integer `>= 1`. Does not mutate stored data.
@@ -101,7 +102,7 @@ Requires login + `aiLimiter` + `aiDailyLimiter`. Sends a message (and optional f
 - `system`: optional context string sliced to `10,000` chars; authenticated chats also append server-scoped `StudyReview`, `StudyExamPlan`, and `StudyDocument` workload for `req.userId`.
 - `attachments`: optional array (`<= 3` files, `<= 6 MB` decoded total) verified by magic bytes (`%PDF-`, PNG, JPEG, WEBP) or non-binary text/code extensions (`MAX_TEXT_CHARS = 60,000`). Not persisted after request (`400` / `413` / `415` `BAD_ATTACHMENT`).
 - `stream`: when `true`, streams SSE `delta` (`{ "text" }`), `done` (`{ "chatId", "title", "updatedAt", "incomplete", "incompleteReason", "finishReason", "continuations" }`), or `error` (`{ "error", "code" }`).
-- **Context & storage:** Loads up to `24` latest messages (`CONTEXT_MESSAGES`) unless recall keywords switch the lookup to full saved history (`MAX_CHAT_MESSAGES = 200`, `MAX_CHATS = 100` oldest pruned). Automatically invokes retry/fallback model (`GEMINI_FALLBACK_MODEL`) and continuation (`maxContinuations`).
+- **Context & storage:** Loads up to `24` latest messages (`CONTEXT_MESSAGES`) unless recall keywords switch the lookup to full saved history (`MAX_CHAT_MESSAGES = 200`, `MAX_CHATS = 100` oldest pruned). Automatically fails over immediately on `429`/upstream errors across ordered `GEMINI_MODEL`, `GEMINI_FALLBACK_MODELS`, and `GEMINI_FALLBACK_MODEL` (with per-model `429` cooldown caching and Gemini 4 `thinkingConfig.thinkingLevel` normalization) plus continuation (`maxContinuations`).
 - **Non-streaming 200:** `{ "text", "chatId", "title", "updatedAt", "incomplete", "incompleteReason", "finishReason", "continuations" }`.
 - **Errors:** `400 BAD_REQUEST` / `BAD_ATTACHMENT`, `404 CHAT_NOT_FOUND`, `413 MESSAGE_TOO_LONG` / `BAD_ATTACHMENT`, `415 BAD_ATTACHMENT`, `429 RATE_LIMIT` / `DAILY_LIMIT`, `500 AI_CONFIG` / `SERVER_ERROR`, `502 AI_ERROR`, `503 AI_BUSY`.
 
@@ -123,6 +124,12 @@ Requires login + `aiLimiter` + `aiDailyLimiter`. Single-shot completion used by 
 Requires login + `aiLimiter` + `aiDailyLimiter`. Sets `Cache-Control: private, no-store`. Builds a strictly time-scoped, user-isolated (`req.userId`) workspace + Study Studio snapshot (`today`, Mon–Sun `this week`, `all-time lifetime`, complete pending habits/lectures, and live streaks), generates a grounded 1–2 sentence Live Insight via Gemini, validates factual invariants with a single automatic self-correction retry, and falls back cleanly if needed.
 - **Body:** `{ "workspaceState"?: object, "accountEmail"?: string, "userId"?: string, "timeZone"?: string, "todayKey"?: string, "nowMs"?: number, "focusConfigMinutes"?: number }` (`403` on `userId` mismatch, `409 ACCOUNT_MISMATCH` on `accountEmail` mismatch).
 - **200:** `{ "text": "...", "insight": "...", "generatedAt": ISOString, "validated": true, "fallbackUsed": boolean, "validationReasons"?: string[], "contextSummary": object }`.
+
+### `POST /api/image`
+Requires login + `imageLimiter` (`6/min`) + `imageDailyLimiter` (`40/day`). Proxies text-to-image generation through Cloudflare Workers AI (default `@cf/black-forest-labs/flux-1-schnell`) without exposing credentials to the browser. Only lightweight text summary markers are persisted to MongoDB `Chat` history (base64 image payloads are never stored in `Chat` or `UserState`).
+- **Body:** `{ "prompt": string (1–2048 chars), "chatId"?: 24-hex ObjectId, "steps"?: integer (1–8), "seed"?: integer >= 0 }`.
+- **200:** `{ "ok": true, "dataUrl": "data:image/jpeg;base64,...", "mimeType", "model", "steps", "prompt", "chatId", "title"?, "updatedAt"? }`.
+- **Errors:** `400 BAD_PROMPT` / `BAD_CHAT` / `BAD_STEPS` / `BAD_SEED` / `IMAGE_REJECTED`, `404 CHAT_NOT_FOUND`, `413 PROMPT_TOO_LONG`, `429 IMAGE_RATE_LIMIT` / `IMAGE_DAILY_LIMIT`, `502 IMAGE_AUTH` / `IMAGE_UPSTREAM`, `503 IMAGE_NOT_CONFIGURED`, `504 IMAGE_TIMEOUT`.
 
 ---
 

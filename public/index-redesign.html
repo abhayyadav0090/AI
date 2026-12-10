@@ -18,10 +18,10 @@
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@400;600;700;800&display=swap">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet"></noscript>
-<script src="/push-client.js?v=5.1.3" defer></script>
-<script src="/adaptive.js?v=5.1.3" defer></script>
-<script src="/focus-session.js?v=5.1.3" defer></script>
-<script src="/onboarding.js?v=5.1.3" defer></script>
+<script src="/push-client.js?v=5.2.0" defer></script>
+<script src="/adaptive.js?v=5.2.0" defer></script>
+<script src="/focus-session.js?v=5.2.0" defer></script>
+<script src="/onboarding.js?v=5.2.0" defer></script>
 
 <script data-nexos-boot-script>
 (function () {
@@ -1423,10 +1423,10 @@ body.zen-mode .zen-exit-btn { display: inline-flex !important; }
   color: var(--text-main);
 }
 .chat-input-textarea-row {
-  display: flex; align-items: flex-end; gap: 10px;
+  display: flex; align-items: flex-end; gap: 10px; min-width: 0;
 }
 .chat-input-box {
-  flex: 1; padding: 12px 16px; border-radius: var(--radius-md);
+  flex: 1; min-width: 0; padding: 12px 16px; border-radius: var(--radius-md);
   border: 1px solid var(--border-subtle); background: var(--bg-card);
   color: var(--text-main); font-size: 14px; outline: none; resize: none;
   max-height: 140px; line-height: 1.5;
@@ -1434,11 +1434,40 @@ body.zen-mode .zen-exit-btn { display: inline-flex !important; }
 .chat-input-box:focus { border-color: var(--accent-primary); }
 
 .voice-input-btn {
-  width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--border-subtle);
+  flex: none; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--border-subtle);
   background: var(--bg-card); color: var(--text-secondary); font-size: 16px;
   cursor: pointer; display: flex; align-items: center; justify-content: center;
   transition: all 0.16s ease;
 }
+.nexos-image-btn {
+  flex: none; width: 36px; height: 36px; min-width: 36px; min-height: 36px;
+  border-radius: 50%; border: 1px solid var(--border-subtle); background: var(--bg-card);
+  color: var(--text-secondary); cursor: pointer; display: inline-flex;
+  align-items: center; justify-content: center; padding: 0; transition: all 0.16s ease;
+}
+.nexos-image-btn.lg { width: 40px; height: 40px; }
+.nexos-image-btn .ic { width: 17px; height: 17px; }
+.nexos-image-btn:hover { background: var(--bg-card-hover); color: var(--accent-primary); border-color: var(--border-medium); }
+.nexos-image-btn.active, .nexos-image-btn[aria-pressed="true"] {
+  background: rgba(99, 102, 241, 0.16); border-color: var(--accent-primary); color: var(--accent-primary);
+}
+.nexos-gen-image-card { display: flex; flex-direction: column; gap: 10px; max-width: 100%; }
+.nexos-gen-image-frame {
+  border-radius: var(--radius-md); overflow: hidden; border: 1px solid var(--border-subtle);
+  background: rgba(0, 0, 0, 0.16); max-width: 100%;
+}
+.nexos-gen-image-el { display: block; width: 100%; max-width: 440px; max-height: 440px; object-fit: contain; height: auto; margin: 0 auto; }
+.nexos-gen-image-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.nexos-gen-image-prompt { flex: 1 1 170px; min-width: 0; font-size: 12px; color: var(--text-secondary); overflow-wrap: anywhere; }
+.nexos-gen-image-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.nexos-gen-image-btn {
+  display: inline-flex; align-items: center; gap: 5px; min-height: 34px; padding: 6px 11px;
+  border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); background: var(--bg-card);
+  color: var(--text-main); font-size: 12px; font-weight: 500; text-decoration: none !important; cursor: pointer;
+  transition: all 0.16s ease;
+}
+.nexos-gen-image-btn:hover { border-color: var(--accent-primary); background: var(--bg-card-hover); }
+.nexos-gen-image-history-actions { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
 .voice-input-btn:hover { background: var(--bg-card-hover); color: var(--accent-primary); }
 .voice-input-btn.recording {
   background: rgba(244, 63, 94, 0.2); border-color: var(--priority-high);
@@ -1486,6 +1515,10 @@ html.nexos-study-active #pane-study.active { flex: 1 1 0; min-height: 0; display
   .ai-chat-main-container .chat-avatar-circle { width: 30px; height: 30px; font-size: 13px; }
   .ai-chat-main-container .chat-bubble-card { padding: 11px 14px; }
   .ai-chat-main-container .ai-input-dock { padding: 10px 12px; }
+  .ai-input-dock .chat-input-textarea-row { gap: 6px; }
+  .ai-input-dock .nexos-attach-btn.lg, .ai-input-dock .nexos-image-btn.lg, .ai-input-dock .voice-input-btn { width: 36px; height: 36px; min-width: 36px; min-height: 36px; }
+  .ai-input-dock .btn-primary { padding: 8px 11px; font-size: 12.5px; white-space: nowrap; flex: none; min-height: 36px; }
+  .nexos-gen-image-btn { min-height: 36px; }
   .ai-chat-main-container .ai-prompt-chips-strip { padding-bottom: 8px; margin-bottom: 8px; scrollbar-width: none; }
   .ai-chat-main-container .ai-prompt-chips-strip::-webkit-scrollbar { display: none; }
   .ai-chat-main-container .chat-input-box { max-height: 96px; padding: 10px 12px; }
@@ -2438,7 +2471,7 @@ body.ent-dash-customizing .dash-card { cursor: grab; }
 }
 </style>
 <script>(()=>{try{var D=document.documentElement,L=localStorage,S=(k,v)=>v&&D.setAttribute('data-'+k,v),t=L.getItem('nexos_enterprise_theme');t={'fluent-dark':'apple-dark','fluent-light':'apple-light','material-dark':'apple-dark','material-light':'apple-light'}[t]||t;if(['apple-dark','apple-light','cyber-aubergine', 'cobalt-lime-dark', 'violet-orchid-dark'].indexOf(t)>-1)S('theme',t);var u=JSON.parse(L.getItem('nexos_last_user_v1')||'null'),k='nexos_adaptive_guest_v1';if(L.getItem('nexos_guest_mode_v1')!=='1'&&u&&(u.email||u._id||u.id)){var s=String(u.email||u._id||u.id).trim().toLowerCase(),h=2166136261;for(var i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);k='nexos_adaptive_user_'+(h>>>0).toString(36);}var cfg=JSON.parse(L.getItem(k)||'null')||{},p=cfg.appearance;if(p){S('density',p.interfaceDensity);S('text-scale',p.textScale&&String(p.textScale));S('reduced-motion',p.reducedMotion&&'1');S('contrast',p.highContrast&&'high');S('accent',p.accentPreset);}}catch(e){}})();</script>
-<link rel="manifest" href="/manifest.json?v=5.1.3">
+<link rel="manifest" href="/manifest.json?v=5.2.0">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 </head>
 <body>
@@ -3202,6 +3235,7 @@ body.ent-dash-customizing .dash-card { cursor: grab; }
               <div class="nexos-attach-tray" id="ai-attach-tray" hidden></div>
               <div class="chat-input-textarea-row">
                 <button type="button" class="nexos-attach-btn lg" id="ai-attach-btn" aria-label="Attach a file" title="Attach a PDF, photo or text file">📎</button>
+                <button type="button" class="nexos-image-btn lg" id="ai-image-mode-btn" onclick="toggleEnterpriseImageMode()" aria-label="Generate an image" aria-pressed="false" title="Generate an image (/image prompt)"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></button>
                 <input type="file" id="ai-attach-input" hidden multiple accept="image/*,application/pdf,.pdf,.txt,.md,.csv,.json,.xml,.html,.css,.js,.ts,.py,.java,.c,.cpp,.h,.cs,.go,.rs,.php,.rb,.sql,.yml,.yaml,.log,.tex">
                 <textarea id="ai-chat-input" placeholder="Ask NexAI about your tasks, schedule, or notes…" class="chat-input-box" rows="1" onkeydown="handleChatInputKey(event)"></textarea>
                 <button class="voice-input-btn" id="chat-voice-btn" onclick="toggleVoiceDictation('chat')" title="Voice to text">🎙️</button>
@@ -3260,6 +3294,7 @@ body.ent-dash-customizing .dash-card { cursor: grab; }
   </div>
   <div class="ai-input-dock">
     <div class="chat-input-textarea-row">
+      <button type="button" class="nexos-image-btn" id="floating-image-mode-btn" onclick="toggleEnterpriseImageMode()" aria-label="Generate an image" aria-pressed="false" title="Generate an image (/image prompt)"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></button>
       <textarea id="floating-chat-input" placeholder="Ask NexAI while working…" class="chat-input-box" rows="1" onkeydown="handleFloatingChatKey(event)"></textarea>
       <button type="button" class="voice-input-btn" onclick="toggleVoiceDictation('floating-chat-input', this)" title="Voice to text" aria-label="Voice input">🎙️</button>
       <button id="floating-send-btn" class="btn-primary" onclick="sendFloatingChatMessage()">Send</button>
@@ -4808,7 +4843,8 @@ function renderCalendarTimeline() {
   let minHour = 8;
   let maxHour = 20;
   activeTasks.forEach(t => {
-    const hr = Number(t.scheduledHour);
+    const rawHr = t.scheduledHour;
+    const hr = (rawHr !== null && rawHr !== undefined && String(rawHr).trim() !== '') ? Number(rawHr) : NaN;
     if (Number.isInteger(hr) && hr >= 0 && hr <= 23) {
       if (!pinnedByHour.has(hr)) pinnedByHour.set(hr, []);
       pinnedByHour.get(hr).push(t);
@@ -4847,7 +4883,8 @@ function renderCalendarTimeline() {
 
     if (slotTasks.length) {
       content.innerHTML = slotTasks.map(task => {
-        const isPinned = Number.isInteger(Number(task.scheduledHour));
+        const rawSlotHr = task.scheduledHour;
+        const isPinned = rawSlotHr !== null && rawSlotHr !== undefined && String(rawSlotHr).trim() !== '' && Number.isInteger(Number(rawSlotHr));
         const pri = ['high', 'medium', 'low'].includes(task.priority) ? task.priority : 'medium';
         const dueCls = task.due ? (task.due < td ? 'overdue' : task.due === td ? 'today' : '') : '';
         return `
@@ -4913,7 +4950,7 @@ function scheduleTaskAtHour(hr) {
     pickList.innerHTML = open.length
       ? open.slice(0, 12).map(t => {
         const pri = ['high', 'medium', 'low'].includes(t.priority) ? t.priority : 'medium';
-        const curSlot = Number.isInteger(Number(t.scheduledHour)) ? `${String(t.scheduledHour).padStart(2, '0')}:00` : '';
+        const curSlot = (t.scheduledHour !== null && t.scheduledHour !== undefined && String(t.scheduledHour).trim() !== '' && Number.isInteger(Number(t.scheduledHour))) ? `${String(t.scheduledHour).padStart(2, '0')}:00` : '';
         return `<button type="button" class="slot-task-pick-btn" onclick="assignExistingTaskToHour('${escapeHtml(t.id)}')">
           <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(t.title)}${curSlot ? ` <small style="color:var(--text-muted)">(${curSlot})</small>` : ''}</span>
           <span class="priority-badge ${pri}">${pri}</span>
@@ -7019,7 +7056,7 @@ function renderHourlyProductivityHeat() {
       const hr = new Date(Number(t.doneAt)).getHours();
       if (counts[hr] !== undefined) counts[hr]++;
     }
-    const sched = Number(t.scheduledHour);
+    const sched = (t.scheduledHour !== null && t.scheduledHour !== undefined && String(t.scheduledHour).trim() !== '') ? Number(t.scheduledHour) : NaN;
     if (Number.isInteger(sched) && counts[sched] !== undefined) counts[sched]++;
   });
   const maxCount = Math.max(0, ...Object.values(counts));
@@ -7250,7 +7287,8 @@ function generateAutoSchedule(applyImmediately = false) {
   const pinnedTasks = [];
   const unscheduled = [];
   active.forEach(t => {
-    const hr = Number(t.scheduledHour);
+    const rawHr = t.scheduledHour;
+    const hr = (rawHr !== null && rawHr !== undefined && String(rawHr).trim() !== '') ? Number(rawHr) : NaN;
     if (Number.isInteger(hr) && hr >= 8 && hr <= 20) {
       pinnedHours.add(hr);
       pinnedTasks.push({ kind: 'task', id: t.id, title: t.title, hour: hr, pinned: true, badge: t.priority || 'medium', badgeClass: ['high', 'medium', 'low'].includes(t.priority) ? t.priority : 'medium' });
@@ -8151,6 +8189,7 @@ async function loadWorkspaceState() {
       enterpriseSession.user = payload.user;
       enterpriseSession.authenticatedFromServer = true;
       enterpriseSession.aiConfigured = Boolean(payload && payload.aiConfigured);
+      enterpriseSession.imageConfigured = Boolean(payload && payload.imageConfigured);
       enterpriseSession.restoreCacheToServer = false;
       if (prevIdentity && typeof enterpriseCurrentIdentity === 'function' && prevIdentity !== enterpriseCurrentIdentity() && typeof clearEnterpriseInsightCache === 'function') clearEnterpriseInsightCache();
       try { localStorage.setItem('nexos_last_user_v1', JSON.stringify({ name: payload.user.name, email: payload.user.email, picture: payload.user.picture })); } catch (_) {}
@@ -8782,6 +8821,8 @@ function renderEnterpriseHistory(box, messages) {
         bubble.dataset.nxIncompleteReason = m.incompleteReason || '';
         NexChatTasks.renderIncompleteBar(bubble, { incomplete: true, incompleteReason: m.incompleteReason, onContinue: () => continueEnterpriseChat(box) });
       }
+      const savedImgPrompt = extractEnterpriseSavedImagePrompt(m.content);
+      if (savedImgPrompt && bubble) attachEnterpriseImageRegenButton(bubble, box, savedImgPrompt);
     } else lastUser = m.content;
   });
   attachNexChatTasks(last, lastText, lastUser, box, { incomplete: lastIncomplete, incompleteReason: lastReason });
@@ -8878,6 +8919,171 @@ function initEnterpriseAttach() {
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initEnterpriseAttach); else initEnterpriseAttach();
 
+let enterpriseImageMode = false;
+
+function parseEnterpriseImagePrompt(rawText, forceImageMode = false) {
+  const clean = String(rawText || '').trim();
+  if (!clean) return { isImage: false, prompt: '', emptySlash: false };
+  const slashMatch = /^\/(?:image|imagine|draw|img)(?:\s+([\s\S]*))?$/i.exec(clean);
+  if (slashMatch) {
+    const p = String(slashMatch[1] || '').trim();
+    return { isImage: true, prompt: p, emptySlash: !p, explicitSlash: true };
+  }
+  if (clean.startsWith('/')) return { isImage: false, prompt: '', emptySlash: false };
+  if (forceImageMode) return { isImage: true, prompt: clean, emptySlash: false, explicitSlash: false };
+  const nlMatch = /^(?:please\s+)?(?:can you\s+|could you\s+)?(?:generate|create|make|draw|paint|sketch|render|design)\s+(?:me\s+)?(?:an?\s+)?(?:image|picture|photo|photograph|illustration|artwork|painting|wallpaper|portrait|logo|icon|poster|banner|avatar)(?:\s+(?:of|about|for|showing|depicting|with)\s+|\s*[:\-]\s*|\s+)([\s\S]+)$/i.exec(clean);
+  if (nlMatch) {
+    const candidate = String(nlMatch[1] || '').trim();
+    if (candidate && !/^(?:slider|carousel|gallery|uploader|component|tag|element|endpoint|api|in\s+(?:css|html|react|python|js))\b/i.test(candidate)) {
+      return { isImage: true, prompt: candidate, emptySlash: false, explicitSlash: false };
+    }
+  }
+  return { isImage: false, prompt: '', emptySlash: false };
+}
+
+function extractEnterpriseSavedImagePrompt(text) {
+  const m = /^Generated image for:\s*"([\s\S]+?)"/i.exec(String(text || '').trim());
+  return m && m[1] ? m[1].trim() : '';
+}
+
+function isSafeEnterpriseImageUrl(url) {
+  return /^data:image\/(?:png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=\s]+$/i.test(String(url || '').trim());
+}
+
+function toggleEnterpriseImageMode(forceState) {
+  enterpriseImageMode = typeof forceState === 'boolean' ? forceState : !enterpriseImageMode;
+  ['ai-image-mode-btn', 'floating-image-mode-btn'].forEach((id) => {
+    const btn = document.getElementById(id);
+    if (!btn) return;
+    btn.classList.toggle('active', enterpriseImageMode);
+    btn.setAttribute('aria-pressed', enterpriseImageMode ? 'true' : 'false');
+    btn.title = enterpriseImageMode ? 'Image mode active (click to return to chat)' : 'Generate an image (/image prompt)';
+  });
+  const mainInput = document.getElementById('ai-chat-input');
+  if (mainInput) {
+    mainInput.placeholder = enterpriseImageMode
+      ? 'Describe the image to create (click image button again for text chat)…'
+      : 'Ask NexAI about your tasks, schedule, or notes…';
+  }
+  const floatInput = document.getElementById('floating-chat-input');
+  if (floatInput) {
+    floatInput.placeholder = enterpriseImageMode
+      ? 'Describe an image to create…'
+      : 'Ask NexAI while working…';
+  }
+}
+
+function attachEnterpriseImageRegenButton(bubble, box, promptText) {
+  if (!bubble || !promptText) return;
+  const actions = document.createElement('div');
+  actions.className = 'nexos-gen-image-history-actions';
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'nexos-gen-image-btn';
+  btn.textContent = '↻ Regenerate image';
+  btn.addEventListener('click', () => triggerEnterpriseImageRegen(box, promptText));
+  actions.appendChild(btn);
+  bubble.appendChild(actions);
+}
+
+function renderEnterpriseImageIntoBubble(bubble, box, dataUrl, promptText) {
+  if (!bubble || !isSafeEnterpriseImageUrl(dataUrl)) return;
+  bubble.innerHTML = '';
+  const card = document.createElement('div');
+  card.className = 'nexos-gen-image-card';
+  const frame = document.createElement('div');
+  frame.className = 'nexos-gen-image-frame';
+  const img = document.createElement('img');
+  img.className = 'nexos-gen-image-el';
+  img.alt = String(promptText || 'Generated image').slice(0, 140);
+  img.loading = 'lazy';
+  img.src = dataUrl;
+  frame.appendChild(img);
+
+  const meta = document.createElement('div');
+  meta.className = 'nexos-gen-image-meta';
+  const caption = document.createElement('span');
+  caption.className = 'nexos-gen-image-prompt';
+  caption.textContent = promptText || 'Generated image';
+
+  const actions = document.createElement('div');
+  actions.className = 'nexos-gen-image-actions';
+  const ext = /^data:image\/png/i.test(dataUrl) ? 'png' : (/^data:image\/webp/i.test(dataUrl) ? 'webp' : 'jpg');
+  const dl = document.createElement('a');
+  dl.className = 'nexos-gen-image-btn';
+  dl.href = dataUrl;
+  dl.download = `nexai-image-${Date.now()}.${ext}`;
+  dl.textContent = '⬇ Download';
+  const regen = document.createElement('button');
+  regen.type = 'button';
+  regen.className = 'nexos-gen-image-btn';
+  regen.textContent = '↻ Regenerate';
+  regen.addEventListener('click', () => triggerEnterpriseImageRegen(box, promptText));
+
+  actions.append(dl, regen);
+  meta.append(caption, actions);
+  card.append(frame, meta);
+  bubble.appendChild(card);
+  box.scrollTop = box.scrollHeight;
+}
+
+async function triggerEnterpriseImageRegen(box, promptText) {
+  if (enterpriseChatSending || !box || !promptText) return;
+  enterpriseChatSending = true;
+  appendEnterpriseChatBubble(box, 'user', '/image ' + promptText);
+  playTactileClick();
+  try {
+    await postEnterpriseImage(promptText, box);
+  } finally {
+    enterpriseChatSending = false;
+  }
+}
+
+async function postEnterpriseImage(promptText, box) {
+  if (enterpriseSession.mode !== 'account') {
+    appendEnterpriseChatBubble(box, 'assistant', 'Live NexAI image generation requires a signed-in NexOS account. Open Classic NexOS and sign in with Google to enable AI features.');
+    return false;
+  }
+  const pending = appendEnterpriseChatBubble(box, 'assistant', 'Generating image…');
+  const sendButtons = [document.getElementById('ai-send-btn'), document.getElementById('floating-send-btn')].filter(Boolean);
+  sendButtons.forEach((btn) => { btn.disabled = true; });
+  const sendReq = chatId => fetch('/api/image', {
+    method: 'POST', credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ prompt: promptText, chatId: chatId || undefined }),
+  });
+  const chatIsGone = (response, payload) => response.status === 404 && (payload.code === 'CHAT_NOT_FOUND' || /chat not found/i.test(payload.error || ''))
+    || response.status === 400 && /invalid chat/i.test(payload.error || '');
+  try {
+    let response = await sendReq(state.activeChatId);
+    let payload = await response.json().catch(() => ({}));
+    if (chatIsGone(response, payload) && state.activeChatId) {
+      state.activeChatId = null;
+      saveWorkspaceState();
+      response = await sendReq(null);
+      payload = await response.json().catch(() => ({}));
+    }
+    if (!response.ok) throw new Error(payload.error || 'Could not generate image.');
+    if (!payload || !isSafeEnterpriseImageUrl(payload.dataUrl)) {
+      throw new Error('NexAI did not return a valid image. Please try again.');
+    }
+    renderEnterpriseImageIntoBubble(pending, box, payload.dataUrl, payload.prompt || promptText);
+    if (payload.chatId) {
+      state.activeChatId = String(payload.chatId);
+      refreshEnterpriseChatList();
+    }
+    if (!state.usedAI) state.usedAI = true;
+    saveWorkspaceState();
+    return true;
+  } catch (err) {
+    if (pending) pending.textContent = err.message || 'Could not generate that image. Please try again.';
+    return false;
+  } finally {
+    sendButtons.forEach((btn) => { btn.disabled = false; });
+    box.scrollTop = box.scrollHeight;
+  }
+}
+
 async function sendAIChatMessage() {
   if (enterpriseChatSending) return;
   const input = document.getElementById('ai-chat-input');
@@ -8885,9 +9091,12 @@ async function sendAIChatMessage() {
   if (enterpriseAttach && enterpriseAttach.busy()) { showToast('Still preparing your file…'); return; }
   const files = enterpriseAttach ? enterpriseAttach.list() : [];
   if (!message && !files.length) return;
+  const imageReq = parseEnterpriseImagePrompt(message, enterpriseImageMode);
+  if (imageReq.emptySlash) { showToast('Type what to generate after /image, e.g. /image calm mountain workspace'); return; }
+  if (imageReq.isImage && files.length) { showToast('Image generation uses text prompts only. Remove attached files or turn off Image mode.'); return; }
   const box = document.getElementById('ai-messages-scroll-area');
   if (!box) return;
-  if (!files.length && enterpriseDirectAddTasks(message, box)) {   // "add these tasks" after NexAI listed some: no AI call
+  if (!files.length && !imageReq.isImage && enterpriseDirectAddTasks(message, box)) {   // "add these tasks" after NexAI listed some: no AI call
     input.value = '';
     input.dispatchEvent(new Event('input', { bubbles: true }));
     return;
@@ -8900,7 +9109,9 @@ async function sendAIChatMessage() {
   input.dispatchEvent(new Event('input', { bubbles: true }));
   playTactileClick();
   try {
-    const sent = await postEnterpriseChat(message, box, files);
+    const sent = imageReq.isImage
+      ? await postEnterpriseImage(imageReq.prompt, box)
+      : await postEnterpriseChat(message, box, files);
     if (!sent && input && !input.value.trim()) {
       input.value = message || '';
       input.dispatchEvent(new Event('input', { bubbles: true }));
@@ -8915,7 +9126,9 @@ async function sendFloatingChatMessage() {
   const message = input?.value.trim();
   const box = document.getElementById('floating-copilot-messages');
   if (!message || !box) return;
-  if (enterpriseDirectAddTasks(message, box)) {
+  const imageReq = parseEnterpriseImagePrompt(message, enterpriseImageMode);
+  if (imageReq.emptySlash) { showToast('Type what to generate after /image, e.g. /image calm mountain workspace'); return; }
+  if (!imageReq.isImage && enterpriseDirectAddTasks(message, box)) {
     input.value = '';
     input.dispatchEvent(new Event('input', { bubbles: true }));
     return;
@@ -8925,7 +9138,9 @@ async function sendFloatingChatMessage() {
   input.value = '';
   input.dispatchEvent(new Event('input', { bubbles: true }));
   try {
-    const sent = await postEnterpriseChat(message, box);
+    const sent = imageReq.isImage
+      ? await postEnterpriseImage(imageReq.prompt, box)
+      : await postEnterpriseChat(message, box);
     if (!sent && input && !input.value.trim()) {
       input.value = message;
       input.dispatchEvent(new Event('input', { bubbles: true }));
@@ -10457,11 +10672,11 @@ document.addEventListener('keydown', e => {
   if (window.visualViewport) window.visualViewport.addEventListener('resize', syncKb);
 })();
 </script>
-<script src="attach.js?v=5.1.3" defer></script>
-<script src="chat-tasks.js?v=5.1.3" defer></script>
-<script src="habits.js?v=5.1.3" defer></script>
-<script src="/workspace-context.js?v=5.1.3" defer></script>
-<script src="derail.js?v=5.1.3" defer></script>
-<script src="study.js?v=5.1.3" defer></script>
+<script src="attach.js?v=5.2.0" defer></script>
+<script src="chat-tasks.js?v=5.2.0" defer></script>
+<script src="habits.js?v=5.2.0" defer></script>
+<script src="/workspace-context.js?v=5.2.0" defer></script>
+<script src="derail.js?v=5.2.0" defer></script>
+<script src="study.js?v=5.2.0" defer></script>
 </body>
 </html>

@@ -17,6 +17,22 @@ services:
         sync: false
       - key: GEMINI_API_KEY
         sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: GEMINI_FALLBACK_MODELS
+        value: gemini-3.1-flash-lite,gemini-4-hydrogen,gemini-3.6-flash,gemma-4-31b-it,gemma-4-26b-a4b-it,gemini-2.5-flash-lite,gemini-2.5-flash
+      - key: GEMINI_4_THINKING_LEVEL
+        value: LOW
+      - key: GEMINI_FIRST_TOKEN_TIMEOUT_MS
+        value: "15000"
+      - key: CF_ACCOUNT_ID
+        sync: false
+      - key: CF_API_TOKEN
+        sync: false
+      - key: CF_IMAGE_MODEL
+        value: "@cf/black-forest-labs/flux-1-schnell"
+      - key: CF_IMAGE_STEPS
+        value: "4"
       - key: ALLOWED_ORIGINS
         sync: false
       - key: VAPID_PUBLIC_KEY

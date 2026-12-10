@@ -13,6 +13,7 @@ const study = require('./lib/study');
 const { dueHabitReminders, habitReminderKey, habitReminderPayload } = require('./lib/habit-reminders');
 const { dueStudyReminders, studyReminderKey, studyReminderPayload } = require('./lib/study-reminders');
 const nexaiReliability = require('./lib/nexai-reliability');
+const nexaiProviders = require('./lib/nexai-providers');
 const workspaceContext = require('./public/workspace-context');
 const compression = require('compression');
 const morgan     = require('morgan');
@@ -111,6 +112,22 @@ const studyUploadLimiter = rateLimit({
   legacyHeaders: false,
   message: { error: 'You are uploading too many files. Please try again in a while.', code: 'RATE_LIMIT' },
 });
+const imageLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 6,
+  keyGenerator: userKey,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'You are generating images too fast. Please wait a minute.', code: 'IMAGE_RATE_LIMIT' },
+});
+const imageDailyLimiter = rateLimit({
+  windowMs: 24 * 60 * 60 * 1000,
+  max: 40,
+  keyGenerator: userKey,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "You've reached today's image generation limit. Please try again tomorrow.", code: 'IMAGE_DAILY_LIMIT' },
+});
 
 app.use('/api', globalLimiter);
 // Optional exact-path legacy redirects are configured externally as JSON, so this server
@@ -165,7 +182,7 @@ function connectDB() {
   return dbPromise;
 }
 
-const DB_ROUTES = ['/auth', '/me', '/bootstrap', '/state', '/push', '/chat', '/chats', '/complete', '/study'];
+const DB_ROUTES = ['/auth', '/me', '/bootstrap', '/state', '/push', '/chat', '/chats', '/complete', '/study', '/image'];
 app.use('/api', async (req, res, next) => {
   const p = req.path;
   if (p === '/auth/logout' || p === '/push/config') return next();
@@ -368,6 +385,7 @@ app.get('/api/bootstrap', requireAuth, wrap(async (req, res) => {
     workspaceUpdatedAt: workspace?.updatedAt || null,
     workspaceRev: stateRevisionFor(workspace),
     aiConfigured: Boolean(process.env.GEMINI_API_KEY),
+    imageConfigured: nexaiProviders.isImageConfigured(),
   });
 }));
 
@@ -950,8 +968,9 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', db: mongoose.connection.readyState === 1 ? 'connected' : 'idle', timestamp: new Date().toISOString(), version: require('./package.json').version });
 });
 
-const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash';
+const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
 const GEMINI_FALLBACK_MODEL = process.env.GEMINI_FALLBACK_MODEL || '';
+const GEMINI_FALLBACK_MODELS = process.env.GEMINI_FALLBACK_MODELS || '';
 const geminiUrl = (model) => `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 const geminiStreamUrl = (model) => `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`;
 
@@ -1031,13 +1050,23 @@ const STALLED_REPLY_NOTE = '\n\n_(The reply was cut off because the connection s
 async function askGeminiStream({ system, contents, timeoutMs = 45000, firstTokenTimeoutMs = GEMINI_FIRST_TOKEN_TIMEOUT_MS, maxAttempts = 2, onText, timings }) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) throw new AIError(500, 'AI_CONFIG', 'The AI service is not set up correctly.');
-  const models = [GEMINI_MODEL, GEMINI_FALLBACK_MODEL].filter(Boolean);
+  const hasProviders = typeof nexaiProviders !== 'undefined' && nexaiProviders;
+  const primaryModel = process.env.GEMINI_MODEL || (typeof GEMINI_MODEL !== 'undefined' ? GEMINI_MODEL : 'gemini-3.5-flash-lite');
+  const fallbackList = process.env.GEMINI_FALLBACK_MODELS || (typeof GEMINI_FALLBACK_MODELS !== 'undefined' ? GEMINI_FALLBACK_MODELS : '');
+  const fallbackSingle = process.env.GEMINI_FALLBACK_MODEL || (typeof GEMINI_FALLBACK_MODEL !== 'undefined' ? GEMINI_FALLBACK_MODEL : '');
+  const chain = hasProviders
+    ? nexaiProviders.resolveModelChain({ primary: primaryModel, fallbacks: fallbackList, fallback: fallbackSingle, useDefaultFallbacks: true })
+    : [primaryModel, fallbackSingle].filter(Boolean);
+  const models = hasProviders ? nexaiProviders.getOrderedModels(chain) : chain;
   let lastStatus = 0;
   let retries = 0;
   const streamStartedAt = Date.now();
   for (let m = 0; m < models.length; m++) {
     const model = models[m];
     const hasAnotherModel = m < models.length - 1;
+    const requestBody = hasProviders
+      ? nexaiProviders.buildGeminiRequestBody(model, { system, identity: NEXAI_IDENTITY, contents })
+      : { systemInstruction: { parts: [{ text: system ? system + '\n\n' + NEXAI_IDENTITY : NEXAI_IDENTITY }] }, contents };
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
       let upstream;
       timings.model = model;
@@ -1053,7 +1082,7 @@ async function askGeminiStream({ system, contents, timeoutMs = 45000, firstToken
           upstream = await fetch(geminiStreamUrl(model), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey, Accept: 'text/event-stream' },
-            body: JSON.stringify({ systemInstruction: { parts: [{ text: system ? system + '\n\n' + NEXAI_IDENTITY : NEXAI_IDENTITY }] }, contents }),
+            body: JSON.stringify(requestBody),
             signal: controller.signal,
           });
         } catch (err) {
@@ -1069,6 +1098,10 @@ async function askGeminiStream({ system, contents, timeoutMs = 45000, firstToken
           timings.upstreamStatus = upstream.status;
           timings.lastAttemptMs = Date.now() - attemptStartedAt;
           try { upstream.body?.cancel?.().catch(() => {}); } catch (_) {}
+          if (hasProviders && (nexaiProviders.isFailoverStatus(upstream.status, hasAnotherModel) || upstream.status === 429)) {
+            nexaiProviders.markModelFailure(model, upstream.status, { retryAfter: upstream.headers?.get?.('retry-after') });
+          }
+          if (hasAnotherModel && [429, 404, 400].includes(upstream.status)) break;
           if ([429, 500, 502, 503, 504].includes(upstream.status) && attempt < maxAttempts - 1) {
             retries++; await sleep(upstream.status === 429 ? 900 : 400); continue;
           }
@@ -1142,6 +1175,7 @@ async function askGeminiStream({ system, contents, timeoutMs = 45000, firstToken
         timings.retryCount = retries;
         timings.lastAttemptMs = Date.now() - attemptStartedAt;
         timings.model = model;
+        if (hasProviders) nexaiProviders.markModelSuccess(model);
         return answer.trim() || "I couldn't produce an answer for that.";
       } finally {
         clearTimeout(overallTimer);
@@ -1162,23 +1196,38 @@ function writeChatEvent(res, event, data) {
 async function askGemini({ system, contents, timeoutMs = 45000, maxAttempts = 2, returnMeta = false }) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) throw new AIError(500, 'AI_CONFIG', 'The AI service is not set up correctly.');
-  const models = [GEMINI_MODEL, GEMINI_FALLBACK_MODEL].filter(Boolean);
+  const chain = nexaiProviders.resolveModelChain({
+    primary: process.env.GEMINI_MODEL || GEMINI_MODEL,
+    fallbacks: process.env.GEMINI_FALLBACK_MODELS || GEMINI_FALLBACK_MODELS,
+    fallback: process.env.GEMINI_FALLBACK_MODEL || GEMINI_FALLBACK_MODEL,
+    useDefaultFallbacks: true,
+  });
+  const models = nexaiProviders.getOrderedModels(chain);
   let lastStatus = 0;
-  for (const model of models) {
+  for (let m = 0; m < models.length; m++) {
+    const model = models[m];
+    const hasAnotherModel = m < models.length - 1;
+    const requestBody = nexaiProviders.buildGeminiRequestBody(model, {
+      system,
+      identity: NEXAI_IDENTITY,
+      contents,
+    });
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
       let upstream;
       try {
         upstream = await fetch(geminiUrl(model), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-          body: JSON.stringify({ systemInstruction: { parts: [{ text: system ? system + '\n\n' + NEXAI_IDENTITY : NEXAI_IDENTITY }] }, contents }),
+          body: JSON.stringify(requestBody),
           signal: AbortSignal.timeout(timeoutMs),
         });
       } catch (err) {
+        if (err && err.name === 'TimeoutError' && hasAnotherModel) break;
         if (attempt < maxAttempts - 1) await sleep(1000);
         continue;
       }
       if (upstream.ok) {
+        nexaiProviders.markModelSuccess(model);
         const data = await upstream.json();
         const candidate = data.candidates?.[0];
         const text = (candidate?.content?.parts || []).map((p) => p.text || '').join('').trim() || "I couldn't produce an answer for that.";
@@ -1186,7 +1235,11 @@ async function askGemini({ system, contents, timeoutMs = 45000, maxAttempts = 2,
         return returnMeta ? { text, finishReason } : text;
       }
       lastStatus = upstream.status;
-      if (![429, 500, 502, 503, 504].includes(upstream.status)) break;
+      if (nexaiProviders.isFailoverStatus(upstream.status, hasAnotherModel) || upstream.status === 429) {
+        nexaiProviders.markModelFailure(model, upstream.status, { retryAfter: upstream.headers?.get?.('retry-after') });
+      }
+      if (hasAnotherModel && [429, 404, 400].includes(upstream.status)) break;
+      if (!nexaiProviders.isFailoverStatus(upstream.status, hasAnotherModel)) break;
       if (attempt < maxAttempts - 1) await sleep(1500);
     }
   }
@@ -1689,6 +1742,60 @@ app.post('/api/complete', requireAuth, aiLimiter, aiDailyLimiter, async (req, re
   }
 });
 
+// NexAI image generation via Cloudflare Workers AI (free tier Flux.1 Schnell; images render in-session without bloating MongoDB chat records).
+app.post('/api/image', requireAuth, imageLimiter, imageDailyLimiter, async (req, res) => {
+  try {
+    const { prompt, chatId, steps, seed } = req.body || {};
+    const cleanPrompt = typeof prompt === 'string' ? prompt.trim() : '';
+    if (!cleanPrompt) return res.status(400).json({ error: 'Please describe the image you want to generate.', code: 'BAD_PROMPT' });
+    if (cleanPrompt.length > 2048) return res.status(413).json({ error: 'Image prompt must be 2048 characters or fewer.', code: 'PROMPT_TOO_LONG' });
+    if (chatId && !isValidHexId(chatId)) return res.status(400).json({ error: 'Invalid chat.', code: 'BAD_CHAT' });
+
+    let chat = null;
+    const isNewChat = !chatId;
+    const dbReady = mongoose.connection.readyState === 1;
+    if (chatId && dbReady) {
+      chat = await Chat.findOne({ _id: chatId, userId: req.userId }).select({ title: 1 }).lean();
+      if (!chat) return res.status(404).json({ error: 'Chat not found.', code: 'CHAT_NOT_FOUND' });
+    }
+
+    const result = await nexaiProviders.generateCloudflareImage({ prompt: cleanPrompt, steps, seed });
+
+    if (dbReady) {
+      if (isNewChat) {
+        chat = new Chat({ userId: req.userId, title: makeTitle(`Image: ${cleanPrompt}`), messages: [] });
+      }
+      const userMarker = `/image ${cleanPrompt}`.slice(0, MAX_MSG_CHARS);
+      const assistantMarker = `Generated image for: "${cleanPrompt}"\n\n*(Generated with NexAI Image Studio. Images appear during your session and are not saved in cloud history — use Download to keep a copy.)*`;
+      await persistChatTurn(
+        chat,
+        req.userId,
+        { role: 'user', content: userMarker, ts: Date.now() },
+        { role: 'assistant', content: assistantMarker, ts: Date.now() },
+        isNewChat
+      );
+      if (isNewChat) pruneOldChats(req.userId).catch(() => {});
+    }
+
+    res.json({
+      ok: true,
+      dataUrl: result.dataUrl,
+      mimeType: result.mimeType,
+      model: result.model,
+      steps: result.steps,
+      prompt: cleanPrompt,
+      chatId: chat ? chat._id : null,
+      title: chat ? chat.title : undefined,
+      updatedAt: chat ? chat.updatedAt : undefined,
+    });
+  } catch (err) {
+    if (err instanceof nexaiProviders.ProviderError) {
+      return res.status(err.status).json({ error: err.message, code: err.code });
+    }
+    sendAIError(err, res);
+  }
+});
+
 // 4.1.0: Study Studio (library and document-grounded tutor), see lib/study.js.
 app.use('/api/study', study.createStudyRouter({
   StudyDocument, StudyChunk, StudyReview, StudyMindmap, requireAuth, uploadLimiter: studyUploadLimiter, aiLimiter, aiDailyLimiter,
@@ -1742,6 +1849,7 @@ function reportConfig() {
   ].filter(([, v]) => !v).map(([k]) => k);
   if (missing.length) console.warn(`Config warning: missing ${missing.join(', ')}. Related features will not work until they are set.`);
   if (!process.env.ALLOWED_ORIGINS) console.warn('Config note: ALLOWED_ORIGINS is not set. Requests from the app\'s own host still work.');
+  if (!nexaiProviders.isImageConfigured()) console.warn('Config note: CF_ACCOUNT_ID and/or CF_API_TOKEN are not set. NexAI image generation (/api/image) is disabled until configured.');
 }
 
 if (require.main === module) {
