@@ -848,7 +848,8 @@ input[type="checkbox"] { accent-color: var(--accent-violet); width: 16px; height
 /* ---------- 16. Guest mode, login extras, privacy page ---------- */
 .login-divider { display: flex; align-items: center; gap: 12px; width: 100%; font-size: 12px; color: var(--text-muted); }
 .login-divider::before, .login-divider::after { content: ''; flex: 1; height: 1px; background: var(--glass-border); }
-.login-card .login-guest-btn { width: 100%; padding: 11px 16px; }
+.login-card .login-guest-btn { display: inline-flex; align-items: center; justify-content: center; width: auto; min-height: 36px; padding: 6px 10px; border: 0; background: none; color: var(--accent-violet); font-size: 13.5px; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.login-card .login-guest-btn:hover { color: var(--text-primary); background: none; }
 .login-card .login-note { font-size: 12px; line-height: 1.5; color: var(--text-muted); }
 .login-card .login-note a { color: var(--accent-violet); text-decoration: underline; }
 

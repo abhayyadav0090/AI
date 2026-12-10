@@ -99,8 +99,8 @@ let state = {
   pomodoroStats: { totalToday: 0, sessionsToday: 0, longestStreak: 0, lastDate: '' },
   dailyPlan: null,
   dueNotificationsSeen: {},
-  theme: 'system',
-  design: 'google',
+  theme: 'dark',
+  design: 'apple',
   currentNoteId: null,
   seeded: false,    // starter data has been offered once (so deleted samples never come back)
   hideGuide: false, // "Getting started" card dismissed
@@ -153,7 +153,7 @@ function normalizeState(saved, replace = false) {
   const defaults = {
     tasks: [], habits: [], notes: [], pomodoroLog: [], trash: [],
     pomodoroStats: { totalToday: 0, sessionsToday: 0, longestStreak: 0, lastDate: '' },
-    dailyPlan: null, dueNotificationsSeen: {}, theme: 'system', design: 'google', currentNoteId: null,
+    dailyPlan: null, dueNotificationsSeen: {}, theme: 'dark', design: 'apple', currentNoteId: null,
     seeded: false, hideGuide: false, usedAI: false, profile: null, adaptivePrefs: null
   };
   const incoming = saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {};
@@ -197,8 +197,8 @@ function normalizeState(saved, replace = false) {
     .map(l => ({ ...l, date: String(l.date), minutes: Number(l.minutes), ...(l.taskId ? { taskId: String(l.taskId).slice(0, 80) } : {}), ...(l.sessionId ? { sessionId: String(l.sessionId).slice(0, 100) } : {}), ...(Number.isFinite(Number(l.updatedAt)) ? { updatedAt: Number(l.updatedAt) } : {}), ...(l.completed ? { completed: true } : {}) }));
   next.pomodoroStats = { ...defaults.pomodoroStats, ...(next.pomodoroStats && typeof next.pomodoroStats === 'object' ? next.pomodoroStats : {}) };
   next.dueNotificationsSeen = next.dueNotificationsSeen && typeof next.dueNotificationsSeen === 'object' && !Array.isArray(next.dueNotificationsSeen) ? next.dueNotificationsSeen : {};
-  next.theme = ['light', 'dark', 'system'].includes(next.theme) ? next.theme : 'system';
-  next.design = (next.design === 'apple' || next.design === 'microsoft') ? 'apple' : 'google';
+  next.theme = ['light', 'dark', 'system'].includes(next.theme) ? next.theme : 'dark';
+  next.design = next.design === 'google' ? 'google' : 'apple';
   next.seeded = !!next.seeded;
   next.hideGuide = !!next.hideGuide;
   next.usedAI = !!next.usedAI;
@@ -821,7 +821,7 @@ async function showLogin() {
     const holder = document.getElementById('google-btn');
     holder.innerHTML = '';
     google.accounts.id.renderButton(holder, {
-      theme: root.theme === 'dark' ? 'filled_black' : 'outline', size: 'large', text: 'signin_with',
+      theme: root.theme === 'dark' ? 'filled_black' : 'filled_blue', size: 'large', text: 'signin_with',
       shape: 'pill', width: 280,
     });
   } catch (e) {

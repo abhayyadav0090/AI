@@ -131,16 +131,22 @@ async function getWs(port) {
       }
     }
 
-    // Check dark-mode button contrast on contact.html
+    // Check dark-mode button contrast on contact.html (both Glass default and Soft dark)
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
     await cdp.send('Page.navigate', { url: base + '/contact.html' });
     await cdp.waitFor('document.readyState === "complete"');
     const issueBtn = await cdp.eval(`(() => {
       const a = [...document.querySelectorAll('.contact-actions a')][0];
       const cs = getComputedStyle(a);
-      return { bg: cs.backgroundColor, color: cs.color };
+      const glass = { bg: cs.backgroundColor, color: cs.color, design: document.documentElement.dataset.design, theme: document.documentElement.dataset.theme };
+      document.documentElement.dataset.design = 'google';
+      document.documentElement.dataset.theme = 'dark';
+      const csSoft = getComputedStyle(a);
+      return { glass, soft: { bg: csSoft.backgroundColor, color: csSoft.color } };
     })()`);
-    assert.notEqual(issueBtn.color, 'rgb(255, 255, 255)', 'Contact primary CTA in dark mode uses dark --on-accent instead of white on light-blue');
+    assert.equal(issueBtn.glass.design, 'apple', 'Contact page defaults to Glass design');
+    assert.equal(issueBtn.glass.theme, 'dark', 'Contact page defaults to dark theme');
+    assert.notEqual(issueBtn.soft.color, 'rgb(255, 255, 255)', 'Contact primary CTA in Soft dark mode uses dark --on-accent instead of white on light-blue');
 
     // ── 3) Interactive Recovery Center Workflow in Real Chrome ──
     await cdp.send('Page.navigate', { url: base + '/recover.html' });

@@ -19,14 +19,14 @@
 <link rel="stylesheet" href="style.css?v=5.2.0">
 <link rel="stylesheet" href="design.css?v=5.2.0">
 <link rel="manifest" href="manifest.json?v=5.2.0">
-<meta name="theme-color" content="#131314">
+<meta name="theme-color" content="#000000">
 <script data-nexos-boot-script>
   /* Apply saved design, theme and session-reload view restoration before first paint. */
   (function () {
     var root = document.documentElement, ui = {};
     try { ui = JSON.parse(localStorage.getItem('nexos_ui_v1') || '{}'); } catch (e) {}
-    root.dataset.design = (ui.design === 'apple' || ui.design === 'microsoft') ? 'apple' : 'google'; /* 'microsoft' was the old name of this slot */
-    var t = ui.theme === 'light' || ui.theme === 'dark' ? ui.theme : 'system';
+    root.dataset.design = (ui.design === 'google') ? 'google' : 'apple'; /* 'apple' = Glass default */
+    var t = (ui.theme === 'light' || ui.theme === 'dark' || ui.theme === 'system') ? ui.theme : 'dark';
     var dark = t === 'dark' || (t === 'system' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
     root.dataset.theme = dark ? 'dark' : 'light';
 
@@ -165,11 +165,11 @@
   <div class="login-card">
     <div class="login-brand"><div class="logo-mark" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 64 64" fill="none"><path d="M16.5 47V17h6.4l15.4 19.8V17H45v30h-6.1L23.2 26.8V47h-6.7Z" fill="currentColor"/><path d="M48.5 10.5l1.5 3.7 3.7 1.5-3.7 1.5-1.5 3.7-1.5-3.7-3.7-1.5 3.7-1.5Z" fill="currentColor" opacity="0.88"/></svg></div><span class="logo-text">NexOS</span></div>
     <h1>Plan your day. Stay focused.</h1>
-    <p>Tasks, a focus timer, habits and notes in one workspace, with an AI assistant that can see your plan. Sign in to save your work to your account, or try it without one.</p>
+    <p>Tasks, a focus timer, habits and notes in one workspace, with an AI assistant that can see your plan. Sign in to sync your workspace across devices and unlock the AI assistant, or try a local demo as a guest.</p>
     <div id="google-btn"></div>
     <p id="login-error" class="login-error" role="alert"></p>
     <div class="login-divider"><span>or</span></div>
-    <button class="btn-outline login-guest-btn" type="button" onclick="startGuest()">Continue as guest</button>
+    <button class="link-btn login-guest-btn" type="button" onclick="startGuest()">Try demo without signing in</button>
     <p class="login-note">Guest data stays in this browser. NexAI needs a Google account.</p>
     <p class="login-note">NexOS only receives your name, email address and profile picture from Google. It never sees your password and cannot read your Gmail, Drive or contacts. <a href="/privacy.html" target="_blank" rel="noopener">Privacy</a> · <a href="/contact.html" target="_blank" rel="noopener">Contact</a></p>
     <div class="login-design" role="group" aria-label="Design">

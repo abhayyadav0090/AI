@@ -15,8 +15,8 @@
     let p = {};
     try { p = JSON.parse(localStorage.getItem(PREF_KEY) || '{}'); } catch (_) {}
     return {
-      design: (p.design === 'apple' || p.design === 'microsoft') ? 'apple' : 'google', // 'microsoft' was the old name of this slot
-      theme: ['light', 'dark', 'system'].includes(p.theme) ? p.theme : 'system',
+      design: p.design === 'google' ? 'google' : 'apple', // 'apple' = Glass default; 'microsoft' was the old name of this slot
+      theme: ['light', 'dark', 'system'].includes(p.theme) ? p.theme : 'dark',
       saved: !!(p.design || p.theme),
     };
   }
