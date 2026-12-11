@@ -114,31 +114,34 @@ function runReleaseAndUnitChecks() {
   const releaseNotes512Path = path.join(ROOT, 'RELEASE-NOTES', 'RELEASE-NOTES NexOS 5.0', 'RELEASE-NOTES-5.1.2.md');
   const releaseNotes513Path = path.join(ROOT, 'RELEASE-NOTES', 'RELEASE-NOTES NexOS 5.0', 'RELEASE-NOTES-5.1.3.md');
   const releaseNotes520Path = path.join(ROOT, 'RELEASE-NOTES', 'RELEASE-NOTES NexOS 5.0', 'RELEASE-NOTES-5.2.0.md');
+  const releaseNotes521Path = path.join(ROOT, 'RELEASE-NOTES', 'RELEASE-NOTES NexOS 5.0', 'RELEASE-NOTES-5.2.1.md');
 
-  assert.equal(pkg.version, '5.2.0', 'package.json must declare version 5.2.0');
-  assert.equal(lock.version, '5.2.0', 'package-lock.json must declare version 5.2.0');
-  assert.equal(lock.packages[''].version, '5.2.0', 'package-lock root package must declare 5.2.0');
+  assert.equal(pkg.version, '5.2.1', 'package.json must declare version 5.2.1');
+  assert.equal(lock.version, '5.2.1', 'package-lock.json must declare version 5.2.1');
+  assert.equal(lock.packages[''].version, '5.2.1', 'package-lock root package must declare 5.2.1');
   assert.ok(pkg.scripts.test.includes('node scripts/test-horizon-500.js'), 'npm test script runs test-horizon-500.js');
   assert.ok(pkg.scripts.test.includes('node scripts/test-focus-session-510.js'), 'npm test script runs Focus session regression tests');
-  assert.ok(compose.includes('com.nexos.version=5.2.0'), 'docker-compose label aligned to 5.2.0');
-  assert.ok(readme.includes('Current source release: 5.2.0.'), 'README identifies 5.2.0 as current release');
+  assert.ok(compose.includes('com.nexos.version=5.2.1'), 'docker-compose label aligned to 5.2.1');
+  assert.ok(readme.includes('Current source release: 5.2.1.'), 'README identifies 5.2.1 as current release');
   assert.ok(readme.includes('[Notes](RELEASE-NOTES/RELEASE-NOTES%20NexOS%205.0/RELEASE-NOTES-5.1.0.md)'), 'README links 5.1.0 release notes');
   assert.ok(readme.includes('[Notes](RELEASE-NOTES/RELEASE-NOTES%20NexOS%205.0/RELEASE-NOTES-5.1.1.md)'), 'README links 5.1.1 release notes');
   assert.ok(readme.includes('[Notes](RELEASE-NOTES/RELEASE-NOTES%20NexOS%205.0/RELEASE-NOTES-5.1.2.md)'), 'README links 5.1.2 release notes');
   assert.ok(readme.includes('[Notes](RELEASE-NOTES/RELEASE-NOTES%20NexOS%205.0/RELEASE-NOTES-5.1.3.md)'), 'README links 5.1.3 release notes');
   assert.ok(readme.includes('[Notes](RELEASE-NOTES/RELEASE-NOTES%20NexOS%205.0/RELEASE-NOTES-5.2.0.md)'), 'README links 5.2.0 release notes');
-  assert.ok(fs.existsSync(releaseNotes510Path) && fs.existsSync(releaseNotes511Path) && fs.existsSync(releaseNotes512Path) && fs.existsSync(releaseNotes513Path) && fs.existsSync(releaseNotes520Path), 'RELEASE-NOTES-5.1.0.md through 5.2.0.md exist in RELEASE-NOTES NexOS 5.0');
+  assert.ok(readme.includes('[Notes](RELEASE-NOTES/RELEASE-NOTES%20NexOS%205.0/RELEASE-NOTES-5.2.1.md)'), 'README links 5.2.1 release notes');
+  assert.ok(fs.existsSync(releaseNotes510Path) && fs.existsSync(releaseNotes511Path) && fs.existsSync(releaseNotes512Path) && fs.existsSync(releaseNotes513Path) && fs.existsSync(releaseNotes520Path) && fs.existsSync(releaseNotes521Path), 'RELEASE-NOTES-5.1.0.md through 5.2.1.md exist in RELEASE-NOTES NexOS 5.0');
   assert.ok(fs.readFileSync(releaseNotes510Path, 'utf8').startsWith('# NexOS 5.1.0'), 'RELEASE-NOTES-5.1.0.md header present');
   assert.ok(fs.readFileSync(releaseNotes511Path, 'utf8').startsWith('# NexOS 5.1.1'), 'RELEASE-NOTES-5.1.1.md header present');
   assert.ok(fs.readFileSync(releaseNotes512Path, 'utf8').startsWith('# NexOS 5.1.2'), 'RELEASE-NOTES-5.1.2.md header present');
   assert.ok(fs.readFileSync(releaseNotes513Path, 'utf8').startsWith('# NexOS 5.1.3'), 'RELEASE-NOTES-5.1.3.md header present');
   assert.ok(fs.readFileSync(releaseNotes520Path, 'utf8').startsWith('# NexOS 5.2.0'), 'RELEASE-NOTES-5.2.0.md header present');
-  assert.ok(sw.includes("const CACHE = 'nexos-shell-v52';"), 'SW cache bumped to nexos-shell-v52');
-  assert.ok(sw.includes("'/app.js?v=5.2.0'") && sw.includes("'/adaptive.js?v=5.2.0'") && sw.includes("'/study.js?v=5.2.0'") && sw.includes("'/focus-session.js?v=5.2.0'") && sw.includes("'/workspace-context.js?v=5.2.0'"), 'SW precaches 5.2.0 assets');
-  assert.ok(classicHtml.includes('style.css?v=5.2.0') && classicHtml.includes('app.js?v=5.2.0') && classicHtml.includes('workspace-context.js?v=5.2.0'), 'Classic HTML uses 5.2.0 assets');
-  assert.ok(entHtml.includes('adaptive.js?v=5.2.0') && entHtml.includes('focus-session.js?v=5.2.0') && entHtml.includes('study.js?v=5.2.0') && entHtml.includes('workspace-context.js?v=5.2.0'), 'Enterprise HTML uses 5.2.0 assets');
-  assert.ok(contactHtml.includes('/style.css?v=5.2.0') && privacyHtml.includes('/style.css?v=5.2.0'), 'Contact & Privacy pages reference 5.2.0 CSS');
-  assert.ok(!/v=5\.1\.3\b/.test(sw) && !/v=5\.1\.3\b/.test(classicHtml) && !/v=5\.1\.3\b/.test(entHtml), 'No leftover 5.1.3 asset queries');
+  assert.ok(fs.readFileSync(releaseNotes521Path, 'utf8').startsWith('# NexOS 5.2.1'), 'RELEASE-NOTES-5.2.1.md header present');
+  assert.ok(sw.includes("const CACHE = 'nexos-shell-v521';"), 'SW cache bumped to nexos-shell-v521');
+  assert.ok(sw.includes("'/app.js?v=5.2.1'") && sw.includes("'/adaptive.js?v=5.2.1'") && sw.includes("'/study.js?v=5.2.1'") && sw.includes("'/focus-session.js?v=5.2.1'") && sw.includes("'/workspace-context.js?v=5.2.1'"), 'SW precaches 5.2.1 assets');
+  assert.ok(classicHtml.includes('style.css?v=5.2.1') && classicHtml.includes('app.js?v=5.2.1') && classicHtml.includes('workspace-context.js?v=5.2.1'), 'Classic HTML uses 5.2.1 assets');
+  assert.ok(entHtml.includes('adaptive.js?v=5.2.1') && entHtml.includes('focus-session.js?v=5.2.1') && entHtml.includes('study.js?v=5.2.1') && entHtml.includes('workspace-context.js?v=5.2.1'), 'Enterprise HTML uses 5.2.1 assets');
+  assert.ok(contactHtml.includes('/style.css?v=5.2.1') && privacyHtml.includes('/style.css?v=5.2.1'), 'Contact & Privacy pages reference 5.2.1 CSS');
+  assert.ok(!/v=5\.2\.0\b/.test(sw) && !/v=5\.2\.0\b/.test(classicHtml) && !/v=5\.2\.0\b/.test(entHtml), 'No leftover 5.2.0 asset queries');
   assert.ok(studyJs.includes('padding-bottom:max(76px'), 'Study Studio embedded mobile safe-area padding present');
 
   // Verify sidebar Recent removal in DOM and NexAdaptive module + safe legacy migration

@@ -18,10 +18,10 @@
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@400;600;700;800&display=swap">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet"></noscript>
-<script src="/push-client.js?v=5.2.0" defer></script>
-<script src="/adaptive.js?v=5.2.0" defer></script>
-<script src="/focus-session.js?v=5.2.0" defer></script>
-<script src="/onboarding.js?v=5.2.0" defer></script>
+<script src="/push-client.js?v=5.2.1" defer></script>
+<script src="/adaptive.js?v=5.2.1" defer></script>
+<script src="/focus-session.js?v=5.2.1" defer></script>
+<script src="/onboarding.js?v=5.2.1" defer></script>
 
 <script data-nexos-boot-script>
 (function () {
@@ -2471,7 +2471,7 @@ body.ent-dash-customizing .dash-card { cursor: grab; }
 }
 </style>
 <script>(()=>{try{var D=document.documentElement,L=localStorage,S=(k,v)=>v&&D.setAttribute('data-'+k,v),t=L.getItem('nexos_enterprise_theme');t={'fluent-dark':'apple-dark','fluent-light':'apple-light','material-dark':'apple-dark','material-light':'apple-light'}[t]||t;if(['apple-dark','apple-light','cyber-aubergine', 'cobalt-lime-dark', 'violet-orchid-dark'].indexOf(t)>-1)S('theme',t);var u=JSON.parse(L.getItem('nexos_last_user_v1')||'null'),k='nexos_adaptive_guest_v1';if(L.getItem('nexos_guest_mode_v1')!=='1'&&u&&(u.email||u._id||u.id)){var s=String(u.email||u._id||u.id).trim().toLowerCase(),h=2166136261;for(var i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);k='nexos_adaptive_user_'+(h>>>0).toString(36);}var cfg=JSON.parse(L.getItem(k)||'null')||{},p=cfg.appearance;if(p){S('density',p.interfaceDensity);S('text-scale',p.textScale&&String(p.textScale));S('reduced-motion',p.reducedMotion&&'1');S('contrast',p.highContrast&&'high');S('accent',p.accentPreset);}}catch(e){}})();</script>
-<link rel="manifest" href="/manifest.json?v=5.2.0">
+<link rel="manifest" href="/manifest.json?v=5.2.1">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 </head>
 <body>
@@ -4523,6 +4523,7 @@ async function refreshDailyInsight(opts = {}) {
         todayKey: td,
         nowMs: Date.now(),
         focusConfigMinutes: focusCfgMins,
+        allowCache: opts.interactive !== true,
       }),
     });
     if (reqSeq !== enterpriseInsightSeq || enterpriseSession.mode !== 'account' || reqAccount !== enterpriseCurrentIdentity()) return;
@@ -5074,9 +5075,9 @@ function saveTaskModal() {
   playTactileClick();
 }
 
-async function enterpriseComplete(prompt, system) {
+async function enterpriseComplete(prompt, system, task) {
   if (enterpriseSession.mode !== 'account') throw new Error('NexAI needs a signed-in account. Choose Sign in at the top, then try again.');
-  const response = await fetch('/api/complete', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt, system }) });
+  const response = await fetch('/api/complete', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt, system, ...(task ? { task } : {}) }) });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(payload.error || `NexAI is unavailable (${response.status})`);
   return String(payload.text || '').trim();
@@ -5087,7 +5088,7 @@ async function aiBreakdownActiveTask() {
   const descEl = document.getElementById('task-modal-desc');
   try {
     showToast('NexAI is breaking this task down…');
-    const text = await enterpriseComplete(`Break this task into 3 to 5 concrete steps. Reply with a short plain bulleted list only.\n\nTask: ${title}\nDetails: ${descEl.value.trim() || 'none'}`, 'You are a concise productivity assistant.');
+    const text = await enterpriseComplete(`Break this task into 3 to 5 concrete steps. Reply with a short plain bulleted list only.\n\nTask: ${title}\nDetails: ${descEl.value.trim() || 'none'}`, 'You are a concise productivity assistant.', 'task_breakdown');
     if (!text) throw new Error('NexAI returned nothing. Please try again.');
     descEl.value = (descEl.value ? descEl.value + '\n\n' : '') + text;
     showToast('Steps added from NexAI');
@@ -9244,8 +9245,8 @@ function derailAdapter() {
       if (n) { saveWorkspaceState(); renderAllViews(); renderCalendarTimeline(); }
       return n;
     },
-    askAI: async (prompt, system) => {
-      const response = await fetch('/api/complete', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt, system }) });
+    askAI: async (prompt, system, task) => {
+      const response = await fetch('/api/complete', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt, system, ...(task ? { task } : {}) }) });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.error || `NexAI request failed (${response.status})`);
       return String(payload.text || '');
@@ -9343,7 +9344,7 @@ async function draftCopilotActions() {
   const context = state.tasks.slice(0, 35).map(t => ({ title: t.title, stage: t.stage, priority: t.priority, due: t.due }));
   const prompt = `Create proposed NexOS workspace changes for this user request. Do not perform any changes. Return ONLY valid JSON: {"actions":[{"type":"create_task","title":"string","description":"string","priority":"low|medium|high","stage":"todo|inprogress|review","due":"YYYY-MM-DD"},{"type":"create_note","title":"string","content":"string","tags":["string"]}]}. Only include actions genuinely requested, up to 8 total. Do not include delete or destructive actions. Use dates in YYYY-MM-DD format. If no action is appropriate return {"actions":[]}.\nUser request: ${request}\nWorkspace tasks: ${JSON.stringify(context)}`;
   try {
-    const response = await fetch('/api/complete', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt, system: "You are NexAI Action Mode for NexOS. Propose safe, relevant task or note creation only. Return syntactically valid JSON without markdown fences. Respect the user's request and workspace context." }) });
+    const response = await fetch('/api/complete', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt, task: 'action_mode', system: "You are NexAI Action Mode for NexOS. Propose safe, relevant task or note creation only. Return syntactically valid JSON without markdown fences. Respect the user's request and workspace context." }) });
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(payload.error || `NexAI request failed (${response.status})`);
     let raw = String(payload.text || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
@@ -10672,11 +10673,11 @@ document.addEventListener('keydown', e => {
   if (window.visualViewport) window.visualViewport.addEventListener('resize', syncKb);
 })();
 </script>
-<script src="attach.js?v=5.2.0" defer></script>
-<script src="chat-tasks.js?v=5.2.0" defer></script>
-<script src="habits.js?v=5.2.0" defer></script>
-<script src="/workspace-context.js?v=5.2.0" defer></script>
-<script src="derail.js?v=5.2.0" defer></script>
-<script src="study.js?v=5.2.0" defer></script>
+<script src="attach.js?v=5.2.1" defer></script>
+<script src="chat-tasks.js?v=5.2.1" defer></script>
+<script src="habits.js?v=5.2.1" defer></script>
+<script src="/workspace-context.js?v=5.2.1" defer></script>
+<script src="derail.js?v=5.2.1" defer></script>
+<script src="study.js?v=5.2.1" defer></script>
 </body>
 </html>

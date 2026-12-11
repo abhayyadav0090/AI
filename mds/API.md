@@ -1,6 +1,6 @@
 # NexOS — Backend API Reference
 
-Updated for NexOS 5.2.0. Base URL: `http://localhost:3000` (dev) · `https://yourdomain.com` (prod).
+Updated for NexOS 5.2.1. Base URL: `http://localhost:3000` (dev) · `https://yourdomain.com` (prod).
 
 Responses use `Content-Type: application/json` unless noted (for example SSE streams or `.ics` downloads).
 
@@ -19,7 +19,7 @@ Responses use `Content-Type: application/json` unless noted (for example SSE str
 ### `GET /api/health`
 Returns server health. No login required.
 ```json
-{ "status": "ok", "db": "connected", "timestamp": "2026-11-29T08:00:00.000Z", "version": "5.2.0" }
+{ "status": "ok", "db": "connected", "timestamp": "2026-11-29T08:00:00.000Z", "version": "5.2.1" }
 ```
 `db` is `"connected"` or `"idle"`; `version` matches `package.json`.
 
@@ -117,12 +117,12 @@ Requires login. Deletes owned chat and returns `{ "ok": true }` (`404` if invali
 
 ### `POST /api/complete`
 Requires login + `aiLimiter` + `aiDailyLimiter`. Single-shot completion used by Action Mode, Day Derailed, insights fallback, and note summaries (not persisted).
-- **Body:** `{ "prompt": string, "system": string? }` (`prompt` required non-empty string -> `400` if missing; sliced server-side to `12,000` chars prompt / `8,000` chars system).
+- **Body:** `{ "prompt": string, "system": string?, "task"?: string }` (`prompt` required non-empty string -> `400` if missing; sliced server-side to `12,000` chars prompt / `8,000` chars system; optional `task` hint such as `"action_mode"`, `"day_derailed"`, `"plan_day"`, `"summary"`, or `"task_breakdown"` selects the matching AI model route and token budget).
 - **200:** `{ "text": "...", "incomplete": boolean, "finishReason": "..." }`.
 
 ### `POST /api/insights`
 Requires login + `aiLimiter` + `aiDailyLimiter`. Sets `Cache-Control: private, no-store`. Builds a strictly time-scoped, user-isolated (`req.userId`) workspace + Study Studio snapshot (`today`, Mon–Sun `this week`, `all-time lifetime`, complete pending habits/lectures, and live streaks), generates a grounded 1–2 sentence Live Insight via Gemini, validates factual invariants with a single automatic self-correction retry, and falls back cleanly if needed.
-- **Body:** `{ "workspaceState"?: object, "accountEmail"?: string, "userId"?: string, "timeZone"?: string, "todayKey"?: string, "nowMs"?: number, "focusConfigMinutes"?: number }` (`403` on `userId` mismatch, `409 ACCOUNT_MISMATCH` on `accountEmail` mismatch).
+- **Body:** `{ "workspaceState"?: object, "accountEmail"?: string, "userId"?: string, "timeZone"?: string, "todayKey"?: string, "nowMs"?: number, "focusConfigMinutes"?: number, "allowCache"?: boolean, "forceRefresh"?: boolean }` (`403` on `userId` mismatch, `409 ACCOUNT_MISMATCH` on `accountEmail` mismatch; `allowCache: true` reuses a 90s server-side cache when workspace/study counts are unchanged unless `forceRefresh: true`).
 - **200:** `{ "text": "...", "insight": "...", "generatedAt": ISOString, "validated": true, "fallbackUsed": boolean, "validationReasons"?: string[], "contextSummary": object }`.
 
 ### `POST /api/image`

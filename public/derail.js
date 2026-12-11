@@ -302,7 +302,7 @@
     modal.querySelectorAll('.nd-chip').forEach((c) => { c.disabled = true; });
     setStatus(`NexAI is looking at ${list.length} open task${list.length === 1 ? '' : 's'} to decide what to drop. Nothing has been changed.`, true);
     try {
-      const text = await adapter.askAI(buildPrompt(list, minutes, todayIso), SYSTEM);
+      const text = await adapter.askAI(buildPrompt(list, minutes, todayIso), SYSTEM, 'day_derailed');
       const out = parse(text, list);
       setStatus('');
       if (!out.moves.length) { showSummary(out.summary); setStatus('NexAI would keep everything as it is. Try a longer time if the day is really gone.'); return; }

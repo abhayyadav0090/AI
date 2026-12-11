@@ -159,9 +159,9 @@ function runUnitAndMigrationChecks() {
   assert.ok(entHtml.includes('id="ent-sidebar-nav"') && !entHtml.includes('data-group="workspace"') && !entHtml.includes('data-group="productivity"'), 'Enterprise sidebar uses flat navigation container');
   assert.ok(entHtml.includes('data-view="dashboard"') && entHtml.includes('data-view="kanban"') && entHtml.includes('data-view="focus"') && entHtml.includes('id="nav-study"'), 'Enterprise flat sidebar retains all primary views and Study Studio');
   assert.equal(entHtml.includes('data-group="knowledge"'), false, 'Legacy third Knowledge group must be removed');
-  assert.ok(entHtml.includes('onboarding.js?v=5.2.0'), 'Enterprise loads onboarding.js');
+  assert.ok(entHtml.includes('onboarding.js?v=5.2.1'), 'Enterprise loads onboarding.js');
   const classicHtml = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8');
-  assert.ok(classicHtml.includes('onboarding.js?v=5.2.0'), 'Classic loads onboarding.js');
+  assert.ok(classicHtml.includes('onboarding.js?v=5.2.1'), 'Classic loads onboarding.js');
 
   console.log('Unit, migration, existing-user guard & DOM structure checks passed.');
 }

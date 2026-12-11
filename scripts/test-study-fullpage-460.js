@@ -108,11 +108,11 @@ async function waitForDevToolsWs(port, timeoutMs = 8000) {
   const sw = fs.readFileSync(path.join(ROOT, 'public', 'sw.js'), 'utf8');
   const classicHtml = fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8');
   const entHtml = fs.readFileSync(path.join(ROOT, 'public', 'index-redesign.html'), 'utf8');
-  assert.equal(pkg.version, '5.2.0', 'package.json version must be 5.2.0');
-  assert.equal(lock.version, '5.2.0', 'package-lock.json version must be 5.2.0');
-  assert.equal(lock.packages[''].version, '5.2.0', 'package-lock root package version must be 5.2.0');
-  assert.ok(compose.includes('com.nexos.version=5.2.0'), 'docker-compose label matches 5.2.0');
-  assert.ok(readme.includes('Current source release: 5.2.0.'), 'README identifies 5.2.0 as current release');
+  assert.equal(pkg.version, '5.2.1', 'package.json version must be 5.2.1');
+  assert.equal(lock.version, '5.2.1', 'package-lock.json version must be 5.2.1');
+  assert.equal(lock.packages[''].version, '5.2.1', 'package-lock root package version must be 5.2.1');
+  assert.ok(compose.includes('com.nexos.version=5.2.1'), 'docker-compose label matches 5.2.1');
+  assert.ok(readme.includes('Current source release: 5.2.1.'), 'README identifies 5.2.1 as current release');
   assert.ok(readme.includes('[Notes](RELEASE-NOTES/RELEASE-NOTES%20NexOS%204.0/RELEASE-NOTES-4.6.0.md)'), 'README preserves 4.6.0 release notes link');
   assert.ok(readme.includes('[Notes](RELEASE-NOTES/RELEASE-NOTES%20NexOS%204.0/RELEASE-NOTES-4.7.0.md)'), 'README preserves 4.7.0 release notes link');
   assert.ok(readme.includes('[Notes](RELEASE-NOTES/RELEASE-NOTES%20NexOS%204.0/RELEASE-NOTES-4.8.0.md)'), 'README preserves 4.8.0 release notes link');
@@ -125,7 +125,7 @@ async function waitForDevToolsWs(port, timeoutMs = 8000) {
   assert.ok(fs.existsSync(path.join(ROOT, 'RELEASE-NOTES', 'RELEASE-NOTES NexOS 4.0', 'RELEASE-NOTES-4.9.2.md')), 'Historical 4.9.2 release notes file preserved');
   assert.ok(fs.existsSync(path.join(ROOT, 'RELEASE-NOTES', 'RELEASE-NOTES NexOS 4.0', 'RELEASE-NOTES-4.9.3.md')), 'Historical 4.9.3 release notes file preserved');
   assert.ok(fs.existsSync(path.join(ROOT, 'RELEASE-NOTES', 'RELEASE-NOTES NexOS 5.0', 'RELEASE-NOTES-5.0.0.md')), '5.0.0 release notes file exists');
-  assert.ok(sw.includes("const CACHE = 'nexos-shell-v52'"), 'SW cache namespace bumped to v52');
+  assert.ok(sw.includes("const CACHE = 'nexos-shell-v521'"), 'SW cache namespace bumped to v521');
   assert.ok(!/v=4\.(?:6|7|8)\.0/.test(sw) && !/v=4\.(?:6|7|8)\.0/.test(classicHtml) && !/v=4\.(?:6|7|8)\.0/.test(entHtml), 'No stale ?v=4.6.0, ?v=4.7.0 or ?v=4.8.0 asset queries in active shell/SW');
   assert.ok(!/v=4\.9\.[23]\b/.test(sw) && !/v=4\.9\.[23]\b/.test(classicHtml) && !/v=4\.9\.[23]\b/.test(entHtml), 'No stale ?v=4.9.2 or ?v=4.9.3 asset queries in active shell/SW');
   assert.ok(entHtml.includes('PHONE FIXES (2.5.1)'), 'Historical 2.5.1 comment preserved');

@@ -1028,6 +1028,9 @@ function setChatTiming(res, timings) {
     finishReason: timings.finishReason ?? null,
     firstTokenMs: timings.firstTokenMs ?? null,
     model: timings.model ?? null,
+    route: timings.route ?? null,
+    task: timings.task ?? null,
+    fallbackCount: timings.fallbackCount ?? 0,
     upstreamStatus: timings.upstreamStatus ?? null,
     streamed: timings.streamed === true,
     authCached: timings.authCached === true,
@@ -1047,29 +1050,48 @@ const GEMINI_FIRST_TOKEN_TIMEOUT_MS = Math.min(60000, Math.max(3000, Number(proc
 const GEMINI_STREAM_IDLE_MS = Math.min(45000, Math.max(4000, Number(process.env.GEMINI_STREAM_IDLE_MS) || 18000));
 const STALLED_REPLY_NOTE = '\n\n_(The reply was cut off because the connection stalled. Say "continue" to get the rest.)_';
 
-async function askGeminiStream({ system, contents, timeoutMs = 45000, firstTokenTimeoutMs = GEMINI_FIRST_TOKEN_TIMEOUT_MS, maxAttempts = 2, onText, timings }) {
+async function askGeminiStream({ system, contents, timeoutMs = 45000, firstTokenTimeoutMs = GEMINI_FIRST_TOKEN_TIMEOUT_MS, maxAttempts = 2, onText, timings, routeTask }) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) throw new AIError(500, 'AI_CONFIG', 'The AI service is not set up correctly.');
   const hasProviders = typeof nexaiProviders !== 'undefined' && nexaiProviders;
   const primaryModel = process.env.GEMINI_MODEL || (typeof GEMINI_MODEL !== 'undefined' ? GEMINI_MODEL : 'gemini-3.5-flash-lite');
   const fallbackList = process.env.GEMINI_FALLBACK_MODELS || (typeof GEMINI_FALLBACK_MODELS !== 'undefined' ? GEMINI_FALLBACK_MODELS : '');
   const fallbackSingle = process.env.GEMINI_FALLBACK_MODEL || (typeof GEMINI_FALLBACK_MODEL !== 'undefined' ? GEMINI_FALLBACK_MODEL : '');
-  const chain = hasProviders
-    ? nexaiProviders.resolveModelChain({ primary: primaryModel, fallbacks: fallbackList, fallback: fallbackSingle, useDefaultFallbacks: true })
-    : [primaryModel, fallbackSingle].filter(Boolean);
-  const models = hasProviders ? nexaiProviders.getOrderedModels(chain) : chain;
+  const route = hasProviders && nexaiProviders.selectRouteForTask
+    ? nexaiProviders.selectRouteForTask({ ...(routeTask || {}), primary: primaryModel, fallbacks: fallbackList, fallback: fallbackSingle, useDefaultFallbacks: true })
+    : {
+        task: routeTask?.task || 'chat',
+        profile: 'balanced_chat',
+        models: hasProviders
+          ? nexaiProviders.getOrderedModels(nexaiProviders.resolveModelChain({ primary: primaryModel, fallbacks: fallbackList, fallback: fallbackSingle, useDefaultFallbacks: true }))
+          : [primaryModel, fallbackSingle].filter(Boolean),
+        generationConfig: null,
+        defaultThinkingLevel: 'LOW',
+      };
+  const models = route.models;
+  timings.route = route.profile;
+  timings.task = route.task;
+  timings.fallbackCount = 0;
   let lastStatus = 0;
   let retries = 0;
   const streamStartedAt = Date.now();
   for (let m = 0; m < models.length; m++) {
     const model = models[m];
     const hasAnotherModel = m < models.length - 1;
+    const isFallback = m > 0;
     const requestBody = hasProviders
-      ? nexaiProviders.buildGeminiRequestBody(model, { system, identity: NEXAI_IDENTITY, contents })
+      ? nexaiProviders.buildGeminiRequestBody(model, {
+          system,
+          identity: NEXAI_IDENTITY,
+          contents,
+          generationConfig: route.generationConfig,
+          defaultThinkingLevel: route.defaultThinkingLevel,
+        })
       : { systemInstruction: { parts: [{ text: system ? system + '\n\n' + NEXAI_IDENTITY : NEXAI_IDENTITY }] }, contents };
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
       let upstream;
       timings.model = model;
+      timings.fallbackCount = m;
       const attemptStartedAt = Date.now();
       const controller = new AbortController();
       const overallTimer = setTimeout(() => controller.abort(), timeoutMs);
@@ -1088,6 +1110,9 @@ async function askGeminiStream({ system, contents, timeoutMs = 45000, firstToken
         } catch (err) {
           timings.retryCount = retries;
           timings.lastAttemptMs = Date.now() - attemptStartedAt;
+          if (hasProviders && nexaiProviders.recordModelCall) {
+            nexaiProviders.recordModelCall({ model, route: route.profile, ok: false, status: 0, latencyMs: timings.lastAttemptMs, isFallback });
+          }
           retries++;
           if (attempt < maxAttempts - 1) { await sleep(300); continue; }
           if (hasAnotherModel) continue;
@@ -1097,6 +1122,9 @@ async function askGeminiStream({ system, contents, timeoutMs = 45000, firstToken
           lastStatus = upstream.status;
           timings.upstreamStatus = upstream.status;
           timings.lastAttemptMs = Date.now() - attemptStartedAt;
+          if (hasProviders && nexaiProviders.recordModelCall) {
+            nexaiProviders.recordModelCall({ model, route: route.profile, ok: false, status: upstream.status, latencyMs: timings.lastAttemptMs, isFallback });
+          }
           try { upstream.body?.cancel?.().catch(() => {}); } catch (_) {}
           if (hasProviders && (nexaiProviders.isFailoverStatus(upstream.status, hasAnotherModel) || upstream.status === 429)) {
             nexaiProviders.markModelFailure(model, upstream.status, { retryAfter: upstream.headers?.get?.('retry-after') });
@@ -1175,7 +1203,10 @@ async function askGeminiStream({ system, contents, timeoutMs = 45000, firstToken
         timings.retryCount = retries;
         timings.lastAttemptMs = Date.now() - attemptStartedAt;
         timings.model = model;
-        if (hasProviders) nexaiProviders.markModelSuccess(model);
+        if (hasProviders) {
+          nexaiProviders.markModelSuccess(model);
+          nexaiProviders.recordModelCall?.({ model, route: route.profile, ok: true, status: upstream.status, latencyMs: timings.lastAttemptMs, isFallback });
+        }
         return answer.trim() || "I couldn't produce an answer for that.";
       } finally {
         clearTimeout(overallTimer);
@@ -1193,27 +1224,41 @@ function writeChatEvent(res, event, data) {
   if (typeof res.flush === 'function') res.flush();
 }
 
-async function askGemini({ system, contents, timeoutMs = 45000, maxAttempts = 2, returnMeta = false }) {
+async function askGemini({ system, contents, timeoutMs = 45000, maxAttempts = 2, returnMeta = false, routeTask, timings }) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) throw new AIError(500, 'AI_CONFIG', 'The AI service is not set up correctly.');
-  const chain = nexaiProviders.resolveModelChain({
+  const route = nexaiProviders.selectRouteForTask({
+    ...(routeTask || {}),
     primary: process.env.GEMINI_MODEL || GEMINI_MODEL,
     fallbacks: process.env.GEMINI_FALLBACK_MODELS || GEMINI_FALLBACK_MODELS,
     fallback: process.env.GEMINI_FALLBACK_MODEL || GEMINI_FALLBACK_MODEL,
     useDefaultFallbacks: true,
   });
-  const models = nexaiProviders.getOrderedModels(chain);
+  const models = route.models;
+  if (timings) {
+    timings.route = route.profile;
+    timings.task = route.task;
+    timings.fallbackCount = 0;
+  }
   let lastStatus = 0;
   for (let m = 0; m < models.length; m++) {
     const model = models[m];
     const hasAnotherModel = m < models.length - 1;
+    const isFallback = m > 0;
+    if (timings) {
+      timings.model = model;
+      timings.fallbackCount = m;
+    }
     const requestBody = nexaiProviders.buildGeminiRequestBody(model, {
       system,
       identity: NEXAI_IDENTITY,
       contents,
+      generationConfig: route.generationConfig,
+      defaultThinkingLevel: route.defaultThinkingLevel,
     });
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
       let upstream;
+      const attemptStartedAt = Date.now();
       try {
         upstream = await fetch(geminiUrl(model), {
           method: 'POST',
@@ -1222,12 +1267,15 @@ async function askGemini({ system, contents, timeoutMs = 45000, maxAttempts = 2,
           signal: AbortSignal.timeout(timeoutMs),
         });
       } catch (err) {
+        nexaiProviders.recordModelCall?.({ model, route: route.profile, ok: false, status: 0, latencyMs: Date.now() - attemptStartedAt, isFallback });
         if (err && err.name === 'TimeoutError' && hasAnotherModel) break;
         if (attempt < maxAttempts - 1) await sleep(1000);
         continue;
       }
       if (upstream.ok) {
         nexaiProviders.markModelSuccess(model);
+        nexaiProviders.recordModelCall?.({ model, route: route.profile, ok: true, status: upstream.status, latencyMs: Date.now() - attemptStartedAt, isFallback });
+        if (timings) timings.upstreamStatus = upstream.status;
         const data = await upstream.json();
         const candidate = data.candidates?.[0];
         const text = (candidate?.content?.parts || []).map((p) => p.text || '').join('').trim() || "I couldn't produce an answer for that.";
@@ -1235,6 +1283,8 @@ async function askGemini({ system, contents, timeoutMs = 45000, maxAttempts = 2,
         return returnMeta ? { text, finishReason } : text;
       }
       lastStatus = upstream.status;
+      if (timings) timings.upstreamStatus = upstream.status;
+      nexaiProviders.recordModelCall?.({ model, route: route.profile, ok: false, status: upstream.status, latencyMs: Date.now() - attemptStartedAt, isFallback });
       if (nexaiProviders.isFailoverStatus(upstream.status, hasAnotherModel) || upstream.status === 429) {
         nexaiProviders.markModelFailure(model, upstream.status, { retryAfter: upstream.headers?.get?.('retry-after') });
       }
@@ -1459,6 +1509,7 @@ app.post('/api/chat', requireAuth, aiLimiter, aiDailyLimiter, express.json({ lim
       baseSystem += `\n\nTOPIC CLARITY: The user named the topic "${text}". Provide a clear, complete explanation of what "${text}" is and its core uses (consistent across repeated questions) rather than responding only with ambiguous clarification options.`;
     }
     const effectiveSystem = files.parts.length ? (baseSystem ? baseSystem + '\n\n' : '') + ATTACHMENT_SYSTEM_NOTE : baseSystem;
+    const routeTask = { endpoint: 'chat', message: text, hasAttachments: files.parts.length > 0, isRecall: recall };
     const aiStartedAt = Date.now();
     if (req.body?.stream === true) {
       timing.streamed = true;
@@ -1472,7 +1523,7 @@ app.post('/api/chat', requireAuth, aiLimiter, aiDailyLimiter, express.json({ lim
       res.flushHeaders?.();
       try {
         const result = await nexaiReliability.streamWithAutoContinuation({
-          askStream: askGeminiStream,
+          askStream: (opts) => askGeminiStream({ routeTask, ...opts }),
           system: effectiveSystem,
           contents,
           ...(files.parts.length ? { timeoutMs: 80000, firstTokenTimeoutMs: 40000, maxAttempts: 1, maxContinuations: 1 } : {}),
@@ -1513,7 +1564,7 @@ app.post('/api/chat', requireAuth, aiLimiter, aiDailyLimiter, express.json({ lim
       }
     }
     const result = await nexaiReliability.askWithAutoContinuation({
-      askOnce: (opts) => askGemini({ ...opts, returnMeta: true }),
+      askOnce: (opts) => askGemini({ routeTask, timings: timing, ...opts, returnMeta: true }),
       system: effectiveSystem,
       contents,
       ...(files.parts.length ? { timeoutMs: 80000, maxAttempts: 1, maxContinuations: 1 } : {}),
@@ -1580,6 +1631,29 @@ async function loadUserStudyContext(userId) {
     console.warn('Could not load Study Studio context:', err && err.message);
     return { available: false, reason: 'Could not query Study Studio data', reviews: [], examPlans: [], documents: [] };
   }
+}
+
+const INSIGHTS_CACHE_TTL_MS = 90 * 1000;
+const INSIGHTS_CACHE_MAX = 500;
+const insightsCache = new Map();
+
+function buildInsightsCacheKey(userId, ctx) {
+  return [
+    String(userId),
+    ctx.meta.todayKey,
+    ctx.tasks.totalCount,
+    ctx.tasks.completedTodayCount,
+    ctx.tasks.completedLifetimeCount,
+    ctx.tasks.activeCount,
+    ctx.habits.pendingActionableCount,
+    ctx.habits.pendingActionable.map((h) => h.name).join('|'),
+    ctx.streaks.habitStreaksAtRiskCount,
+    ctx.focus.todayMinutes,
+    ctx.study.pendingLectureItemsCount,
+    ctx.study.dueRevisionsCount,
+    ctx.dataStatus.stateAvailable ? 1 : 0,
+    ctx.dataStatus.studyAvailable ? 1 : 0,
+  ].join('::');
 }
 
 app.post('/api/insights', requireAuth, aiLimiter, aiDailyLimiter, wrap(async (req, res) => {
@@ -1669,10 +1743,19 @@ app.post('/api/insights', requireAuth, aiLimiter, aiDailyLimiter, wrap(async (re
     });
   }
 
+  const cacheKey = buildInsightsCacheKey(req.userId, ctx);
+  if (body.allowCache === true && !body.forceRefresh) {
+    const cached = insightsCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      return res.json({ ...cached.payload, generatedAt: new Date(nowMs).toISOString(), cached: true });
+    }
+  }
+
   const { system, prompt } = workspaceContext.buildInsightPrompt(ctx);
   try {
+    const insightsRouteTask = { task: 'insights', endpoint: 'insights' };
     const first = await nexaiReliability.askWithAutoContinuation({
-      askOnce: (opts) => askGemini({ ...opts, returnMeta: true }),
+      askOnce: (opts) => askGemini({ routeTask: insightsRouteTask, ...opts, returnMeta: true }),
       system,
       contents: [{ role: 'user', parts: [{ text: prompt }] }],
       maxContinuations: 1,
@@ -1684,7 +1767,7 @@ app.post('/api/insights', requireAuth, aiLimiter, aiDailyLimiter, wrap(async (re
     if (!check.valid) {
       const correctionPrompt = `${prompt}\n\nIMPORTANT CORRECTION NEEDED — your previous draft failed factual verification (${check.reasons.join(', ')}):\n"${finalText}"\nRewrite the 1-2 sentence insight obeying EVERY rule:\n- Tasks completed today (${ctx.meta.todayKey}): ${ctx.tasks.completedTodayCount}\n- Tasks completed lifetime all-time: ${ctx.tasks.completedLifetimeCount}\n- Focus minutes today: ${ctx.focus.todayMinutes}\n- Actionable pending habits (${ctx.habits.pendingActionableCount}): ${ctx.habits.pendingActionable.map((h) => h.name).join(', ') || 'None'}\n- Active habit streaks at risk today (${ctx.streaks.habitStreaksAtRiskCount}): ${ctx.streaks.habitStreaksAtRisk.map((h) => `${h.name} (${h.currentStreak})`).join(', ') || 'None'}\n- Pending study/lecture items (${ctx.study.pendingLectureItemsCount}): ${ctx.study.pendingLectureItems.map((l) => l.title).join(', ') || 'None'}`;
       const second = await nexaiReliability.askWithAutoContinuation({
-        askOnce: (opts) => askGemini({ ...opts, returnMeta: true }),
+        askOnce: (opts) => askGemini({ routeTask: insightsRouteTask, ...opts, returnMeta: true }),
         system,
         contents: [{ role: 'user', parts: [{ text: correctionPrompt }] }],
         maxContinuations: 1,
@@ -1701,7 +1784,7 @@ app.post('/api/insights', requireAuth, aiLimiter, aiDailyLimiter, wrap(async (re
       }
     }
 
-    res.json({
+    const responsePayload = {
       text: finalText,
       insight: finalText,
       generatedAt: new Date(nowMs).toISOString(),
@@ -1720,20 +1803,32 @@ app.post('/api/insights', requireAuth, aiLimiter, aiDailyLimiter, wrap(async (re
         todayFocusMinutes: ctx.focus.todayMinutes,
         habitStreaksAtRiskCount: ctx.streaks.habitStreaksAtRiskCount,
       },
-    });
+    };
+    if (!fallbackUsed && mongoose.connection.readyState === 1) {
+      if (insightsCache.size >= INSIGHTS_CACHE_MAX) insightsCache.delete(insightsCache.keys().next().value);
+      insightsCache.set(cacheKey, { expiresAt: Date.now() + INSIGHTS_CACHE_TTL_MS, payload: responsePayload });
+    }
+    res.json(responsePayload);
   } catch (err) {
     sendAIError(err, res);
   }
 }));
 
 app.post('/api/complete', requireAuth, aiLimiter, aiDailyLimiter, async (req, res) => {
-  const { prompt, system } = req.body || {};
+  const { prompt, system, task } = req.body || {};
   if (typeof prompt !== 'string' || !prompt.trim()) return res.status(400).json({ error: 'prompt required' });
+  const cleanTask = typeof task === 'string' ? task.trim().slice(0, 40) : '';
+  const safeSystem = typeof system === 'string' ? system.slice(0, 8000) : 'You are a helpful productivity assistant.';
+  const safePrompt = prompt.slice(0, 12000);
   try {
     const result = await nexaiReliability.askWithAutoContinuation({
-      askOnce: (opts) => askGemini({ ...opts, returnMeta: true }),
-      system: typeof system === 'string' ? system.slice(0, 8000) : 'You are a helpful productivity assistant.',
-      contents: [{ role: 'user', parts: [{ text: prompt.slice(0, 12000) }] }],
+      askOnce: (opts) => askGemini({
+        routeTask: { task: cleanTask, endpoint: 'complete', system: safeSystem, prompt: safePrompt },
+        ...opts,
+        returnMeta: true,
+      }),
+      system: safeSystem,
+      contents: [{ role: 'user', parts: [{ text: safePrompt }] }],
       maxContinuations: 1,
     });
     res.json({ text: result.text, incomplete: result.incomplete, finishReason: result.finishReason });
@@ -1799,13 +1894,16 @@ app.post('/api/image', requireAuth, imageLimiter, imageDailyLimiter, async (req,
 // 4.1.0: Study Studio (library and document-grounded tutor), see lib/study.js.
 app.use('/api/study', study.createStudyRouter({
   StudyDocument, StudyChunk, StudyReview, StudyMindmap, requireAuth, uploadLimiter: studyUploadLimiter, aiLimiter, aiDailyLimiter,
-  askGemini: (opts) => (opts && opts.maxAttempts === 1
-    ? askGemini(opts)
-    : nexaiReliability.askWithAutoContinuation({
-        askOnce: (o) => askGemini({ ...o, returnMeta: true }),
-        ...opts,
-        maxContinuations: 1,
-      }).then((r) => r.text)),
+  askGemini: (opts) => {
+    const routeTask = { task: opts && opts.task ? opts.task : 'study_ask', endpoint: 'study' };
+    return (opts && opts.maxAttempts === 1
+      ? askGemini({ routeTask, ...opts })
+      : nexaiReliability.askWithAutoContinuation({
+          askOnce: (o) => askGemini({ routeTask, ...o, returnMeta: true }),
+          ...opts,
+          maxContinuations: 1,
+        }).then((r) => r.text));
+  },
   toGeminiContents, sendAIError, isValidId: (id) => mongoose.isValidObjectId(id) && String(id).length === 24,
 }));
 

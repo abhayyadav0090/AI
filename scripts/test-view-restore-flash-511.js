@@ -346,9 +346,9 @@ async function runBrowserSuite() {
     // Early-paint telemetry injected before every page document parses
     await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: probeSource });
 
-    // Verify SW script updated to nexos-shell-v52
+    // Verify SW script updated to nexos-shell-v521
     const swRes = await fetch(`${base}/sw.js`).then((r) => r.text());
-    assert.ok(swRes.includes("const CACHE = 'nexos-shell-v52'"), 'SW cache namespace is nexos-shell-v52');
+    assert.ok(swRes.includes("const CACHE = 'nexos-shell-v521'"), 'SW cache namespace is nexos-shell-v521');
 
     // ─── CLASSIC ACCEPTANCE MATRIX ───
     // Simulate legacy durable 5.1.1 localStorage value before fresh launch: must STILL open Home!
@@ -519,7 +519,7 @@ async function runBrowserSuite() {
       return { supported: true, controlled: Boolean(navigator.serviceWorker.controller), caches: keys };
     })()`);
     if (swCtrl.supported && swCtrl.controlled) {
-      assert.ok(swCtrl.caches.includes('nexos-shell-v52'), 'Active Service Worker created nexos-shell-v52 cache');
+      assert.ok(swCtrl.caches.includes('nexos-shell-v521'), 'Active Service Worker created nexos-shell-v521 cache');
       await cdp.eval(`switchView('notes')`);
       await cdp.send('Page.reload', { ignoreCache: false });
       await cdp.waitFor('document.readyState === "complete" && typeof switchView === "function" && stateLoadedOk');
@@ -604,7 +604,7 @@ async function runBrowserSuite() {
     }
 
     // Android PWA Launch Behavior (390x844 mobile WebAPK simulation, manifest start_url /?source=pwa + SW cache)
-    const manifestJson = await fetch(`${base}/manifest.json?v=5.2.0`).then((r) => r.json());
+    const manifestJson = await fetch(`${base}/manifest.json?v=5.2.1`).then((r) => r.json());
     assert.equal(manifestJson.start_url, '/', 'PWA manifest start_url targets root Home');
     assert.equal(manifestJson.display, 'standalone', 'PWA manifest declares standalone display');
 

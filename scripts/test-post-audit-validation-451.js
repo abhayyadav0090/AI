@@ -464,7 +464,7 @@ function extractSlice(src, startMarker, endMarker) {
       assert.equal(hRes.status, 200);
       const hJson = await hRes.json();
       assert.equal(hJson.status, 'ok');
-      assert.equal(hJson.version, '5.2.0');
+      assert.equal(hJson.version, '5.2.1');
 
       for (const p of ['/', '/enterprise', '/style.css', '/app.js', '/study.js', '/recover.html']) {
         const r = await fetch(urlBase + p);
