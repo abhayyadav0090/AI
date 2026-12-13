@@ -51,7 +51,7 @@ console.log('Quick-start rules (Classic) passed.');
 
 // ---- Enterprise parity: same goals, timers and Home order as Classic; Settings change is non-destructive ----
 {
-  const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'index-redesign.html'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'enterprise.js'), 'utf8');
   const grab = (x, y) => { const i = html.indexOf(x); const j = html.indexOf(y, i); if (i < 0 || j < 0) throw new Error('Enterprise code not found: ' + x); return html.slice(i, j); };
   const els = {}; // fake dashboard cards, so the real ordering code can run
   const cards = {}; ['tasks', 'pomodoro', 'habits', 'notes'].forEach(k => { cards[k] = { style: {} }; });
@@ -92,7 +92,7 @@ console.log('Quick-start rules (Classic) passed.');
 
 // ---- A stale tab that seeds after another screen answered must not undo that screen's edits or deletions ----
 {
-  const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'index-redesign.html'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'enterprise.js'), 'utf8');
   const i = html.indexOf('function dropStaleStarterItems('), j = html.indexOf('function buildMergedRoot(', i);
   if (i < 0 || j < 0) throw new Error('dropStaleStarterItems not found');
   const c2 = { Map, Array, String }; vm.createContext(c2);

@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
 const read = f => fs.readFileSync(path.join(__dirname, '..', 'public', f), 'utf8');
-const app = read('app.js'), ent = read('index-redesign.html');
+const app = read('app.js'), ent = read('enterprise.html') + '\n' + read('enterprise.js');
 const A = '// ---- Day-1 helpers', B = '// ---- end Day-1 helpers ----';
 const block = s => { const i = s.indexOf(A), j = s.indexOf(B, i); if (i < 0 || j < 0) throw new Error('Day-1 helpers not found'); return s.slice(i, j + B.length); };
 assert.strictEqual(block(app), block(ent), 'Classic and Enterprise must share identical Day-1 helpers');

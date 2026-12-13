@@ -1,6 +1,6 @@
 # NexOS — Architecture & Design Decisions
 
-Updated for NexOS 5.2.1 (**Task-Based AI Model Routing, Cost Optimisation & Sign-In Defaults**). This document describes what the code does today. For exact HTTP routes and request/response shapes see [API.md](API.md).
+Updated for NexOS 5.3.0 (**Modular Enterprise Shell, Habit Composer & HSV Picker, 0ms Boot Cache & UI Polish**). This document describes what the code does today. For exact HTTP routes and request/response shapes see [API.md](API.md).
 
 ## System overview
 
@@ -8,7 +8,7 @@ Updated for NexOS 5.2.1 (**Task-Based AI Model Routing, Cost Optimisation & Sign
 Browser
   Classic     index.html + style.css + design.css + ui.js + adaptive.js + focus-session.js + workspace-context.js
               + onboarding.js + app.js + attach.js + chat-tasks.js + habits.js + derail.js + study.js + push-client.js
-  Enterprise  index-redesign.html (inline shell script) + adaptive.js + focus-session.js + workspace-context.js
+  Enterprise  enterprise.html + enterprise.css + enterprise.js + adaptive.js + focus-session.js + workspace-context.js
               + onboarding.js + push-client.js + attach.js + chat-tasks.js + habits.js + derail.js + study.js
   Shared      sw.js (service worker), recover.html, contact.html, privacy.html
         |
@@ -31,7 +31,7 @@ There is no build step and no frontend framework. Classic and Enterprise are two
 
 ### Two experiences
 - **Classic** (`/`, `/classic`): [`public/index.html`](../public/index.html), paired with [`public/style.css`](../public/style.css), [`public/design.css`](../public/design.css) (Soft and Glass design systems, light/dark/system themes, and accessible accent presets), [`public/ui.js`](../public/ui.js), and [`public/app.js`](../public/app.js).
-- **Enterprise** (`/enterprise`, `/redesign`): [`public/index-redesign.html`](../public/index-redesign.html), supporting five CSS-variable themes (`apple-dark`, `apple-light`, `cyber-aubergine` default, `cobalt-lime-dark`, `violet-orchid-dark`) persisted via `nexos_enterprise_theme`. It reads and writes the shared workspace schema through a mapping layer verified by [`scripts/test-enterprise-bridge.js`](../scripts/test-enterprise-bridge.js).
+- **Enterprise** (`/enterprise`, `/enterprise.html`, `/redesign` — legacy `/index-redesign.html` redirects cleanly to `/enterprise`): [`public/enterprise.html`](../public/enterprise.html), paired with [`public/enterprise.css`](../public/enterprise.css) and [`public/enterprise.js`](../public/enterprise.js), supporting five CSS-variable themes (`apple-dark`, `apple-light`, `cyber-aubergine` default, `cobalt-lime-dark`, `violet-orchid-dark`) persisted via `nexos_enterprise_theme`. It reads and writes the shared workspace schema through a mapping layer verified by [`scripts/test-enterprise-bridge.js`](../scripts/test-enterprise-bridge.js).
 
 ### Mobile-First Architecture (5.0.0 Horizon)
 Desktop layouts (`> 900px` Classic, `> 768px` Enterprise) retain sidebar workspaces and multi-column grids, while narrow viewports switch to a touch-first mobile architecture:
@@ -80,14 +80,14 @@ Persistence & Optimistic Sync:
 - Focus Dashboard today KPIs (`#stat-focus-val` / `#kpi-focus-val`), Today's Focus Metrics side panel (`#focus-stat-total-mins` / `#pomo-total-today`), all-time totals (`#kpi-focus-trend` / reconciled `pomodoroStats`), Analytics, and NexAI summaries consume the same daily log and format values consistently to two decimals via `NexFocusSession.formatMinutes()`. Cross-device restoration recomputes remaining timer duration deterministically from `restoredFocus` so paused and running sessions align across devices even when local storage is empty or stale.
 
 ### Service worker and installability
-`public/sw.js` precaches the Classic app shell and shared scripts (currently `CACHE = 'nexos-shell-v521'` with `?v=5.2.1` query strings covering `/`, CSS, `push-client.js`, `adaptive.js`, `focus-session.js`, `workspace-context.js`, `onboarding.js`, `attach.js`, `chat-tasks.js`, `habits.js`, `derail.js`, `study.js`, `app.js`, `ui.js`, `manifest.json`, and vector/PNG/ICO brand icons). Versioned assets (`?v=x.y.z`) use `Cache-Control: public, max-age=31536000, immutable`; HTML uses `public, max-age=60, stale-while-revalidate=300`; `/enterprise` stays network-first; `/api/*` requests bypass SW caching.
+`public/sw.js` precaches both app shells and shared scripts (currently `CACHE = 'nexos-shell-v53'` with `?v=5.3.0` query strings covering `/`, `/enterprise`, `enterprise.css`, `enterprise.js`, `style.css`, `design.css`, `push-client.js`, `adaptive.js`, `focus-session.js`, `workspace-context.js`, `onboarding.js`, `attach.js`, `chat-tasks.js`, `habits.js`, `derail.js`, `study.js`, `app.js`, `ui.js`, `manifest.json`, and vector/PNG/ICO brand icons). Versioned assets (`?v=x.y.z`) use `Cache-Control: public, max-age=31536000, immutable`; HTML uses `public, max-age=60, stale-while-revalidate=300`; `/enterprise` stays network-first; `/api/*` requests bypass SW caching.
 
 ### Shared Feature Modules
 - **Voice (`3.2.0`+):** Browser Web Speech API recognition fills chat/task/Action Mode inputs without duplicate transcript appending or auto-submit.
 - **Attachments (`3.3.0`, `public/attach.js`, `lib/attachments.js`):** Client compresses/validates up to 3 files (6 MB combined) as base64 on `POST /api/chat`; server sniffs file bytes/extensions and injects inline binary or truncated UTF-8 text (60,000 chars max) without storing files.
 - **Chat Task/Habit/Note Quick Actions (`3.4.9`–`3.5.0`, `public/chat-tasks.js`):** Parses actionable assistant replies into one-tap buttons across both shells with idempotent undo support.
 - **Day Derailed (`4.0.0`, `public/derail.js`):** Sends up to 20 open due/overdue tasks in one `POST /api/complete` request and shifts approved tasks (`<= 8`) to tomorrow via the normal workspace save.
-- **Habits (`4.2.0`–`4.3.0`, `public/habits.js`, `lib/habit-reminders.js`):** Computes daily and Monday–Sunday weekly-goal streaks, 30-day completion rates, milestones, paused (`archived: true`) habits, reordering, and due push checks while leaving stored `streak` unchanged.
+- **Habits (`4.2.0`–`5.3.0`, `public/habits.js`, `lib/habit-reminders.js`):** Computes daily and Monday–Sunday weekly-goal streaks, 30-day completion rates, since-start completed/missed metrics (`createdKey`) and worst missed streaks, milestones, paused (`archived: true`) habits, reordering, compact single-line composers with a 5-preset palette + non-destructive DOM sync (`NexHabits.syncPaletteUi`) + custom HSV gradient/hue/shade/`#HEX`/Chromium `EyeDropper` popover (`#nexos-habit-color-popover`), `Stats`/`Hide` detail charts, and due push checks while leaving stored `streak` unchanged.
 - **Study Studio (`4.1.0`–`4.7.0`, `public/study.js`, `lib/study.js`, `lib/study-mindmap.js`, `lib/study-planner.js`, `lib/study-reminders.js`):** Native shell-integrated workspace across Classic and Enterprise providing document library upload/search, tutor Q&A, quizzes, flashcards, editable hierarchical mindmaps, SM-style spaced revision queue, exam checklists, `.ics` export, and optional Google Calendar OAuth sync.
 
 ## Backend

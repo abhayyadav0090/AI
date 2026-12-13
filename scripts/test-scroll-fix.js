@@ -1,6 +1,6 @@
 const fs = require('fs');
 const classic = fs.readFileSync('public/app.js', 'utf8');
-const enterprise = fs.readFileSync('public/index-redesign.html', 'utf8');
+const enterprise = fs.readFileSync('public/enterprise.js', 'utf8');
 const css = fs.readFileSync('public/style.css', 'utf8');
 const checks = [
   [classic.includes("previousView !== 'view-' + name") && classic.includes('window.scrollTo({ top: 0, left: 0, behavior: \'instant\' })'), 'Classic view navigation resets scroll'],

@@ -135,7 +135,7 @@ function verifyBrandAssetsAndDocs() {
   const svgStr = fs.readFileSync(path.join(PUB, 'favicon.svg'), 'utf8');
   assert.ok(svgStr.includes('<svg') && svgStr.includes('</svg>'), 'favicon.svg is valid inline vector SVG');
 
-  for (const htmlFile of ['index.html', 'index-redesign.html', 'recover.html', 'contact.html', 'privacy.html']) {
+  for (const htmlFile of ['index.html', 'enterprise.html', 'recover.html', 'contact.html', 'privacy.html']) {
     const src = fs.readFileSync(path.join(PUB, htmlFile), 'utf8');
     assert.ok(src.includes('favicon.svg'), `${htmlFile} declares favicon.svg`);
     assert.ok(src.includes('apple-touch-icon.png'), `${htmlFile} declares apple-touch-icon.png`);
@@ -228,7 +228,7 @@ async function runBrowserSignatureSuite() {
     await cdp.send('Network.enable');
 
     // Verify all declared HTTP icon/manifest assets serve 200 OK
-    for (const urlPath of ['/favicon.svg', '/favicon.ico', '/favicon-16x16.png', '/favicon-32x32.png', '/apple-touch-icon.png', '/nexos-icon-192.png', '/nexos-icon-512.png', '/nexos-icon-maskable-512.png', '/manifest.json?v=5.2.1']) {
+    for (const urlPath of ['/favicon.svg', '/favicon.ico', '/favicon-16x16.png', '/favicon-32x32.png', '/apple-touch-icon.png', '/nexos-icon-192.png', '/nexos-icon-512.png', '/nexos-icon-maskable-512.png', '/manifest.json?v=5.3.0']) {
       const res = await fetch(`${base}${urlPath}`);
       assert.equal(res.status, 200, `Asset ${urlPath} serves 200 OK`);
     }

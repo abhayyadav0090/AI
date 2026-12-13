@@ -6,7 +6,7 @@ const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const html = read('public/index.html');
 const app = read('public/app.js');
 const css = read('public/design.css');
-const ent = read('public/index-redesign.html');
+const ent = read('public/enterprise.html') + '\n' + read('public/enterprise.css');
 
 // Classic: guest Sign in pill between the page title and search, same action as the dashboard banner
 assert.ok(/id="topbar-signin"[^>]*onclick="logout\(\)"/.test(html), 'Classic top bar needs a Sign in button that runs logout()');

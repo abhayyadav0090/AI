@@ -19,7 +19,7 @@ assert.ok(T.looksLikeTasks('Do this:\n- Only one item', 'add a task'), 'one item
 assert.ok(T.canDirectAdd('add these', reply) && !T.canDirectAdd('add these', 'No list here.'), 'direct add needs a list');
 
 // wiring: Classic, Enterprise page and Enterprise dock (both use postEnterpriseChat)
-const classic = read('public/app.js'), ent = read('public/index-redesign.html'), html = read('public/index.html'), sw = read('public/sw.js');
+const classic = read('public/app.js'), ent = read('public/enterprise.html') + '\n' + read('public/enterprise.js'), html = read('public/index.html'), sw = read('public/sw.js');
 assert.ok(html.includes('chat-tasks.js?v=') && ent.includes('chat-tasks.js?v=') && sw.includes("'/chat-tasks.js?v="), 'script loaded and precached');
 assert.ok(classic.includes('NexChatTasks.canDirectAdd(msg, priorReply)') && classic.includes('attachNexChatTasks(replyDiv, data.text, msg)'), 'Classic chat wiring');
 assert.ok(classic.includes("col: 'todo'") && classic.includes('nexChatAddTasks'), 'Classic adds to To Do');

@@ -39,7 +39,7 @@ assert.match(weekly, /2\/3 this week/, 'weekly-goal habits show the exact curren
 
 const classicJs = read('public/app.js');
 const classicCss = read('public/style.css');
-const enterprise = read('public/index-redesign.html');
+const enterprise = read('public/enterprise.css') + '\n' + read('public/enterprise.js');
 assert.match(classicJs, /NexHabits\.rowSummaryHtml\(h, today\(\)\)/, 'Classic uses the shared renderer');
 assert.match(enterprise, /NexHabits\.rowSummaryHtml\(h, localDateKey\(\)\)/, 'Enterprise uses the shared renderer');
 assert.match(classicCss, /grid-template-columns: minmax\(260px, 320px\)/, 'Classic allocates a wider habit information column');

@@ -66,7 +66,7 @@ function fn(src, name) {
   return src.slice(start, i + 1);
 }
 for (const enterprise of [false, true]) {
-  const src = enterprise ? read('public/index-redesign.html') : read('public/app.js');
+  const src = enterprise ? read('public/enterprise.js') : read('public/app.js');
   const toasts = [];
   const state = { habits: [mk('a'), mk('b'), mk('c')], dailyPlan: { items: [{ type: 'habit', id: 'b' }, { type: 'task', id: 'b' }] } };
   const ctx = { state, window: { NexHabits: H }, NexHabits: H, document: { getElementById: () => null }, editingHabitId: 'b', habitDetailId: 'b',
@@ -91,7 +91,7 @@ for (const enterprise of [false, true]) {
 }
 
 // ---- wiring in both pages and on the server
-const classic = read('public/app.js'), ent = read('public/index-redesign.html'), srv = read('server.js');
+const classic = read('public/app.js'), ent = read('public/enterprise.js'), srv = read('server.js');
 for (const [name, src] of [['Classic', classic], ['Enterprise', ent]]) {
   assert.ok(src.includes('function activeHabits()') && src.includes('function pausedHabitsHtml(') && src.includes('toggleHabitDetail(') && src.includes('NexHabits.detailHtml(') && src.includes('NexHabits.editExtrasHtml('), name + ' wiring');
   assert.ok(!/state\.habits\.slice\(0, (4|8|12)\)/.test(src), name + ' lists draw only active habits');

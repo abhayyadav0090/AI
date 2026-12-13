@@ -1921,9 +1921,12 @@ app.get(['/classic', '/classic/'], (req, res) => {
   res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
-app.get(['/enterprise', '/enterprise/', '/redesign', '/redesign/'], (req, res) => {
+app.get('/index-redesign.html', (req, res) => {
+  res.redirect(301, '/enterprise');
+});
+app.get(['/enterprise', '/enterprise/', '/enterprise.html', '/redesign', '/redesign/'], (req, res) => {
   res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
-  res.sendFile(path.join(__dirname, 'public', 'index-redesign.html'));
+  res.sendFile(path.join(__dirname, 'public', 'enterprise.html'));
 });
 
 app.get('*', (req, res) => {

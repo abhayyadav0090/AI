@@ -2,7 +2,7 @@ const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
-const classic = read('public/index.html'), ent = read('public/index-redesign.html');
+const classic = read('public/index.html'), ent = read('public/enterprise.html') + '\n' + read('public/enterprise.js');
 
 // Classic: Study Studio sidebar entry with the book icon, before NexAI
 const nav = classic.slice(classic.indexOf('class="sidebar-nav"'));

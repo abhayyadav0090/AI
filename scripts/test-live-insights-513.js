@@ -595,7 +595,7 @@ function daysAgoMs(todayDateIso, daysBack, hh = 10, mm = 0, tzOffsetMinutes = 33
         return;
       }
       let rel = reqUrl.pathname === '/' || reqUrl.pathname === '/classic' || reqUrl.pathname === '/classic/' ? '/index.html'
-        : (reqUrl.pathname === '/enterprise' || reqUrl.pathname === '/redesign' ? '/index-redesign.html' : reqUrl.pathname);
+        : (reqUrl.pathname === '/enterprise' || reqUrl.pathname === '/redesign' ? '/enterprise.html' : reqUrl.pathname);
       const fp = path.join(ROOT, 'public', rel.replace(/^\/+/, ''));
       if (fs.existsSync(fp) && fs.statSync(fp).isFile()) {
         const ext = path.extname(fp).toLowerCase();

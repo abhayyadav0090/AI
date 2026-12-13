@@ -28,7 +28,7 @@ function run(src, { enterprise }) {
   return { ctx, els, logs, state };
 }
 for (const enterprise of [false, true]) {
-  const src = enterprise ? read('public/index-redesign.html') : read('public/app.js');
+  const src = enterprise ? read('public/enterprise.js') : read('public/app.js');
   const t = run(src, { enterprise });
   t.els['habit-edit-name'] = { value: '  Read 30 pages  ', focus() {}, select() {} };
   t.els['habit-edit-color'] = enterprise ? { value: '#4285f4', dataset: { initial: 'var(--accent-primary)' } } : { value: '#A142F4' };
@@ -52,7 +52,7 @@ for (const enterprise of [false, true]) {
   if (enterprise) { t.els['habit-edit-color'].value = '#ea4335'; t.ctx.startEditHabit('h2'); t.els['habit-edit-name'].value = 'Run'; t.ctx.habitEditKey({ key: 'Enter', preventDefault() {} }, 'h2'); assert.strictEqual(t.state.habits[1].color, '#ea4335', 'picked colour is saved'); }
 }
 // wiring
-const classic = read('public/app.js'), ent = read('public/index-redesign.html');
+const classic = read('public/app.js'), ent = read('public/enterprise.css') + '\n' + read('public/enterprise.js');
 assert.ok(classic.includes('onclick="startEditHabit(\'${h.id}\')"') && classic.includes("editingHabitId === h.id ? habitEditBar(h)"), 'Classic edit button and bar');
 assert.ok(ent.includes('onclick="startEditHabit(\'${h.id}\')"') && ent.includes("editingHabitId === h.id ? habitEditBar(h)"), 'Enterprise edit button and bar');
 assert.ok(read('public/style.css').includes('.habit-edit-btn') && ent.includes('.habit-edit-bar'), 'styles');

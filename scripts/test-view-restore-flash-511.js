@@ -5,7 +5,7 @@ const vm = require('vm');
 
 const read = (file) => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
 const classicHtml = read('public/index.html');
-const enterpriseHtml = read('public/index-redesign.html');
+const enterpriseHtml = read('public/enterprise.html');
 const classicApp = read('public/app.js');
 
 function extractScript(html, marker) {
@@ -171,7 +171,7 @@ const enterpriseScript = extractScript(enterpriseHtml, "labels = { dashboard: 'D
 }
 
 assert.match(classicApp, /restoreClassicLastView\(\)/, 'Existing authenticated Classic restore remains as hydration handoff');
-assert.match(enterpriseHtml, /restoreEnterpriseLastView\(\)/, 'Existing authenticated Enterprise restore remains as hydration handoff');
+assert.match(read('public/enterprise.js'), /restoreEnterpriseLastView\(\)/, 'Existing authenticated Enterprise restore remains as hydration handoff');
 
 // 3) Real Chrome Headless CDP Browser Acceptance Suite (Launch -> Home, Reload -> Exact View w/ 0 Flash)
 async function runBrowserSuite() {
@@ -346,9 +346,9 @@ async function runBrowserSuite() {
     // Early-paint telemetry injected before every page document parses
     await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: probeSource });
 
-    // Verify SW script updated to nexos-shell-v521
+    // Verify SW script updated to nexos-shell-v53
     const swRes = await fetch(`${base}/sw.js`).then((r) => r.text());
-    assert.ok(swRes.includes("const CACHE = 'nexos-shell-v521'"), 'SW cache namespace is nexos-shell-v521');
+    assert.ok(swRes.includes("const CACHE = 'nexos-shell-v53'"), 'SW cache namespace is nexos-shell-v53');
 
     // ─── CLASSIC ACCEPTANCE MATRIX ───
     // Simulate legacy durable 5.1.1 localStorage value before fresh launch: must STILL open Home!
@@ -519,7 +519,7 @@ async function runBrowserSuite() {
       return { supported: true, controlled: Boolean(navigator.serviceWorker.controller), caches: keys };
     })()`);
     if (swCtrl.supported && swCtrl.controlled) {
-      assert.ok(swCtrl.caches.includes('nexos-shell-v521'), 'Active Service Worker created nexos-shell-v521 cache');
+      assert.ok(swCtrl.caches.includes('nexos-shell-v53'), 'Active Service Worker created nexos-shell-v53 cache');
       await cdp.eval(`switchView('notes')`);
       await cdp.send('Page.reload', { ignoreCache: false });
       await cdp.waitFor('document.readyState === "complete" && typeof switchView === "function" && stateLoadedOk');
@@ -604,7 +604,7 @@ async function runBrowserSuite() {
     }
 
     // Android PWA Launch Behavior (390x844 mobile WebAPK simulation, manifest start_url /?source=pwa + SW cache)
-    const manifestJson = await fetch(`${base}/manifest.json?v=5.2.1`).then((r) => r.json());
+    const manifestJson = await fetch(`${base}/manifest.json?v=5.3.0`).then((r) => r.json());
     assert.equal(manifestJson.start_url, '/', 'PWA manifest start_url targets root Home');
     assert.equal(manifestJson.display, 'standalone', 'PWA manifest declares standalone display');
 

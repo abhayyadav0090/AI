@@ -697,6 +697,8 @@ function flushPendingStateOnExit() {
     clearTimeout(saveTimer);
     saveTimer = null;
     pushState();
+  } else if (stateLoadedOk && currentUser && !isGuest() && localStorage.getItem(PENDING_SYNC_KEY) === '1') {
+    pushState();
   }
 }
 document.addEventListener('visibilitychange', () => {
@@ -969,6 +971,7 @@ function paintCachedClassicWorkspace() {
     showUser(currentUser);
     if (window.NexUI) NexUI.setSync('saving');
     applyTheme();
+    if (typeof applyClassicAdaptiveOnBoot === 'function') applyClassicAdaptiveOnBoot({ optimistic: true });
     applyProfileTimer();
     startClock();
     setGreeting();
@@ -1038,6 +1041,7 @@ async function startApp(user, options = {}) {
     if (typeof restoreClassicPomodoro === 'function') restoreClassicPomodoro();
     startClock();
     setGreeting();
+    if (typeof applyClassicAdaptiveOnBoot === 'function') applyClassicAdaptiveOnBoot(options);
     renderDashboard();
     renderKanban();
     renderHabits();
@@ -1045,7 +1049,6 @@ async function startApp(user, options = {}) {
     renderAnalytics();
     renderPomTimer();
     renderPomoStats();
-    if (typeof applyClassicAdaptiveOnBoot === 'function') applyClassicAdaptiveOnBoot(options);
     updateContextPanel();
     updateNotifButtonUI();
   }
@@ -2626,13 +2629,60 @@ function renderPomoStats() {
 }
 
 // ═══════════════════════════ HABITS ═══════════════════════════
+function syncHabitSelectColor(sel, hex) {
+  if (!sel || !/^#[0-9a-f]{6}$/i.test(String(hex || '').trim())) return;
+  const target = String(hex).trim();
+  let opt = [...sel.options].find(o => o.value.toLowerCase() === target.toLowerCase());
+  if (!opt) {
+    opt = [...sel.options].find(o => o.dataset.customColor === '1');
+    if (!opt) {
+      opt = document.createElement('option');
+      opt.dataset.customColor = '1';
+      sel.appendChild(opt);
+    }
+    opt.value = target;
+    opt.textContent = 'Custom (' + target.toUpperCase() + ')';
+  }
+  sel.value = opt.value;
+}
+function renderClassicHabitPalette(colorOverride) {
+  const dock = document.getElementById('classic-habit-palette-dock');
+  const sel = document.getElementById('new-habit-color');
+  if (!dock || !sel || !window.NexHabits || typeof NexHabits.colorSwatchesHtml !== 'function') return;
+  const color = colorOverride || sel.value || '#4285F4';
+  const nameVal = document.getElementById('new-habit-input')?.value || '';
+  const liveDot = document.getElementById('classic-habit-live-dot');
+  if (liveDot) liveDot.style.background = color;
+  const comp = document.getElementById('classic-habit-composer');
+  if (comp) comp.style.setProperty('--hc-live', color);
+  if (!dock.querySelector('.habit-swatch-grid') || typeof NexHabits.syncPaletteUi !== 'function') {
+    dock.innerHTML = `<div class="habit-palette-swatches-wrap">${NexHabits.colorSwatchesHtml(color, 'setClassicHabitColor', 'classic-habit-custom-color')}</div>`
+      + NexHabits.colorPreviewHtml(color, nameVal, { compact: true });
+  } else {
+    NexHabits.syncPaletteUi(dock, color, nameVal);
+  }
+}
+function setClassicHabitColor(hex) {
+  const sel = document.getElementById('new-habit-color');
+  if (sel) syncHabitSelectColor(sel, hex);
+  renderClassicHabitPalette(hex);
+}
+function setClassicEditHabitColor(hex) {
+  const sel = document.getElementById('habit-edit-color');
+  if (sel) syncHabitSelectColor(sel, hex);
+  const bar = sel ? sel.closest('.habit-edit-bar') : document.querySelector('.habit-edit-bar');
+  const nm = document.getElementById('habit-edit-name')?.value || '';
+  if (bar && window.NexHabits && typeof NexHabits.syncPaletteUi === 'function') {
+    NexHabits.syncPaletteUi(bar, hex, nm);
+  }
+}
 function addHabit() {
   const input = document.getElementById('new-habit-input');
   const color = document.getElementById('new-habit-color').value;
   const name = input.value.trim().slice(0, 80);
   if (!name) { if (typeof setFieldInvalid === 'function') setFieldInvalid(input, true); input.focus(); if (typeof notify === 'function') notify('Give the habit a name.'); return; }
   if (typeof setFieldInvalid === 'function') setFieldInvalid(input, false);
-  state.habits.push({ id: uid(), name, color, checks: {}, streak: 0 });
+  state.habits.push({ id: uid(), name, color, checks: {}, streak: 0, created: Date.now(), createdKey: today() });
   input.value = '';
   saveState(); renderHabits(); renderDashboard(); updateStats(); updateContextPanel(); renderAnalytics();
 }
@@ -2647,14 +2697,23 @@ function habitStatsHtml(h, fallbackStreak) {
   return `<div class="habit-streak">${fallbackStreak > 0 ? `🔥 ${fallbackStreak} day streak` : 'No streak yet'}</div>`;
 }
 function habitEditBar(h) {
+  const fallbackColors = [{ hex: '#4285F4', name: 'Cobalt' }, { hex: '#34A853', name: 'Emerald' }, { hex: '#F9AB00', name: 'Marigold' }, { hex: '#EA4335', name: 'Coral' }, { hex: '#A142F4', name: 'Violet' }];
+  const palette = (window.NexHabits && Array.isArray(NexHabits.PALETTE)) ? NexHabits.PALETTE : fallbackColors;
   const colors = [...document.querySelectorAll('#new-habit-color option')].map(o => ({ value: o.value, label: o.textContent }));
+  const baseList = colors.length ? colors : palette.map(p => ({ value: p.hex, label: p.name }));
   const current = habitColor(h);
-  const options = colors.map(c => `<option value="${escHtml(c.value)}"${c.value.toLowerCase() === String(current).toLowerCase() ? ' selected' : ''}>${escHtml(c.label)}</option>`).join('');
+  const hasMatch = baseList.some(c => c.value.toLowerCase() === String(current).toLowerCase());
+  const fullList = hasMatch || !/^#[0-9a-f]{6}$/i.test(String(current)) ? baseList : [...baseList, { value: current, label: 'Custom (' + String(current).toUpperCase() + ')' }];
+  const options = fullList.map(c => `<option value="${escHtml(c.value)}"${c.value.toLowerCase() === String(current).toLowerCase() ? ' selected' : ''}>${escHtml(c.label)}</option>`).join('');
+  const swatches = typeof NexHabits !== 'undefined' && typeof NexHabits.colorSwatchesHtml === 'function'
+    ? `<div class="habit-edit-swatches" id="classic-edit-color-swatches">${NexHabits.colorSwatchesHtml(current, 'setClassicEditHabitColor', 'classic-edit-custom-color')}</div><div class="habit-edit-preview-wrap" id="classic-edit-color-preview">${NexHabits.colorPreviewHtml(current, h.name)}</div>`
+    : '';
   return `<div class="habit-edit-bar">
     <input type="text" id="habit-edit-name" class="input-inline" maxlength="80" value="${escHtml(h.name)}" aria-label="Habit name" onkeydown="habitEditKey(event,'${h.id}')">
-    <select id="habit-edit-color" class="select-inline" aria-label="Habit colour" onkeydown="habitEditKey(event,'${h.id}')">${options}</select>
+    <select id="habit-edit-color" class="select-inline" aria-label="Habit colour" onchange="if(typeof setClassicEditHabitColor==='function')setClassicEditHabitColor(this.value)" onkeydown="habitEditKey(event,'${h.id}')">${options}</select>
     ${habitGoalSelect(h)}
     ${window.NexHabits ? NexHabits.editExtrasHtml(h, { input: 'input-inline', btn: 'btn-secondary' }) : ''}
+    ${swatches}
     <button class="btn-primary" onclick="saveEditHabit('${h.id}')">Save</button>
     <button class="btn-secondary" onclick="cancelEditHabit()">Cancel</button>
   </div>`;
@@ -2752,6 +2811,7 @@ function renderHabits() {
   }
   const live = activeHabits();
   const paused = state.habits.filter(h => h.archived);
+  renderClassicHabitPalette();
   if (window.NexHabits) NexHabits.renderSummary(live, today(), header);
   if (!live.length) {
     if (list) list.innerHTML = (paused.length ? '<div class="empty-state-lg">All your habits are paused. Resume one below.</div>' : '<div class="empty-state-lg">Add your first habit above to start tracking!</div>') + pausedHabitsHtml(paused);
@@ -2770,7 +2830,7 @@ function renderHabits() {
           </div>
           <div class="habit-row-actions">
             <button class="habit-edit-btn" onclick="startEditHabit('${h.id}')" title="Edit habit" aria-label="Edit habit ${escHtml(h.name)}">✎</button>
-            <button class="habit-edit-btn" onclick="toggleHabitDetail('${h.id}')" title="Show the last 12 weeks" aria-label="Details for ${escHtml(h.name)}" aria-expanded="${habitDetailId === h.id}">▥</button>
+            <button class="habit-edit-btn habit-detail-btn${habitDetailId === h.id ? ' active' : ''}" onclick="toggleHabitDetail('${h.id}')" title="View completion stats, missed days & 12-week history" aria-label="Stats & details for ${escHtml(h.name)}" aria-expanded="${habitDetailId === h.id}">${typeof NexHabits !== 'undefined' && typeof NexHabits.detailBtnContent === 'function' ? NexHabits.detailBtnContent(habitDetailId === h.id) : 'Stats'}</button>
           </div>
         </div>
         ${days.map(d => `
@@ -3550,7 +3610,7 @@ function nexChatAddHabits(items) {
     const key = name.toLowerCase();
     if (!name || have.has(key)) { skipped++; return; }
     have.add(key);
-    const habit = { id: uid(), name, color, checks: {}, streak: 0 };
+    const habit = { id: uid(), name, color, checks: {}, streak: 0, created: Date.now(), createdKey: today() };
     state.habits.push(habit);
     ids.push(habit.id);
   });
@@ -4269,7 +4329,7 @@ function updateContextPanel() {
   setCtx('ctx-notes', `${state.notes.length} notes`);
 }
 
-// ---- Day-1 helpers (kept identical in Classic app.js and Enterprise index-redesign.html) ----
+// ---- Day-1 helpers (kept identical in Classic app.js and Enterprise enterprise.js) ----
 function nexTaskStage(t) { return t ? (t.col || t.stage || '') : ''; }
 function nexDay1Milestones(st) {
   const tasks = Array.isArray(st && st.tasks) ? st.tasks : [];
@@ -4322,7 +4382,7 @@ function nexLocalInsight(st, todayKey, focusMin) {
   return 'Everything is done for now. Add a task or take a proper break.';
 }
 // ---- end Day-1 helpers ----
-// ---- Focus-task helpers (kept identical in Classic app.js and Enterprise index-redesign.html) ----
+// ---- Focus-task helpers (kept identical in Classic app.js and Enterprise enterprise.js) ----
 function nexFocusMinutesMap(st) {
   const out = Object.create(null);
   (Array.isArray(st && st.pomodoroLog) ? st.pomodoroLog : []).forEach(l => {
@@ -5469,7 +5529,7 @@ function classicEnsureStudyHabit(opts) {
   let habit = findClassicStudyHabit();
   const goal = opts && opts.goal >= 1 && opts.goal <= 7 ? Math.round(opts.goal) : 7;
   if (!habit) {
-    habit = { id: uid(), name: 'Daily Study & Revision', color: '#4285F4', checks: {}, streak: 0, goal, studyHabit: true };
+    habit = { id: uid(), name: 'Daily Study & Revision', color: '#4285F4', checks: {}, streak: 0, goal, studyHabit: true, created: Date.now(), createdKey: today() };
     state.habits.push(habit);
   } else {
     habit.studyHabit = true;
@@ -5481,7 +5541,7 @@ function classicEnsureStudyHabit(opts) {
 function classicRecordStudyCheckIn() {
   let habit = findClassicStudyHabit();
   if (!habit) {
-    habit = { id: uid(), name: 'Daily Study & Revision', color: '#4285F4', checks: {}, streak: 0, goal: 7, studyHabit: true };
+    habit = { id: uid(), name: 'Daily Study & Revision', color: '#4285F4', checks: {}, streak: 0, goal: 7, studyHabit: true, created: Date.now(), createdKey: today() };
     state.habits.push(habit);
   }
   habit.studyHabit = true;
@@ -5909,7 +5969,7 @@ const CLASSIC_VIEW_META = {
   study: { label: 'Study Studio', icon: 'book', classicView: 'study', group: 'productivity' },
   ai: { label: 'NexAI', icon: 'sparkle', classicView: 'ai', group: 'productivity' },
 };
-const CLASSIC_WIDGET_NAMES = { tasks: 'Today’s priorities', pomodoro: 'Focus timer', habits: 'Habit streaks', notes: 'Recent notes' };
+const CLASSIC_WIDGET_NAMES = { tasks: 'Tasks', pomodoro: 'Focus Timer', habits: 'Habits', notes: 'Notes' };
 
 function classicAdaptiveIdentity() {
   if (!currentUser || currentUser.guest) return '';
@@ -5964,11 +6024,11 @@ function applyClassicAdaptiveOnBoot(options) {
       const changedLayout = Number(deviceCopy.updatedAt || 0) > Number(current.updatedAt || 0);
       state.adaptivePrefs = merged;
       NexAdaptive.writeDevicePrefs(id, merged);
-      if (changedLayout && stateLoadedOk && !isGuest()) saveState();
+      if (changedLayout && !(options && options.optimistic) && stateLoadedOk && !isGuest()) saveState();
     }
   } else if (deviceCopy && Number(deviceCopy.updatedAt || 0) > Number(current.updatedAt || 0)) {
     state.adaptivePrefs = deviceCopy;
-    if (stateLoadedOk && !isGuest()) saveState();
+    if (!(options && options.optimistic) && stateLoadedOk && !isGuest()) saveState();
   } else {
     NexAdaptive.writeDevicePrefs(id, state.adaptivePrefs);
   }
@@ -6177,6 +6237,7 @@ function setClassicWidgetSize(id, size) { commitClassicAdaptivePrefs(NexAdaptive
 
 const _origApplyHomeOrderClassic = applyHomeOrder;
 applyHomeOrder = function () {
+  document.getElementById('nexos-adaptive-boot-style')?.remove();
   const ap = getClassicAdaptivePrefs();
   if (!ap || ap.updatedAt === 0) {
     _origApplyHomeOrderClassic();
@@ -6989,12 +7050,24 @@ function renderClassicHorizonEditModal() {
     badge.textContent = classicHorizonDirty ? 'Previewing unsaved changes' : 'Current layout';
     badge.dataset.dirty = classicHorizonDirty ? '1' : '0';
   }
+  const previewGrid = document.getElementById('classic-horizon-preview-grid');
+  if (previewGrid && typeof NexAdaptive.layoutPreviewHtml === 'function') {
+    previewGrid.innerHTML = NexAdaptive.layoutPreviewHtml(ap, CLASSIC_WIDGET_NAMES, { interactive: true });
+    if (!previewGrid.dataset.horizonBound) {
+      previewGrid.dataset.horizonBound = '1';
+      previewGrid.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-horizon-show]');
+        if (!btn) return;
+        previewClassicHorizonChange(NexAdaptive.toggleWidgetHidden(getClassicAdaptivePrefs(), btn.dataset.horizonShow, false));
+      });
+    }
+  }
   const pGrid = document.getElementById('classic-horizon-preset-grid');
   if (pGrid) {
     pGrid.innerHTML = Object.values(NexAdaptive.PRESETS).map(p => `
       <button type="button" class="preset-card ${ap.profileId === p.id ? 'active' : ''}" data-horizon-preset="${p.id}" aria-pressed="${ap.profileId === p.id}" onclick="previewClassicHorizonPreset('${p.id}')">
         <strong>${escHtml(p.label.replace(' Workspace', ''))}</strong>
-        <span>${escHtml(p.description)}</span>
+        <span>${escHtml(p.summary || p.description || '')}</span>
       </button>`).join('');
   }
   const wList = document.getElementById('classic-horizon-widget-list');
@@ -7005,7 +7078,7 @@ function renderClassicHorizonEditModal() {
       const title = CLASSIC_WIDGET_NAMES[wId] || wId;
       return `
         <div class="settings-item-row" data-horizon-widget="${wId}">
-          <span class="settings-item-title">${escHtml(title)}</span>
+          <span class="settings-item-title"><span class="horizon-row-rank">#${idx + 1}</span> ${escHtml(title)}</span>
           <span class="settings-item-actions">
             <button type="button" class="btn-sm" onclick="previewClassicHorizonChange(NexAdaptive.moveWidget(getClassicAdaptivePrefs(), '${wId}', -1))" ${idx === 0 ? 'disabled' : ''} aria-label="Move ${escHtml(title)} up">↑</button>
             <button type="button" class="btn-sm" onclick="previewClassicHorizonChange(NexAdaptive.moveWidget(getClassicAdaptivePrefs(), '${wId}', 1))" ${idx === ap.workspace.widgets.length - 1 ? 'disabled' : ''} aria-label="Move ${escHtml(title)} down">↓</button>

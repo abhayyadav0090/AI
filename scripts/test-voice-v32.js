@@ -7,7 +7,7 @@ const read = (p) => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
 const ui = read('public/ui.js');
 const classic = read('public/index.html');
 const app = read('public/app.js');
-const ent = read('public/index-redesign.html');
+const ent = read('public/enterprise.html') + '\n' + read('public/enterprise.css') + '\n' + read('public/enterprise.js');
 const recover = read('public/recover.html');
 
 // Classic: every voice target id exists in the markup (or is created by Action Mode) and the module guards unsupported browsers.

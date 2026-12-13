@@ -9,7 +9,7 @@ const page = read('public/recover.html');
 // One Close control: the page has no Close button of its own; the host pages supply the grey one.
 assert.ok(!/id="close"/.test(page), 'the page must not draw its own Close button');
 assert.ok(!/closeButton/.test(page), 'no leftover Close button code');
-assert.ok(read('public/app.js').includes('nexos-recover-close') && read('public/index-redesign.html').includes('nexos-recover-close'), 'Classic and Enterprise still provide the Close control');
+assert.ok(read('public/app.js').includes('nexos-recover-close') && read('public/enterprise.js').includes('nexos-recover-close'), 'Classic and Enterprise still provide the Close control');
 assert.ok(page.includes("e.key === 'Escape'") && page.includes("type: 'nexos-recover-close'"), 'Esc closes the embedded panel');
 assert.ok(/html\.embedded \.top \{[^}]*padding-right/.test(page), 'the header leaves room for the host Close button');
 

@@ -6,7 +6,7 @@ const vm = require('node:vm');
 require('../public/focus-session.js');
 const Focus = globalThis.NexFocusSession;
 const app = fs.readFileSync(path.join(__dirname, '../public/app.js'), 'utf8');
-const enterprise = fs.readFileSync(path.join(__dirname, '../public/index-redesign.html'), 'utf8');
+const enterprise = fs.readFileSync(path.join(__dirname, '../public/enterprise.js'), 'utf8');
 const classicBlock = app.slice(app.indexOf('function classicFocusSessionElapsed('), app.indexOf('\nfunction setMode(', app.indexOf('function classicFocusSessionElapsed(')));
 const enterpriseBlock = enterprise.slice(enterprise.indexOf('function enterpriseFocusElapsed('), enterprise.indexOf('\nfunction setPomodoroMode(', enterprise.indexOf('function enterpriseFocusElapsed(')));
 assert.ok(classicBlock.includes('function restoreClassicPomodoro()'));

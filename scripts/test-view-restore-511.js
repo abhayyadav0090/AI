@@ -4,7 +4,7 @@ const path = require('path');
 const read = (file) => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
 
 const classic = read('public/app.js');
-const enterprise = read('public/index-redesign.html');
+const enterprise = read('public/enterprise.js');
 
 assert.match(classic, /const CLASSIC_LAST_VIEW_KEY = 'nexos_session_view_classic_v1'/, 'Classic has a session-scoped active view key');
 assert.match(classic, /function rememberClassicView\(name\)[\s\S]*?sessionStorage\.setItem\(CLASSIC_LAST_VIEW_KEY, name\)/, 'Classic stores the active destination in sessionStorage');

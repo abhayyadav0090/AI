@@ -11,7 +11,7 @@ const root = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 
 const classicSrc = read('public/app.js');
-const entHtml = read('public/index-redesign.html').replace(/\r\n/g, '\n');
+const entHtml = read('public/enterprise.js').replace(/\r\n/g, '\n');
 const classicCss = read('public/style.css');
 const serverSrc = read('server.js');
 
@@ -316,8 +316,9 @@ for (const [label, render] of renderers) {
   assert.equal(sampleHtmlClassic, sampleHtmlEnt, 'Classic and Enterprise render identical HTML for sequential ordered lists');
   assert.equal(countMatches(sampleHtmlClassic, /<ol\b/g), 1);
 
+const entCss = read('public/enterprise.css');
   assert.ok(classicCss.includes('.msg-bubble ol, .msg-bubble ul') && classicCss.includes('padding-left: 22px'), 'Classic CSS restores list indentation after universal reset');
-  assert.ok(entHtml.includes('.chat-bubble-card ol') && entHtml.includes('padding-left: 22px'), 'Enterprise CSS restores list indentation after universal reset');
+  assert.ok(entCss.includes('.chat-bubble-card ol') && entCss.includes('padding-left: 22px'), 'Enterprise CSS restores list indentation after universal reset');
   assert.ok(serverSrc.includes('MARKDOWN FORMATTING:') && serverSrc.includes('1., 2., 3.'), 'Server system prompt guides Gemini toward continuous numbered lists');
 }
 

@@ -1,22 +1,25 @@
 /* NexOS service worker: instant cached app-shell startup plus task-reminder push notifications. */
-const CACHE = 'nexos-shell-v521';
+const CACHE = 'nexos-shell-v53';
 const PRECACHE_URLS = [
   '/',
-  '/style.css?v=5.2.1',
-  '/design.css?v=5.2.1',
-  '/push-client.js?v=5.2.1',
-  '/adaptive.js?v=5.2.1',
-  '/focus-session.js?v=5.2.1',
-  '/onboarding.js?v=5.2.1',
-  '/attach.js?v=5.2.1',
-  '/chat-tasks.js?v=5.2.1',
-  '/habits.js?v=5.2.1',
-  '/workspace-context.js?v=5.2.1',
-  '/derail.js?v=5.2.1',
-  '/study.js?v=5.2.1',
-  '/app.js?v=5.2.1',
-  '/ui.js?v=5.2.1',
-  '/manifest.json?v=5.2.1',
+  '/enterprise',
+  '/enterprise.css?v=5.3.0',
+  '/enterprise.js?v=5.3.0',
+  '/style.css?v=5.3.0',
+  '/design.css?v=5.3.0',
+  '/push-client.js?v=5.3.0',
+  '/adaptive.js?v=5.3.0',
+  '/focus-session.js?v=5.3.0',
+  '/onboarding.js?v=5.3.0',
+  '/attach.js?v=5.3.0',
+  '/chat-tasks.js?v=5.3.0',
+  '/habits.js?v=5.3.0',
+  '/workspace-context.js?v=5.3.0',
+  '/derail.js?v=5.3.0',
+  '/study.js?v=5.3.0',
+  '/app.js?v=5.3.0',
+  '/ui.js?v=5.3.0',
+  '/manifest.json?v=5.3.0',
   '/favicon.svg',
   '/favicon.ico',
   '/favicon-16x16.png',
@@ -26,8 +29,8 @@ const PRECACHE_URLS = [
   '/nexos-icon-512.png',
   '/nexos-icon-maskable-512.png',
 ];
-const APP_SHELL_ROUTES = new Set(['/', '/classic', '/classic/']);
-const CACHE_FIRST_ASSETS = new Set(PRECACHE_URLS.filter((url) => url !== '/'));
+const APP_SHELL_ROUTES = new Set(['/', '/classic', '/classic/', '/enterprise', '/enterprise/', '/enterprise.html']);
+const CACHE_FIRST_ASSETS = new Set(PRECACHE_URLS.filter((url) => url !== '/' && url !== '/enterprise'));
 
 async function cacheSuccessfulResponse(request, response) {
   if (!response || !response.ok || response.type !== 'basic') return response;
@@ -66,11 +69,13 @@ self.addEventListener('fetch', (event) => {
     const refresh = fetch(req, { cache: 'no-cache' }).then((response) => cacheSuccessfulResponse(req, response));
     event.waitUntil(refresh.then(() => undefined).catch(() => undefined));
     event.respondWith((async () => {
-      const cached = await caches.match(req) || (url.pathname === '/' ? await caches.match('/') : null);
+      const entRoute = url.pathname === '/enterprise' || url.pathname === '/enterprise/';
+      const shellKey = entRoute ? '/enterprise' : '/';
+      const cached = await caches.match(req) || await caches.match(shellKey);
       if (cached) return cached;
       try { return await refresh; }
       catch (error) {
-        const fallback = await caches.match('/');
+        const fallback = await caches.match(shellKey);
         if (fallback) return fallback;
         throw error;
       }

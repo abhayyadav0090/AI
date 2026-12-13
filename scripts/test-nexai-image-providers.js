@@ -421,7 +421,7 @@ async function runServerIntegrationTests() {
 function runFrontendContractTests() {
   const indexHtml = fs.readFileSync(path.join(root, 'public', 'index.html'), 'utf8');
   const appJs = fs.readFileSync(path.join(root, 'public', 'app.js'), 'utf8');
-  const entHtml = fs.readFileSync(path.join(root, 'public', 'index-redesign.html'), 'utf8');
+  const entHtml = fs.readFileSync(path.join(root, 'public', 'enterprise.html'), 'utf8');
   const envExample = fs.readFileSync(path.join(root, '.env.example'), 'utf8');
   const renderEnvExample = fs.readFileSync(path.join(root, 'render.env.example'), 'utf8');
   const apiDoc = fs.readFileSync(path.join(root, 'mds', 'API.md'), 'utf8');
@@ -429,20 +429,20 @@ function runFrontendContractTests() {
   const pkgJson = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 
   // HTML + JS syntax & UI hooks
-  assert.equal(pkgJson.version, '5.2.1');
+  assert.equal(pkgJson.version, '5.3.0');
   assert.ok(indexHtml.includes('id="chat-image-mode-btn"'), 'Classic UI includes image generation toggle button');
   assert.ok(entHtml.includes('id="ai-image-mode-btn"'), 'Enterprise full view includes image generation toggle button');
   assert.ok(entHtml.includes('id="floating-image-mode-btn"'), 'Enterprise copilot drawer includes image generation toggle button');
   assert.ok(envExample.includes('GEMINI_FALLBACK_MODELS') && envExample.includes('CF_ACCOUNT_ID') && envExample.includes('CF_API_TOKEN'));
   assert.ok(renderEnvExample.includes('GEMINI_FALLBACK_MODELS') && renderEnvExample.includes('gemma-4-31b-it'));
-  assert.ok(apiDoc.includes('POST /api/image') && apiDoc.includes('GEMINI_FALLBACK_MODELS') && apiDoc.includes('5.2.1'));
-  assert.ok(archDoc.includes('Cloudflare Workers AI') && archDoc.includes('lib/nexai-providers.js') && archDoc.includes('5.2.1'));
+  assert.ok(apiDoc.includes('POST /api/image') && apiDoc.includes('GEMINI_FALLBACK_MODELS') && apiDoc.includes('5.3.0'));
+  assert.ok(archDoc.includes('Cloudflare Workers AI') && archDoc.includes('lib/nexai-providers.js') && archDoc.includes('5.3.0'));
 
   // Parse inline Enterprise script and Classic app.js cleanly
   new vm.Script(appJs, { filename: 'public/app.js' });
   const scriptMatches = [...entHtml.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)];
   assert.ok(scriptMatches.length > 0);
-  scriptMatches.forEach((m, idx) => new vm.Script(m[1], { filename: `index-redesign-inline-${idx}.js` }));
+  scriptMatches.forEach((m, idx) => new vm.Script(m[1], { filename: `enterprise-inline-${idx}.js` }));
 
   // Isolate prompt classifier & URL sanitizer from app.js
   const startFn = appJs.indexOf('function parseImageRequestPrompt(');

@@ -81,12 +81,12 @@ async function getWs(port) {
   // ── 1) Static HTML Inventory & Content Verification ──
   const publicDir = path.join(ROOT, 'public');
   const htmlFiles = fs.readdirSync(publicDir).filter(f => f.endsWith('.html')).sort();
-  assert.deepEqual(htmlFiles, ['contact.html', 'index-redesign.html', 'index.html', 'privacy.html', 'recover.html'], 'All 5 standalone & app HTML files inventoried');
+  assert.deepEqual(htmlFiles, ['contact.html', 'enterprise.html', 'index.html', 'privacy.html', 'recover.html'], 'All 5 standalone & app HTML files inventoried');
 
   const contactSrc = fs.readFileSync(path.join(publicDir, 'contact.html'), 'utf8');
   const privacySrc = fs.readFileSync(path.join(publicDir, 'privacy.html'), 'utf8');
   const recoverSrc = fs.readFileSync(path.join(publicDir, 'recover.html'), 'utf8');
-  assert.ok(contactSrc.includes('style.css?v=5.2.1') && privacySrc.includes('style.css?v=5.2.1'), 'Standalone pages reference current 5.2.1 assets');
+  assert.ok(contactSrc.includes('style.css?v=5.3.0') && privacySrc.includes('style.css?v=5.3.0'), 'Standalone pages reference current 5.3.0 assets');
   assert.ok(contactSrc.includes('var(--on-accent') && contactSrc.includes('About NexOS'), 'Contact page fixes button contrast and adds About summary while keeping background');
   assert.ok(privacySrc.includes('StudyCalendarConnection') || privacySrc.includes('Google Calendar sync (optional)'), 'Privacy page reflects optional Google Calendar & Study Studio behavior');
   assert.ok(!privacySrc.includes('does not ask for access to your Gmail, Drive, contacts or calendar'), 'Outdated inaccurate calendar disclaimer removed');

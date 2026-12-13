@@ -335,6 +335,29 @@ html[data-design] .habit-row { background: var(--surface); border: 1px solid var
 html[data-design] .habit-check { border: 2px solid var(--outline-strong); background: transparent; border-radius: 50%; color: #fff; }
 html[data-design] .habit-check.checked { color: #fff; }
 html[data-design] .habit-streak { color: var(--text-3); }
+html[data-design] .habit-row-perfect { color: var(--success); }
+html[data-design] .habit-row-miss, html[data-design] .habit-row-missed-count.has-misses { color: var(--danger); }
+html[data-design] .habit-detail-kpi { background: var(--surface-2); border-color: var(--outline); }
+html[data-design] .habit-detail-kpi b { color: var(--text); }
+html[data-design] .habit-detail-kpi.tone-good b { color: var(--success); }
+html[data-design] .habit-detail-kpi.tone-warn b { color: var(--warning); }
+html[data-design] .habit-detail-kpi.tone-accent b { color: var(--accent); }
+html[data-design] .habit-detail-kpi.tone-miss b { color: var(--danger); }
+html[data-design] .habit-hm i.hm-miss, html[data-design] .habit-hm-legend i.hm-miss { background: color-mix(in srgb, var(--danger) 28%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--danger) 42%, transparent); }
+html[data-design] .habit-hm i.hm-pre, html[data-design] .habit-hm-legend i.hm-pre { background: var(--surface-3); opacity: .55; }
+html[data-design] .habit-detail-insight { background: var(--surface-2); color: var(--text-2); }
+html[data-design] .habit-detail-btn { border-color: var(--outline); background: var(--surface-2); color: var(--text-2); }
+html[data-design] .habit-detail-btn.active { border-color: var(--accent); background: var(--accent-container); color: var(--on-accent-container); }
+html[data-design] .habit-composer-bar { background: var(--surface); border-color: var(--outline); box-shadow: var(--sh-1); }
+html[data-design] .habit-composer-input { color: var(--text); }
+html[data-design] .habit-palette-dock.is-inline { background: transparent; border: 0; }
+html[data-design] .habit-palette-dock:not(.is-inline), html[data-design] .habit-color-preview { background: var(--surface-2); border-color: var(--outline); }
+html[data-design] .habit-swatch.active { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--sw); }
+html[data-design] .habit-swatch-wheel { background: var(--surface); }
+html[data-design] .nh-color-popover { background: var(--surface); color: var(--text); border-color: var(--outline-strong); }
+html[data-design] .nh-cp-hex-input { background: var(--surface-2); color: var(--text); border-color: var(--outline); }
+html[data-design] .nh-cp-icon-btn { background: var(--surface-2); border-color: var(--outline); color: var(--text); }
+html[data-design] .nh-cp-done { background: var(--accent); color: var(--on-accent); }
 html[data-design] .week-day-label { color: var(--text-3); }
 html[data-design] .heatmap-cell { background: var(--surface-3); border-radius: 3px; }
 html[data-design] .heatmap-cell.h1 { background: color-mix(in srgb, var(--accent) 30%, var(--surface-3)); }

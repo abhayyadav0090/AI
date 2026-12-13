@@ -6,7 +6,7 @@ const read = (p) => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
 
 const classic = read('public/app.js');
 const classicVoice = read('public/ui.js');
-const enterprise = read('public/index-redesign.html');
+const enterprise = read('public/enterprise.js');
 const recover = read('public/recover.html');
 
 assert.ok(classic.includes('if (chatBusy) return;'), 'Classic must reject duplicate sends while a request is in flight');

@@ -5,7 +5,7 @@ const path = require('node:path');
 const root = path.join(__dirname, '..');
 const contact = fs.readFileSync(path.join(root, 'public/contact.html'), 'utf8');
 const index = fs.readFileSync(path.join(root, 'public/index.html'), 'utf8');
-const enterprise = fs.readFileSync(path.join(root, 'public/index-redesign.html'), 'utf8');
+const enterprise = fs.readFileSync(path.join(root, 'public/enterprise.html'), 'utf8');
 const server = fs.readFileSync(path.join(root, 'server.js'), 'utf8');
 for (const url of [
   'https://www.linkedin.com/in/abhayyadav19955/',

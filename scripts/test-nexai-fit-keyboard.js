@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const read = (p) => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
 const ui = read('public/ui.js');
-const ent = read('public/index-redesign.html');
+const ent = read('public/enterprise.css') + '\n' + read('public/enterprise.js');
 
 // Keyboard: both voice paths release focus first, block the keyboard while listening, and let go only after a short delay or a tap.
 [[ui, 'holdKeyboardClosed(field)', 'Classic'], [ent, 'nexosHoldKeyboardClosed(field)', 'Enterprise']].forEach(([src, call, name]) => {

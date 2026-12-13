@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
 const read = f => fs.readFileSync(path.join(__dirname, '..', 'public', f), 'utf8');
-const app = read('app.js'), ent = read('index-redesign.html');
+const app = read('app.js'), ent = read('enterprise.js');
 const cut = (s, a, b) => { const i = s.indexOf(a), j = s.indexOf(b, i); if (i < 0 || j < 0) throw new Error('Not found: ' + a); return s.slice(i, j + b.length); };
 const J = v => JSON.parse(JSON.stringify(v));
 require('../public/focus-session.js');
@@ -121,5 +121,5 @@ for (const kind of ['classic', 'enterprise']) {
 assert.ok(app.includes("focusOnTask('${t.id}')") && app.includes('finishClassicFocusSession') && /if \(focusTaskId === id\)/.test(app), 'Classic wiring uses the persistent focus session completion path');
 assert.ok(ent.includes("focusOnTask('${t.id}')") && ent.includes('finishEnterpriseFocusSession') && /if \(focusTaskId === id\)/.test(ent), 'Enterprise wiring uses the persistent focus session completion path');
 assert.strictEqual((read('index.html').match(/pomo-task-slot/g) || []).length, 2, 'Classic has two slots (Home card and Focus screen)');
-assert.strictEqual((ent.match(/<div class="pomo-task-slot"/g) || []).length, 2, 'Enterprise has two slots');
+assert.strictEqual((read('enterprise.html').match(/<div class="pomo-task-slot"/g) || []).length, 2, 'Enterprise has two slots');
 console.log('Focus-on-a-task rules passed.');

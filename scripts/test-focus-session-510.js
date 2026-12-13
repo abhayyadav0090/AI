@@ -66,7 +66,7 @@ assert.equal(nightRows.reduce((sum, x) => sum + x.minutes, 0), 30);
 const fs = require('node:fs');
 const classicHtml = fs.readFileSync(require('node:path').join(__dirname, '../public/index.html'), 'utf8');
 const classicJs = fs.readFileSync(require('node:path').join(__dirname, '../public/app.js'), 'utf8');
-const enterpriseHtml = fs.readFileSync(require('node:path').join(__dirname, '../public/index-redesign.html'), 'utf8');
+const enterpriseHtml = fs.readFileSync(require('node:path').join(__dirname, '../public/enterprise.html'), 'utf8') + '\n' + fs.readFileSync(require('node:path').join(__dirname, '../public/enterprise.js'), 'utf8');
 assert.equal(classicHtml.includes('id="classic-nav-pinned"'), false, 'Classic pinned sidebar host removed');
 assert.equal(enterpriseHtml.includes('id="ent-nav-pinned"'), false, 'Enterprise pinned sidebar host removed');
 assert.equal(classicHtml.includes('id="nexos-study-btn"'), false, 'Classic Home Study Studio duplicate shortcut removed');
@@ -83,9 +83,9 @@ assert.equal(classicJs.includes("NexAdaptive.togglePin(getClassicAdaptivePrefs()
 assert.equal(enterpriseHtml.includes("NexAdaptive.togglePin(getEnterpriseAdaptivePrefs()"), false, 'Enterprise sidebar pin controls removed');
 
 const sw = fs.readFileSync(require('node:path').join(__dirname, '../public/sw.js'), 'utf8');
-assert.equal(classicHtml.includes('focus-session.js?v=5.2.1'), true, 'Classic loads the shared Focus session helper');
-assert.equal(enterpriseHtml.includes('focus-session.js?v=5.2.1'), true, 'Enterprise loads the shared Focus session helper');
-assert.equal(sw.includes("'/focus-session.js?v=5.2.1'"), true, 'Service Worker precaches the shared Focus session helper');
+assert.equal(classicHtml.includes('focus-session.js?v=5.3.0'), true, 'Classic loads the shared Focus session helper');
+assert.equal(enterpriseHtml.includes('focus-session.js?v=5.3.0'), true, 'Enterprise loads the shared Focus session helper');
+assert.equal(sw.includes("'/focus-session.js?v=5.3.0'"), true, 'Service Worker precaches the shared Focus session helper');
 assert.equal(classicJs.includes('focusSession: pomFocusSession ? JSON.parse(JSON.stringify(pomFocusSession)) : null'), true, 'Classic persists the active Focus session with its timer');
 assert.equal(enterpriseHtml.includes('focusSession: enterpriseFocusSession ? JSON.parse(JSON.stringify(enterpriseFocusSession)) : null'), true, 'Enterprise persists the active Focus session with its timer');
 assert.equal(classicJs.includes('pauseClassicFocusSegment(Date.now(), true)'), true, 'Classic pause immediately flushes Focus time');

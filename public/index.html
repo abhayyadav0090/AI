@@ -16,9 +16,9 @@
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap">
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="style.css?v=5.2.1">
-<link rel="stylesheet" href="design.css?v=5.2.1">
-<link rel="manifest" href="manifest.json?v=5.2.1">
+<link rel="stylesheet" href="style.css?v=5.3.0">
+<link rel="stylesheet" href="design.css?v=5.3.0">
+<link rel="manifest" href="manifest.json?v=5.3.0">
 <meta name="theme-color" content="#000000">
 <script data-nexos-boot-script>
   /* Apply saved design, theme and session-reload view restoration before first paint. */
@@ -101,7 +101,8 @@
       }
       var ap = JSON.parse(localStorage.getItem(ak) || 'null');
       if (ap && typeof ap === 'object') {
-        var app = ap.appearance || {}, ws = ap.workspace || {}, a11y = ap.accessibility || {};
+        window.__nexBootAp = ap;
+        var app = ap.appearance || {}, ws = ap.workspace || {}, a11y = ap.accessibility || {}, nv = ap.navigation || {};
         if (app.interfaceDensity) root.setAttribute('data-density', app.interfaceDensity);
         if (app.textScale) { root.setAttribute('data-text-scale', String(app.textScale)); root.style.setProperty('--nex-scale', String(Number(app.textScale) / 100)); }
         if (app.reducedMotion) root.setAttribute('data-reduced-motion', '1');
@@ -109,6 +110,29 @@
         if (app.accentPreset) root.setAttribute('data-accent', app.accentPreset);
         if (a11y.focusHighlight) root.setAttribute('data-focus-ring', a11y.focusHighlight);
         if (ws.minimalChrome) root.setAttribute('data-minimal', '1');
+        var useWs = Number(ap.updatedAt || 0) > 0 || (ap.profileId && ap.profileId !== 'balanced');
+        if (useWs && Array.isArray(ws.widgets)) {
+          var allowedW = { tasks: 1, pomodoro: 1, habits: 1, notes: 1 }, hSet = {}, wsCss = '';
+          (Array.isArray(ws.hiddenWidgets) ? ws.hiddenWidgets : []).forEach(function (w) { hSet[w] = 1; });
+          ws.widgets.forEach(function (w, idx) {
+            if (!allowedW[w]) return;
+            wsCss += '#classic-dashboard-widgets .widget[data-widget="' + w + '"]{order:' + idx + (hSet[w] ? ';display:none!important' : '') + ';}';
+            var sz = ws.widgetSizes && ws.widgetSizes[w];
+            if (sz === 'wide') wsCss += '@media(min-width:901px){#classic-dashboard-widgets .widget[data-widget="' + w + '"]{grid-column:1 / -1;}}';
+            else if (sz === 'compact') wsCss += '#classic-dashboard-widgets .widget[data-widget="' + w + '"] .dash-list>*:nth-child(n+3){display:none;}';
+          });
+          if (wsCss) {
+            var bs = document.createElement('style');
+            bs.id = 'nexos-adaptive-boot-style';
+            bs.textContent = wsCss;
+            document.head.appendChild(bs);
+          }
+        }
+        if (nv.sidebarMode === 'compact' && window.innerWidth > 900) {
+          document.addEventListener('DOMContentLoaded', function () {
+            if (document.body) document.body.classList.add('sidebar-compact');
+          }, { once: true });
+        }
       }
     } catch (e) {}
   })();
@@ -266,6 +290,25 @@
       <button type="button" data-bnav="notes" onclick="switchView('notes')"><svg class="ic" aria-hidden="true"><use href="#i-note"/></svg><span>Notes</span></button>
       <button type="button" data-bnav="more" onclick="toggleSidebar()" aria-label="More views and settings"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg><span>More</span></button>
     </nav>
+    <script>
+      (function () {
+        try {
+          var ap = window.__nexBootAp, nav = document.getElementById('bottom-nav');
+          if (!ap || !nav || !ap.navigation || !Array.isArray(ap.navigation.mobilePrimary)) return;
+          var m = { dashboard: ['Home', 'home', 'dashboard'], kanban: ['Tasks', 'board', 'kanban'], focus: ['Focus', 'timer', 'pomodoro'], habits: ['Habits', 'check', 'habits'], notes: ['Notes', 'note', 'notes'], analytics: ['Insights', 'chart', 'analytics'], study: ['Study Studio', 'book', 'study'], ai: ['NexAI', 'sparkle', 'ai'] };
+          var s = [];
+          ap.navigation.mobilePrimary.forEach(function (v) { if (m[v] && s.length < 4 && s.indexOf(v) < 0) s.push(v); });
+          if (!s.length) return;
+          var cur = document.documentElement.getAttribute('data-nexos-boot-view') || 'dashboard';
+          var inMore = s.every(function (v) { return m[v][2] !== cur; });
+          nav.dataset.clsMobSig = s.join(',');
+          nav.innerHTML = s.map(function (v) {
+            var k = m[v], on = cur === k[2];
+            return '<button type="button" data-bnav="' + k[2] + '"' + (on ? ' class="active" aria-current="page"' : ' aria-current="false"') + ' onclick="' + (v === 'study' ? 'openStudyStudio()' : 'switchView(\'' + k[2] + '\')') + '"><svg class="ic" aria-hidden="true"><use href="#i-' + k[1] + '"/></svg><span>' + k[0] + '</span></button>';
+          }).join('') + '<button type="button" data-bnav="more"' + (inMore ? ' class="active" aria-current="page"' : ' aria-current="false"') + ' onclick="toggleSidebar()" aria-label="More views and settings"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg><span>More</span></button>';
+        } catch (e) {}
+      })();
+    </script>
     <button type="button" class="fab" id="fab" aria-label="Create new" aria-haspopup="menu" onclick="NexUI.toggleNewMenu(event)"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button>
 
     <div class="view-container">
@@ -344,7 +387,7 @@
         <div class="dashboard-widgets" id="classic-dashboard-widgets">
           <div class="widget widget-tasks" data-widget="tasks">
             <div class="widget-header">
-              <h3>Today’s priorities</h3>
+              <h3>Tasks</h3>
               <button class="btn-sm" onclick="switchView('kanban')">All tasks</button>
             </div>
             <div id="dash-tasks-list" class="dash-list">
@@ -354,7 +397,7 @@
 
           <div class="widget widget-pomodoro" data-widget="pomodoro">
             <div class="widget-header">
-              <h3>Focus timer</h3>
+              <h3>Focus Timer</h3>
               <button class="btn-sm" onclick="switchView('pomodoro')">Open</button>
             </div>
             <div class="mini-timer">
@@ -375,7 +418,7 @@
 
           <div class="widget widget-habits" data-widget="habits">
             <div class="widget-header">
-              <h3>Habit streaks</h3>
+              <h3>Habits</h3>
               <button class="btn-sm" onclick="switchView('habits')">All habits</button>
             </div>
             <div id="dash-habits-list" class="dash-list">
@@ -385,7 +428,7 @@
 
           <div class="widget widget-notes" data-widget="notes">
             <div class="widget-header">
-              <h3>Recent notes</h3>
+              <h3>Notes</h3>
               <button class="btn-sm" onclick="switchView('notes')">All notes</button>
             </div>
             <div id="dash-notes-list" class="dash-list">
@@ -553,16 +596,22 @@
             <h1 class="view-title">Habits</h1>
             <p class="view-subtitle">Check in daily and keep your streaks going</p>
           </div>
-          <div class="header-actions">
-            <input type="text" id="new-habit-input" placeholder="Add a habit" aria-label="New habit name" class="input-inline" onkeydown="if(event.key==='Enter')addHabit()">
-            <select id="new-habit-color" class="select-inline" aria-label="Habit colour">
-              <option value="#4285F4">Blue</option>
-              <option value="#34A853">Green</option>
-              <option value="#F9AB00">Yellow</option>
-              <option value="#EA4335">Red</option>
-              <option value="#A142F4">Purple</option>
+        </div>
+        <div class="habit-composer-bar" id="classic-habit-composer" aria-label="Create a new habit">
+          <div class="habit-composer-input-wrap">
+            <span class="habit-composer-dot" id="classic-habit-live-dot" style="background:#4285F4" aria-hidden="true"></span>
+            <input type="text" id="new-habit-input" placeholder="Add a habit (e.g. Read 20 mins)…" aria-label="New habit name" class="habit-composer-input" oninput="if(typeof renderClassicHabitPalette==='function')renderClassicHabitPalette()" onkeydown="if(event.key==='Enter')addHabit()">
+          </div>
+          <div class="habit-composer-controls">
+            <div class="habit-palette-dock is-inline" id="classic-habit-palette-dock" aria-label="Habit colour palette and live preview"></div>
+            <select id="new-habit-color" class="select-inline habit-color-select-compact" aria-label="Habit colour" onchange="if(typeof setClassicHabitColor==='function')setClassicHabitColor(this.value)">
+              <option value="#4285F4">Cobalt</option>
+              <option value="#34A853">Emerald</option>
+              <option value="#F9AB00">Marigold</option>
+              <option value="#EA4335">Coral</option>
+              <option value="#A142F4">Violet</option>
             </select>
-            <button class="btn-primary" onclick="addHabit()"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Add habit</button>
+            <button type="button" class="btn-primary habit-composer-add-btn" onclick="addHabit()"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Add habit</button>
           </div>
         </div>
 
@@ -977,11 +1026,11 @@
             <div class="settings-control-group">
               <span class="settings-label">Accent emphasis</span>
               <div class="seg seg-wide" id="classic-pref-accent" role="group" aria-label="Accent color">
-                <button type="button" class="seg-btn" data-accent-opt="theme" onclick="updateClassicAppearancePref('accentPreset','theme')">Default</button>
-                <button type="button" class="seg-btn" data-accent-opt="cobalt" onclick="updateClassicAppearancePref('accentPreset','cobalt')">Cobalt</button>
-                <button type="button" class="seg-btn" data-accent-opt="emerald" onclick="updateClassicAppearancePref('accentPreset','emerald')">Emerald</button>
-                <button type="button" class="seg-btn" data-accent-opt="violet" onclick="updateClassicAppearancePref('accentPreset','violet')">Violet</button>
-                <button type="button" class="seg-btn" data-accent-opt="amber" onclick="updateClassicAppearancePref('accentPreset','amber')">Amber</button>
+                <button type="button" class="seg-btn" data-accent-opt="theme" onclick="updateClassicAppearancePref('accentPreset','theme')"><span class="classic-accent-dot" style="background:linear-gradient(135deg,#0A84FF,#D4A1BE)"></span><span>Default</span></button>
+                <button type="button" class="seg-btn" data-accent-opt="cobalt" onclick="updateClassicAppearancePref('accentPreset','cobalt')"><span class="classic-accent-dot" style="background:#3B82F6"></span><span>Cobalt</span></button>
+                <button type="button" class="seg-btn" data-accent-opt="emerald" onclick="updateClassicAppearancePref('accentPreset','emerald')"><span class="classic-accent-dot" style="background:#10B981"></span><span>Emerald</span></button>
+                <button type="button" class="seg-btn" data-accent-opt="violet" onclick="updateClassicAppearancePref('accentPreset','violet')"><span class="classic-accent-dot" style="background:#8B5CF6"></span><span>Violet</span></button>
+                <button type="button" class="seg-btn" data-accent-opt="amber" onclick="updateClassicAppearancePref('accentPreset','amber')"><span class="classic-accent-dot" style="background:#F59E0B"></span><span>Amber</span></button>
               </div>
             </div>
           </div>
@@ -1219,14 +1268,15 @@
     </div>
     <div class="modal-body horizon-sheet-body">
       <section class="profile-section settings-panel-card">
-        <h4>Workspace Preset</h4>
-        <div class="preset-grid" id="classic-horizon-preset-grid"></div>
-      </section>
-      <section class="profile-section settings-panel-card">
         <h4>Dashboard Widgets</h4>
-        <p class="horizon-sheet-sub">Reorder, resize, or hide widgets. Changes preview immediately and revert if you cancel.</p>
+        <p class="horizon-sheet-sub">Reorder, resize, or hide widgets. Changes preview live and revert if you cancel.</p>
+        <div id="classic-horizon-preview-grid" class="horizon-layout-preview"></div>
         <div class="settings-list-box" id="classic-horizon-widget-list"></div>
       </section>
+      <details class="profile-section settings-panel-card horizon-presets-fold">
+        <summary>Optional layout presets <small>(Balanced, Deep Work, Study, Minimal)</small></summary>
+        <div class="preset-grid" id="classic-horizon-preset-grid"></div>
+      </details>
     </div>
     <div class="modal-footer horizon-sheet-footer">
       <button type="button" class="btn-outline" id="classic-horizon-reset-btn" onclick="resetClassicHorizonLayout()">Reset</button>
@@ -1239,17 +1289,17 @@
 </div>
 
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<script src="push-client.js?v=5.2.1" defer></script>
-<script src="attach.js?v=5.2.1" defer></script>
-<script src="chat-tasks.js?v=5.2.1" defer></script>
-<script src="habits.js?v=5.2.1" defer></script>
-<script src="derail.js?v=5.2.1" defer></script>
-<script src="study.js?v=5.2.1" defer></script>
-<script src="adaptive.js?v=5.2.1" defer></script>
-<script src="focus-session.js?v=5.2.1" defer></script>
-<script src="workspace-context.js?v=5.2.1" defer></script>
-<script src="onboarding.js?v=5.2.1" defer></script>
-<script src="app.js?v=5.2.1" defer></script>
-<script src="ui.js?v=5.2.1" defer></script>
+<script src="push-client.js?v=5.3.0" defer></script>
+<script src="attach.js?v=5.3.0" defer></script>
+<script src="chat-tasks.js?v=5.3.0" defer></script>
+<script src="habits.js?v=5.3.0" defer></script>
+<script src="derail.js?v=5.3.0" defer></script>
+<script src="study.js?v=5.3.0" defer></script>
+<script src="adaptive.js?v=5.3.0" defer></script>
+<script src="focus-session.js?v=5.3.0" defer></script>
+<script src="workspace-context.js?v=5.3.0" defer></script>
+<script src="onboarding.js?v=5.3.0" defer></script>
+<script src="app.js?v=5.3.0" defer></script>
+<script src="ui.js?v=5.3.0" defer></script>
 </body>
 </html>

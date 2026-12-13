@@ -19,7 +19,7 @@ function extractSlice(src, startMarker, endMarker) {
 
 (() => {
   const classicJs = read('public/app.js');
-  const entHtml = read('public/index-redesign.html');
+  const entHtml = read('public/enterprise.html') + '\n' + read('public/enterprise.css') + '\n' + read('public/enterprise.js');
   const classicHtml = read('public/index.html');
   const swJs = read('public/sw.js');
   const compose = read('docker-compose.yml');
@@ -167,9 +167,9 @@ function extractSlice(src, startMarker, endMarker) {
   {
     assert.ok(entHtml.includes('refreshDailyInsight') && entHtml.includes("nexLocalInsight(state, today(), focusCfgMins)"), 'Enterprise dashboard insight delegates to nexLocalInsight');
     assert.ok(classicJs.includes("const cleanOpts = (opts && typeof opts === 'object' && typeof opts.tab === 'string')") && entHtml.includes("const cleanOpts = (opts && typeof opts === 'object' && typeof opts.tab === 'string')"), 'openStudyStudio filters raw click events cleanly');
-    assert.equal(pkg.version, '5.2.1');
-    assert.ok(compose.includes('com.nexos.version=5.2.1'), 'docker-compose label matches 5.2.1');
-    assert.ok(swJs.includes('?v=5.2.1') && classicHtml.includes('?v=5.2.1') && entHtml.includes('?v=5.2.1'), 'PWA cache and HTML asset versions align on 5.2.1');
+    assert.equal(pkg.version, '5.3.0');
+    assert.ok(compose.includes('com.nexos.version=5.3.0'), 'docker-compose label matches 5.3.0');
+    assert.ok(swJs.includes('?v=5.3.0') && classicHtml.includes('?v=5.3.0') && entHtml.includes('?v=5.3.0'), 'PWA cache and HTML asset versions align on 5.3.0');
   }
 
   console.log('NexOS 4.5.1 9-module audit & cross-module regression tests passed.');

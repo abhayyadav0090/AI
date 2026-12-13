@@ -25,7 +25,7 @@ const draft = T.noteDraft('## Study plan for exams\nDay 1 revise maths', '2026-1
 assert.strictEqual(draft.title, 'Study plan for exams'); assert.deepStrictEqual(draft.tags, ['nexai']);
 
 // wiring in Classic and Enterprise (page + dock share the same helpers)
-const classic = read('public/app.js'), ent = read('public/index-redesign.html');
+const classic = read('public/app.js'), ent = read('public/enterprise.js');
 ['nexChatAddHabits', 'nexChatAddNote', 'addHabits: nexChatAddHabits', 'addNote: nexChatAddNote'].forEach(k => { assert.ok(classic.includes(k), 'Classic missing ' + k); assert.ok(ent.includes(k), 'Enterprise missing ' + k); });
 assert.ok(classic.includes('state.habits.push(habit)') && classic.includes("tags: draft.tags || ['nexai']"), 'Classic habit and note shapes');
 assert.ok(ent.includes("color: 'var(--accent-primary)'") && ent.includes('renderAllViews(); };'), 'Enterprise habit and note shapes');

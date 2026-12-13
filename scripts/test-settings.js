@@ -52,7 +52,7 @@ f.homeSetupDismiss();
 assert.strictEqual(ctx.state.profile.goal, '', 'dismissing stores "no goal", which Classic and Enterprise both treat as answered');
 assert.strictEqual(ctx.saved, true);
 // A class that sets `display` beats the hidden attribute, so every hidden-by-attribute card needs its own rule.
-const ent = fs.readFileSync(path.join(root, 'index-redesign.html'), 'utf8');
+const ent = fs.readFileSync(path.join(root, 'enterprise.css'), 'utf8') + '\n' + fs.readFileSync(path.join(root, 'enterprise.js'), 'utf8');
 assert.ok(/#qs-card\[hidden\]\s*\{\s*display:\s*none/.test(ent), 'Enterprise quick-start card must really hide (dash-card sets display:flex)');
 assert.ok(/\.setup-card\[hidden\]\s*\{\s*display:\s*none/.test(fs.readFileSync(path.join(root, 'style.css'), 'utf8')), 'Classic Home setup card must really hide');
 assert.ok(/\.profile-modal \[hidden\]\s*\{\s*display:\s*none\s*!important/.test(fs.readFileSync(path.join(root, 'style.css'), 'utf8')), 'hidden items inside Settings must really hide');

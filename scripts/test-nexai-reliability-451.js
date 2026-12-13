@@ -215,7 +215,7 @@ const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
   // 9) Server, Classic and Enterprise wiring checks
   const srv = read('server.js');
   const classic = read('public/app.js');
-  const ent = read('public/index-redesign.html');
+  const ent = read('public/enterprise.js');
   assert.ok(!srv.includes("block !== 'MAX_TOKENS'"), 'server must no longer ignore MAX_TOKENS finishReason');
   assert.ok(srv.includes('streamWithAutoContinuation') && srv.includes('askWithAutoContinuation'), 'server must use auto-continuation');
   assert.ok(!srv.includes('For bug reports or feature requests, mention GitHub Issues'), 'server must not reflexively send bug reports to GitHub');

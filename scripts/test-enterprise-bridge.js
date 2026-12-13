@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
 require('../public/focus-session.js');
-const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'index-redesign.html'), 'utf8');
+const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'enterprise.js'), 'utf8');
 const start = html.indexOf('function safeEnterpriseStage(value)');
 const end = html.indexOf('function enterpriseLocalKey()', start);
 if (start < 0 || end < 0) throw new Error('Enterprise data-mapping adapter not found.');
@@ -88,7 +88,7 @@ const cobalt = context.classicRootToEnterprise({ enterpriseWorkspace: { theme: '
 assert.strictEqual(cobalt.theme, 'cobalt-lime-dark', 'Cobalt Lime theme was not kept after reload');
 const bogus = context.classicRootToEnterprise({ enterpriseWorkspace: { theme: 'not-a-theme', themeVersion: 2 } }, {});
 assert.strictEqual(bogus.theme, 'cyber-aubergine', 'unknown theme should fall back to Ember');
-const themeHtml = require('fs').readFileSync(require('path').join(__dirname, '..', 'public', 'index-redesign.html'), 'utf8');
+const themeHtml = ['enterprise.html', 'enterprise.css', 'enterprise.js'].map(f => require('fs').readFileSync(require('path').join(__dirname, '..', 'public', f), 'utf8')).join('\n');
 assert.ok(themeHtml.includes('data-theme-key="cobalt-lime-dark"'), 'Cobalt Lime missing from the theme cards');
 assert.ok(themeHtml.includes('[data-theme="cobalt-lime-dark"] {'), 'Cobalt Lime colours are missing');
 assert.strictEqual((themeHtml.match(/'cyber-aubergine', 'cobalt-lime-dark'/g) || []).length, 2, 'Cobalt Lime must be in both saved-theme allowlists');

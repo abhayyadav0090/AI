@@ -726,6 +726,48 @@
     return hits.slice(0, maxItems);
   }
 
+  /**
+   * Render a compact 2-column miniature preview of the active Home widget layout.
+   */
+  function layoutPreviewHtml(prefs, labels, options) {
+    const ws = (prefs && prefs.workspace && typeof prefs.workspace === 'object') ? prefs.workspace : {};
+    const order = Array.isArray(ws.widgets) && ws.widgets.length ? ws.widgets : ['tasks', 'pomodoro', 'habits', 'notes'];
+    const hiddenSet = new Set(Array.isArray(ws.hiddenWidgets) ? ws.hiddenWidgets : []);
+    const sizes = (ws.widgetSizes && typeof ws.widgetSizes === 'object') ? ws.widgetSizes : {};
+    const labelMap = (labels && typeof labels === 'object') ? labels : {};
+    const defaultLabels = { tasks: 'Tasks', pomodoro: 'Focus Timer', habits: 'Habits', notes: 'Notes' };
+    const esc = (v) => String(v == null ? '' : v)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+    const sizeLabel = (sz) => (sz === 'wide' ? 'Wide' : sz === 'compact' ? 'Compact' : 'Standard');
+    const visible = order.filter((id) => !hiddenSet.has(id));
+    const hidden = order.filter((id) => hiddenSet.has(id));
+    const interactive = !!(options && options.interactive);
+
+    const gridBody = visible.length
+      ? visible.map((id, idx) => {
+        const sz = sizes[id] === 'wide' ? 'wide' : (sizes[id] === 'compact' ? 'compact' : 'normal');
+        const title = labelMap[id] || defaultLabels[id] || id;
+        const cls = sz === 'wide' ? 'hx-prev-tile wide' : (sz === 'compact' ? 'hx-prev-tile compact' : 'hx-prev-tile');
+        return `<div class="${cls}" data-preview-widget="${esc(id)}"><span class="hx-prev-rank">#${idx + 1}</span><span class="hx-prev-name">${esc(title)}</span><span class="hx-prev-size">${sizeLabel(sz)}</span></div>`;
+      }).join('')
+      : '<div class="hx-prev-empty">All widgets are hidden. Use Show below to restore one.</div>';
+
+    const hiddenNote = hidden.length
+      ? `<div class="hx-prev-hidden-bar"><span class="hx-prev-hidden-label">Hidden:</span>${hidden.map((id) => {
+        const title = labelMap[id] || defaultLabels[id] || id;
+        if (interactive) {
+          return `<button type="button" class="hx-prev-hidden-chip" data-horizon-show="${esc(id)}">+ Show ${esc(title)}</button>`;
+        }
+        return `<span class="hx-prev-hidden-chip is-static">${esc(title)}</span>`;
+      }).join('')}</div>`
+      : '';
+
+    return `<div class="horizon-preview-wrap"><div class="horizon-preview-grid">${gridBody}</div>${hiddenNote}</div>`;
+  }
+
   root.NexAdaptive = {
     SCHEMA_VERSION,
     VIEW_IDS,
@@ -765,5 +807,6 @@
     migrateCollapsedGroups,
     sanitizeOnboarding,
     shouldOfferWelcome,
+    layoutPreviewHtml,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

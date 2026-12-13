@@ -166,7 +166,7 @@ const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
   const srv = read('server.js');
   const ui = read('public/study.js');
   const classic = read('public/app.js');
-  const ent = read('public/index-redesign.html');
+  const ent = read('public/enterprise.js');
   assert.ok(srv.includes('StudyCalendarConnection.deleteOne({ userId: req.userId })'), 'account deletion cleans up calendar tokens');
   assert.ok(srv.includes('dueStudyReminders') && srv.includes('studyReminderPayload'), 'server push sweep sends spaced revision reminders');
   assert.ok(ui.includes('Add to Google Calendar') && ui.includes('Download .ics') && ui.includes('Study streak &amp; daily goal'), 'Study Studio UI exposes Google Calendar, .ics, and Habit streak sync');

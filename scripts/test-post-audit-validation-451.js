@@ -28,7 +28,7 @@ function extractSlice(src, startMarker, endMarker) {
 
 (async () => {
   const classicJs = read('public/app.js');
-  const entHtml = read('public/index-redesign.html');
+  const entHtml = read('public/enterprise.js');
 
   // ── 1) Enterprise Functional Workflow: Tasks <-> Calendar <-> Focus <-> Notes <-> Habits <-> Dashboard ──
   {
@@ -464,7 +464,7 @@ function extractSlice(src, startMarker, endMarker) {
       assert.equal(hRes.status, 200);
       const hJson = await hRes.json();
       assert.equal(hJson.status, 'ok');
-      assert.equal(hJson.version, '5.2.1');
+      assert.equal(hJson.version, '5.3.0');
 
       for (const p of ['/', '/enterprise', '/style.css', '/app.js', '/study.js', '/recover.html']) {
         const r = await fetch(urlBase + p);

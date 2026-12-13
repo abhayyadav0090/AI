@@ -181,7 +181,7 @@ function createClassicTab({ urlBase, cookie, sharedStorage, requestLog }) {
 }
 
 function createEnterpriseTab({ urlBase, cookie, sharedStorage, requestLog }) {
-  const html = fs.readFileSync(path.join(ROOT, 'public', 'index-redesign.html'), 'utf8');
+  const html = fs.readFileSync(path.join(ROOT, 'public', 'enterprise.js'), 'utf8');
   const start = html.indexOf('const ENTERPRISE_GUEST_FLAG =');
   const end = html.indexOf('// ---- Quick-start (Enterprise):');
   assert.ok(start >= 0 && end > start, 'Enterprise bridge sync slice missing');

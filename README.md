@@ -4,9 +4,9 @@
 
 NexOS is a web workspace for planning your day and staying focused. It combines a Kanban board, focus timer, habit tracker, notes and analytics with **NexAI**, an assistant powered by Google Gemini that can work with your tasks, habits, focus activity and notes.
 
-**Current source release: 5.2.1.** NexOS 5.2.1 introduces a centralised task-based AI model router (`selectRouteForTask()` in `lib/nexai-providers.js`) that routes lightweight insights, summaries, task breakdowns, and Study Studio keyword expansion to fast/lite models with tight token budgets, routes coding, Study Studio Q&A, attachments, and `recall` history to reasoning-capable models, routes strict JSON tasks (Action Mode, Day Derailed, Plan My Day, quizzes, flashcards, mindmaps) to Gemini-only chains, adds a `90s` `/api/insights` server cache for automatic dashboard refreshes, tracks per-model/route latency and fallback telemetry, improves Sign-In visual hierarchy (`filled_blue`/`filled_black` Google button and secondary `"Try demo without signing in"` link), sets **Glass + Dark + Classic** as the default for new users, and bumps Service Worker caching to `nexos-shell-v521` (`?v=5.2.1`).
+**Current source release: 5.3.0.** NexOS 5.3.0 separates the Enterprise shell into a clean three-file modular layout ([`enterprise.html`](public/enterprise.html) renamed from `index-redesign.html`, [`enterprise.css`](public/enterprise.css), and [`enterprise.js`](public/enterprise.js)), introduces a compact single-line Habit composer across Classic and Enterprise desktop/mobile views backed by 5 curated colour presets and an interactive floating HSV/EyeDropper colour picker (`#nexos-habit-color-popover` with non-destructive `NexHabits.syncPaletteUi`), adds since-start habit analytics (`createdKey`) and a clear SVG `Stats`/`Hide` button, simplifies Home/Appearance customisation with Classic accent dots and 0ms `localStorage` pre-paint layout & mobile-nav cache hydration, and bumps Service Worker caching to `nexos-shell-v53` (`?v=5.3.0`).
 
-**Previous release: 5.2.0.** NexOS 5.2.0 added Cloudflare Workers AI image generation (`POST /api/image` via `@cf/black-forest-labs/flux-1-schnell`) across Classic and Enterprise NexAI (image-mode toggle buttons, `/image <prompt>` and natural-language image prompts, in-session preview/download/regeneration, and lightweight chat markers), upgraded NexAI to an ordered multi-model Gemini + Gemma failover chain with per-model cooldowns and Gemini 4 / Gemma request normalization (`lib/nexai-providers.js`), fixed Enterprise `scheduledHour: null` midnight timeblocking coercion (`00:00`), provided an incremental `render.env.example` template, and updated Service Worker caching to `nexos-shell-v52` (`?v=5.2.0`).
+**Previous release: 5.2.1.** NexOS 5.2.1 introduced a centralised task-based AI model router (`selectRouteForTask()` in `lib/nexai-providers.js`), a `90s` `/api/insights` server cache for automatic dashboard refreshes, per-model/route latency and fallback telemetry, Sign-In visual hierarchy improvements, and **Glass + Dark + Classic** defaults for new users.
 
 **Live demo:** [https://ai-aqit.onrender.com](https://ai-aqit.onrender.com)
 
@@ -76,7 +76,7 @@ NexOS is developed independently, with AI used as a pair-programming tool.
 
 ### Classic and Enterprise
 
-- Two experiences on one account and one set of data. **Classic** (`/` and `/classic`) is the simple, focused version. **Enterprise** (`/enterprise`, also `/redesign`) adds a timeblocking calendar, a focus studio with ambient sound, a richer Kanban board, analytics and a NexAI side panel.
+- Two experiences on one account and one set of data. **Classic** (`/` and `/classic`) is the simple, focused version. **Enterprise** (`/enterprise`, `/enterprise.html`, and legacy `/redesign` / `/index-redesign.html` redirect) adds a timeblocking calendar, a focus studio with ambient sound, a richer Kanban board, analytics and a NexAI side panel.
 - Switch between them from the Classic | Enterprise control in the top bar or the quick appearance menu.
 - Enterprise has five themes, picked from preview cards: Glass, Daylight, Ember (the default), Cobalt Lime and Violet Orchid.
 
@@ -104,7 +104,8 @@ NexOS is developed independently, with AI used as a pair-programming tool.
 - Flexible goals (4.2.0): choose "Every day" or 1 to 6 days a week. Weekly-goal habits count weeks in a row (Monday to Sunday) that reached the goal and show "n/goal this week", so rest days do not break the streak.
 - Pause a habit (4.3.0): hide it from your day, stats and NexAI without losing its history. Paused habits sit in a "Paused habits" list where you can Resume or delete them. Undo is offered right away.
 - Reorder (4.3.0): move a habit up or down from its edit bar (paused habits keep their place).
-- Habit details (4.3.0): the ▥ button opens that habit's own 12-week heatmap, last done, most frequent weekday and start date.
+- Compact habit composer & custom colour picker (5.3.0): create habits from a single cohesive row on desktop/laptop (wrapping cleanly down to `320px` phones with `32px` mobile tap targets), pick from 5 curated colours, or open the interactive HSV gradient/hue/`#HEX`/EyeDropper picker popover with live preview sync.
+- Habit details & since-start analytics (4.3.0–5.3.0): the `Stats` button (chart icon) toggles that habit's 12-week heatmap, since-start completed/missed metrics (`createdKey`), worst missed streak, last done, most frequent weekday and start date.
 - Habit reminders (4.3.0): set a time in the edit bar and NexOS sends a push notification at that time if the habit is not done yet ("Keep your 5-day streak going: Read"). It needs notifications turned on in Settings and push configured on the server; it is skipped for paused habits, habits already done today and weekly goals already met, and is only sent within three hours of the chosen time.
 - Habit summary strip (4.2.0): done today, longest current streak, 30-day rate and total check-ins across all habits.
 
@@ -301,10 +302,12 @@ AI generation routes (`/ask`, `/quiz`, `/flashcards`, and `/mindmaps/generate`) 
 .
 ├── public/
 │   ├── index.html              # Classic page structure and dialogs
-│   ├── index-redesign.html     # Enterprise experience (served at /enterprise)
+│   ├── enterprise.html         # Enterprise experience (served at /enterprise)
 │   ├── style.css               # Classic base layout and component styles
 │   ├── design.css              # Soft and Glass designs, light/dark tokens
+│   ├── enterprise.css          # Enterprise layout, theme tokens and responsive rules
 │   ├── ui.js                   # Shared UI interactions and Classic controls
+│   ├── enterprise.js           # Enterprise workspace state, views, Studio, Calendar and NexAI
 │   ├── adaptive.js             # Adaptive workspace profiles, layout customization and Command Center engine
 │   ├── onboarding.js           # Non-blocking Welcome card, Guided Product Tour and Contextual Hints
 │   ├── focus-session.js        # Shared stable Focus session persistence and local-day accounting
@@ -565,6 +568,7 @@ One line per release. The linked notes have the details.
 - **5.1.3** — Live Insights and AI context reliability: shared time-scoped context engine (`public/workspace-context.js`) separating today/this-week/lifetime/undated task totals across timezones, complete pending habit and Study Studio lecture reporting, live streak truthfulness, authenticated `POST /api/insights` validation/self-correction/account isolation, and `nexos-shell-v51` cache invalidation. [Notes](RELEASE-NOTES/RELEASE-NOTES%20NexOS%205.0/RELEASE-NOTES-5.1.3.md)
 - **5.2.0** — NexAI Multi-Model Failover & Image Generation: Cloudflare Workers AI `@cf/black-forest-labs/flux-1-schnell` image generation (`POST /api/image`) with Classic and Enterprise UI toggles, `/image` command and natural-language detection, safe in-session download/regeneration, and text-only `Chat` history markers; shared `lib/nexai-providers.js` ordered free-tier Gemini/Gemma failover chain (`GEMINI_FALLBACK_MODELS`) with per-model cooldowns, immediate `429`/`404`/`400` failover, and Gemini 4 `thinkingConfig.thinkingLevel` normalization; Enterprise Timeblocking fix preventing `scheduledHour: null` coercion to `00:00`; `render.env.example` incremental import template; and `nexos-shell-v52` Service Worker cache invalidation (`?v=5.2.0`). [Notes](RELEASE-NOTES/RELEASE-NOTES%20NexOS%205.0/RELEASE-NOTES-5.2.0.md)
 - **5.2.1** — Task-Based AI Model Routing, Cost Optimisation & Sign-In Defaults: centralised `selectRouteForTask()` (`fast_lite`, `balanced_chat`, `structured_json`, `reasoning_capable`, `image_gen`) with task-specific `maxOutputTokens`, Gemini 4 `thinkingLevel`, Gemma exclusion for strict JSON/attachments, `90s` `/api/insights` cache for non-interactive dashboard refreshes, per-model/route latency and fallback telemetry, Sign-In primary Google button & secondary guest link hierarchy, Glass + Dark + Classic defaults for new users, and `nexos-shell-v521` Service Worker cache invalidation (`?v=5.2.1`). [Notes](RELEASE-NOTES/RELEASE-NOTES%20NexOS%205.0/RELEASE-NOTES-5.2.1.md)
+- **5.3.0** — Modular Enterprise Shell, Habit Composer & Custom Colour Picker, 0ms Boot Cache: clean 3-file Enterprise split ([`enterprise.html`](public/enterprise.html) renamed from `index-redesign.html`, [`enterprise.css`](public/enterprise.css), [`enterprise.js`](public/enterprise.js) with `/index-redesign.html` `301` redirect); 5-preset palette + non-destructive `NexHabits.syncPaletteUi` + floating HSV gradient/hue/shade/`#HEX`/`EyeDropper` popover (`#nexos-habit-color-popover`); compact single-line Habit composer across Classic & Enterprise (`32px` mobile touch targets, zero horizontal overflow down to `320px`); `Stats`/`Hide` SVG button and `createdKey` since-start analytics; Classic Appearance accent dots, simplified Edit Home live preview with collapsed presets, and 0ms local pre-paint layout & mobile nav boot cache; plus `nexos-shell-v53` Service Worker cache invalidation (`?v=5.3.0`). [Notes](RELEASE-NOTES/RELEASE-NOTES%20NexOS%205.0/RELEASE-NOTES-5.3.0.md)
 
 ---
 

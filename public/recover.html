@@ -451,6 +451,10 @@
         color: /^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(String(h.color || '')) ? String(h.color) : '#4285F4',
         checks,
         streak: Math.max(0, Number(h.streak) || 0),
+        ...(typeof h.created === 'number' && isFinite(h.created) && h.created > 0 ? { created: h.created } : {}),
+        ...(/^\d{4}-\d{2}-\d{2}$/.test(String(h.createdKey || '')) ? { createdKey: String(h.createdKey) } : {}),
+        ...(/^([01]\d|2[0-3]):[0-5]\d$/.test(String(h.remindAt || '')) ? { remindAt: String(h.remindAt) } : {}),
+        ...(h.studyHabit ? { studyHabit: true } : {}),
         ...(h.archived ? { archived: true } : {}),
         ...(h.goal ? { goal: Math.min(7, Math.max(1, Number(h.goal) || 7)) } : {}),
       });
