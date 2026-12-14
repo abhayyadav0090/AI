@@ -1,6 +1,6 @@
 # NexOS — Backend API Reference
 
-Updated for NexOS 5.4.0. Base URL: `http://localhost:3000` (dev) · `https://yourdomain.com` (prod).
+Updated for NexOS 5.4.1. Base URL: `http://localhost:3000` (dev) · `https://yourdomain.com` (prod).
 
 Responses use `Content-Type: application/json` unless noted (for example SSE streams or `.ics` downloads).
 

@@ -272,6 +272,31 @@ function syncDrawerA11y() {
   if (hidden) sb.setAttribute('aria-hidden', 'true'); else sb.removeAttribute('aria-hidden');
 }
 let drawerOpener = null;
+let entDrawerScrollY = 0;
+let entDrawerLockedBg = false;
+function lockEntDrawerBg() {
+  if (entDrawerLockedBg || document.body.style.position === 'fixed') return;
+  entDrawerScrollY = window.scrollY || document.documentElement.scrollTop || 0;
+  document.body.style.position = 'fixed';
+  document.body.style.top = `-${entDrawerScrollY}px`;
+  document.body.style.left = '0';
+  document.body.style.right = '0';
+  document.body.style.overflow = 'hidden';
+  entDrawerLockedBg = true;
+}
+function unlockEntDrawerBg() {
+  if (!entDrawerLockedBg) return;
+  entDrawerLockedBg = false;
+  const anyOverlay = document.querySelector('.modal-overlay-backdrop.open, .sidebar.open, .floating-copilot-drawer.open');
+  if (!anyOverlay && document.body.style.position === 'fixed') {
+    document.body.style.position = '';
+    document.body.style.top = '';
+    document.body.style.left = '';
+    document.body.style.right = '';
+    document.body.style.overflow = '';
+    window.scrollTo({ top: entDrawerScrollY, left: 0, behavior: 'instant' });
+  }
+}
 function toggleSidebarDrawer() {
   const sb = document.getElementById('app-sidebar');
   if (!sb) return;
@@ -279,6 +304,7 @@ function toggleSidebarDrawer() {
   if (!isDrawerLayout()) return;
   playTactileClick();
   drawerOpener = document.activeElement;
+  lockEntDrawerBg();
   sb.classList.add('open');
   document.getElementById('mobile-sidebar-backdrop')?.classList.add('visible');
   document.body.classList.add('drawer-open');
@@ -293,6 +319,7 @@ function closeSidebarDrawer() {
   sb.classList.remove('open');
   document.getElementById('mobile-sidebar-backdrop')?.classList.remove('visible');
   document.body.classList.remove('drawer-open');
+  unlockEntDrawerBg();
   document.getElementById('enterprise-menu-toggle')?.setAttribute('aria-expanded', 'false');
   syncDrawerA11y();
   if (wasOpen && drawerOpener && drawerOpener.isConnected && drawerOpener.offsetParent !== null) { drawerOpener.focus({ preventScroll: true }); }
@@ -309,6 +336,12 @@ function applyNexusTheme(theme) {
   state.theme = theme;
   try { localStorage.setItem('nexos_enterprise_theme', theme); } catch (_) {}
   document.documentElement.setAttribute('data-theme', theme);
+  if (typeof getEnterpriseAdaptivePrefs === 'function' && typeof commitEnterpriseAdaptivePrefs === 'function') {
+    const ap = getEnterpriseAdaptivePrefs();
+    if (ap && ap.appearance && ap.appearance.accentPreset !== 'theme') {
+      commitEnterpriseAdaptivePrefs({ ...ap, appearance: { ...ap.appearance, accentPreset: 'theme' } }, { skipSave: true });
+    }
+  }
   syncThemeCards(theme);
   if (typeof renderEnterpriseSettingsControls === 'function' && document.getElementById('modal-enterprise-settings')?.classList.contains('open')) renderEnterpriseSettingsControls();
   saveWorkspaceState();
@@ -2040,13 +2073,21 @@ function toggleHabitDetail(id) {
   habitDetailId = habitDetailId === id ? null : id;
   if (editingHabitId === id) editingHabitId = null;
   renderHabits();
+  if (habitDetailId) {
+    requestAnimationFrame(() => {
+      document.querySelectorAll('.habit-hm').forEach(el => { el.scrollLeft = el.scrollWidth; });
+    });
+  }
 }
 function pausedHabitsHtml(paused) {
   if (!paused.length) return '';
-  return `<details class="habit-paused"><summary>Paused habits (${paused.length})</summary>${paused.map(h => `
-    <div class="habit-paused-row"><span class="habit-color-indicator" style="background:${h.color || 'var(--accent-primary)'}"></span><span class="habit-paused-name">${escapeHtml(h.name)}</span>
-      <button class="btn-secondary" onclick="resumeHabit('${h.id}')">Resume</button>
-      <button class="task-action-icon-btn" onclick="deleteHabit('${h.id}')" title="Delete habit" aria-label="Delete habit ${escapeHtml(h.name)}">✕</button></div>`).join('')}</details>`;
+  return `<details class="habit-paused"><summary>Paused habits (${paused.length})</summary>${paused.map(h => {
+    const safeId = safeEnterpriseAttrId(h.id);
+    return `
+    <div class="habit-paused-row"><span class="habit-color-indicator" style="background:${safeEnterpriseColor(h.color) || 'var(--accent-primary)'}"></span><span class="habit-paused-name">${escapeHtml(h.name)}</span>
+      <button class="btn-secondary" onclick="resumeHabit('${safeId}')">Resume</button>
+      <button class="task-action-icon-btn" onclick="deleteHabit('${safeId}')" title="Delete habit" aria-label="Delete habit ${escapeHtml(h.name)}">✕</button></div>`;
+  }).join('')}</details>`;
 }
 
 function renderEnterpriseQuickHabitPalette(colorOverride) {
@@ -2144,6 +2185,9 @@ function renderHabits() {
         </div>
       `;
     }).join('') + pausedHabitsHtml(paused);
+    if (habitDetailId) {
+      requestAnimationFrame(() => document.querySelectorAll('.habit-hm').forEach(el => { el.scrollLeft = el.scrollWidth; }));
+    }
   }
 
   renderHeatmap();
@@ -2160,31 +2204,39 @@ function getPast7Dates() {
 }
 
 function toggleHabitCheck(id, dateStr) {
+  if (typeof dateStr !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return;
   const habit = state.habits.find(h => h.id === id);
   if (!habit) return;
   if (!habit.checks || typeof habit.checks !== 'object') habit.checks = {};
   if (habit.checks[dateStr]) delete habit.checks[dateStr];
   else habit.checks[dateStr] = true;
-  
-  // Compute streak
-  let streak = 0;
-  let cur = new Date();
-  if (!habit.checks[localDateKey(cur)]) cur.setDate(cur.getDate() - 1); // today not ticked yet: the streak continues from yesterday
-  while (true) {
-    const ds = localDateKey(cur);
-    if (habit.checks[ds]) {
-      streak++;
-      cur.setDate(cur.getDate() - 1);
-    } else {
-      break;
+
+  if (typeof window !== 'undefined' && window.NexHabits && typeof window.NexHabits.stats === 'function') {
+    habit.streak = window.NexHabits.stats(habit, localDateKey()).streak;
+  } else {
+    let streak = 0;
+    let cur = new Date();
+    if (!habit.checks[localDateKey(cur)]) cur.setDate(cur.getDate() - 1); // today not ticked yet: the streak continues from yesterday
+    while (true) {
+      const ds = localDateKey(cur);
+      if (habit.checks[ds]) {
+        streak++;
+        cur.setDate(cur.getDate() - 1);
+      } else {
+        break;
+      }
     }
+    habit.streak = streak;
   }
-  habit.streak = streak;
+  habit.updatedAt = Date.now();
 
   saveWorkspaceState();
   renderHabits();
   renderDashboard();
   if (typeof updateKPICounters === 'function') updateKPICounters();
+  if (document.getElementById('pane-analytics')?.classList.contains('active') && typeof renderAnalyticsCharts === 'function') {
+    renderAnalyticsCharts();
+  }
 
   if (habit.checks[dateStr]) {
     playHarmonicChime();
@@ -2331,6 +2383,7 @@ function renderHeatmap() {
     }
     grid.appendChild(col);
   }
+  requestAnimationFrame(() => { grid.scrollLeft = grid.scrollWidth; });
 }
 
 // ---------------- SMART NOTES STUDIO 3.0 ----------------
@@ -3341,6 +3394,10 @@ function toggleFloatingCopilotDrawer() {
   if (!drawer) return;
   const open = drawer.classList.toggle('open');
   document.querySelector('.mob-nav-item[data-view="copilot"]')?.classList.toggle('active', open);
+  if (isDrawerLayout()) {
+    if (open) lockEntDrawerBg();
+    else unlockEntDrawerBg();
+  }
   playTactileClick();
 }
 
@@ -4131,7 +4188,7 @@ function classicRootToEnterprise(root, localPrefs = {}) {
     ...(useGoalTimer ? { pomoMode: 'focus' } : {}),
     pomoGoalApplied: useGoalTimer ? goalKey : (pref.pomoGoalApplied || ''),
     tasks: Array.isArray(saved.tasks) ? saved.tasks.map(mapClassicTaskToEnterprise) : [],
-    habits: Array.isArray(saved.habits) ? saved.habits.filter(h => h && typeof h === 'object').map(h => ({ ...h, id: safeEnterpriseId(h.id), color: safeEnterpriseColor(h.color, '#4285F4'), checks: h.checks && typeof h.checks === 'object' ? h.checks : {}, streak: Math.max(0, Number(h.streak) || 0) })) : [],
+    habits: Array.isArray(saved.habits) ? saved.habits.filter(h => h && typeof h === 'object').map(h => ({ ...h, id: safeEnterpriseId(h.id), color: safeEnterpriseColor(h.color, '#4285F4'), checks: h.checks && typeof h.checks === 'object' ? { ...h.checks } : {}, streak: Math.max(0, Number(h.streak) || 0) })) : [],
     notes: normalizeEnterpriseNotes(saved.notes),
     pomodoroLog: log.map(l => ({ ...l, date: String(l.date), minutes: Math.max(0, Number(l.minutes) || 0), ...(l.taskId ? { taskId: String(l.taskId).slice(0, 80) } : {}), ...(l.sessionId ? { sessionId: String(l.sessionId).slice(0, 100) } : {}), ...(Number.isFinite(Number(l.updatedAt)) ? { updatedAt: Number(l.updatedAt) } : {}), ...(l.completed ? { completed: true } : {}) })),
     activeFocusSession: saved.activeFocusSession && typeof saved.activeFocusSession === 'object' ? saved.activeFocusSession : null,
@@ -4165,7 +4222,7 @@ function enterpriseToClassicRoot(existingRoot) {
   const prevHabits = new Map((Array.isArray(root.habits) ? root.habits : []).map(h => [String(h.id), h]));
   const prevNotes = new Map((Array.isArray(root.notes) ? root.notes : []).map(n => [String(n.id), n]));
   root.tasks = state.tasks.map(t => mapEnterpriseTaskToClassic({ ...(prevTasks.get(String(t.id)) || {}), ...t }));
-  root.habits = state.habits.map(h => ({ ...(prevHabits.get(String(h.id)) || {}), ...h, checks: h.checks && typeof h.checks === 'object' ? h.checks : {}, streak: Math.max(0, Number(h.streak) || 0) }));
+  root.habits = state.habits.map(h => ({ ...(prevHabits.get(String(h.id)) || {}), ...h, checks: h.checks && typeof h.checks === 'object' ? { ...h.checks } : {}, streak: Math.max(0, Number(h.streak) || 0) }));
   root.notes = normalizeEnterpriseNotes(state.notes).map(n => ({ ...(prevNotes.get(String(n.id)) || {}), ...n }));
   root.pomodoroLog = (Array.isArray(state.pomodoroLog) ? state.pomodoroLog : []).filter(l => l && /^\d{4}-\d{2}-\d{2}$/.test(String(l.date || ''))).map(l => ({ ...l, date: String(l.date), minutes: Math.max(0, Number(l.minutes) || 0), ...(l.taskId ? { taskId: String(l.taskId).slice(0, 80) } : {}), ...(l.sessionId ? { sessionId: String(l.sessionId).slice(0, 100) } : {}), ...(Number.isFinite(Number(l.updatedAt)) ? { updatedAt: Number(l.updatedAt) } : {}), ...(l.completed ? { completed: true } : {}) }));
   const localFocus = (typeof enterpriseFocusSession !== 'undefined' && enterpriseFocusSession && typeof enterpriseFocusSession === 'object') ? enterpriseFocusSession : state.activeFocusSession;
@@ -4210,7 +4267,14 @@ function stableKey(value) {
 }
 function pickShared(root) {
   const r = root && typeof root === 'object' ? root : {};
-  return { tasks: Array.isArray(r.tasks) ? r.tasks : [], habits: Array.isArray(r.habits) ? r.habits : [], notes: Array.isArray(r.notes) ? r.notes : [], pomodoroLog: Array.isArray(r.pomodoroLog) ? r.pomodoroLog : [], activeFocusSession: r.activeFocusSession && typeof r.activeFocusSession === 'object' ? r.activeFocusSession : null };
+  const clone = v => { try { return JSON.parse(JSON.stringify(v)); } catch (_) { return v; } };
+  return {
+    tasks: Array.isArray(r.tasks) ? clone(r.tasks) : [],
+    habits: Array.isArray(r.habits) ? clone(r.habits) : [],
+    notes: Array.isArray(r.notes) ? clone(r.notes) : [],
+    pomodoroLog: Array.isArray(r.pomodoroLog) ? clone(r.pomodoroLog) : [],
+    activeFocusSession: r.activeFocusSession && typeof r.activeFocusSession === 'object' ? clone(r.activeFocusSession) : null
+  };
 }
 // Three-way merge by id. remote = what the server has now, local = what this screen has, base = what this screen last synced.
 function mergeRecordFields(r, l, b) {

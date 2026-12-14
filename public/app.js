@@ -1523,6 +1523,15 @@ function syncClassicThemeAccentTokens() {
   document.querySelectorAll('#ringGrad stop:last-child, #miniGrad stop:last-child').forEach(stop => stop.setAttribute('stop-color', secondary));
   if (document.getElementById('view-analytics')?.classList.contains('active')) renderAnalytics();
 }
+function resetClassicAccentOnThemeChange() {
+  if (typeof getClassicAdaptivePrefs !== 'function' || typeof commitClassicAdaptivePrefs !== 'function') return;
+  const ap = getClassicAdaptivePrefs();
+  if (ap && ap.appearance && ap.appearance.accentPreset !== 'theme') {
+    commitClassicAdaptivePrefs({ ...ap, appearance: { ...ap.appearance, accentPreset: 'theme' } }, { skipSave: isGuest() });
+  }
+}
+window.resetClassicAccentOnThemeChange = resetClassicAccentOnThemeChange;
+
 function toggleTheme() {
   const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
   if (window.NexUI) NexUI.setTheme(next);
@@ -1709,6 +1718,8 @@ function toggleSidebar() {
   sidebar.classList.contains('open') ? closeSidebar() : openSidebar();
 }
 
+let classicSidebarScrollY = 0;
+let classicSidebarLockedBg = false;
 function openSidebar() {
   if (!isClassicDrawerLayout()) return;
   const sidebar = document.getElementById('sidebar');
@@ -1716,6 +1727,14 @@ function openSidebar() {
   const toggle = document.getElementById('menu-toggle');
   if (!sidebar) return;
   if (typeof hideClassicRailTooltip === 'function') hideClassicRailTooltip();
+  if (!document.body.style.position && !classicSidebarLockedBg) {
+    classicSidebarScrollY = window.scrollY || document.documentElement.scrollTop || 0;
+    document.body.style.position = 'fixed';
+    document.body.style.top = `-${classicSidebarScrollY}px`;
+    document.body.style.left = '0';
+    document.body.style.right = '0';
+    classicSidebarLockedBg = true;
+  }
   sidebar.classList.add('open');
   backdrop?.classList.add('visible');
   sidebar.setAttribute('aria-hidden', 'false');
@@ -1735,6 +1754,17 @@ function closeSidebar() {
   sidebar?.setAttribute('aria-hidden', isClassicDrawerLayout() ? 'true' : 'false');
   toggle?.setAttribute('aria-expanded', 'false');
   document.body.classList.remove('sidebar-open');
+  if (classicSidebarLockedBg) {
+    classicSidebarLockedBg = false;
+    const modalOpen = !!document.querySelector('.modal-overlay.is-open, .modal-overlay-backdrop.open, .nexos-recover-overlay');
+    if (!modalOpen && document.body.style.position === 'fixed') {
+      document.body.style.position = '';
+      document.body.style.top = '';
+      document.body.style.left = '';
+      document.body.style.right = '';
+      window.scrollTo({ top: classicSidebarScrollY, left: 0, behavior: 'instant' });
+    }
+  }
   if (wasOpen && isClassicDrawerLayout() && sidebar.contains(document.activeElement)) toggle?.focus();
 }
 window.addEventListener('resize', () => {
@@ -2894,13 +2924,21 @@ function toggleHabitDetail(id) {
   habitDetailId = habitDetailId === id ? null : id;
   if (editingHabitId === id) editingHabitId = null;
   renderHabits();
+  if (habitDetailId) {
+    requestAnimationFrame(() => {
+      document.querySelectorAll('.habit-hm').forEach(el => { el.scrollLeft = el.scrollWidth; });
+    });
+  }
 }
 function pausedHabitsHtml(paused) {
   if (!paused.length) return '';
-  return `<details class="habit-paused"><summary>Paused habits (${paused.length})</summary>${paused.map(h => `
+  return `<details class="habit-paused"><summary>Paused habits (${paused.length})</summary>${paused.map(h => {
+    const safeId = escHtml(h.id);
+    return `
     <div class="habit-paused-row"><span class="habit-color-dot" style="background:${habitColor(h)}"></span><span class="habit-paused-name">${escHtml(h.name)}</span>
-      <button class="btn-secondary" onclick="resumeHabit('${h.id}')">Resume</button>
-      <button class="habit-delete-btn" onclick="deleteHabit('${h.id}')" title="Delete" aria-label="Delete ${escHtml(h.name)}">✕</button></div>`).join('')}</details>`;
+      <button class="btn-secondary" onclick="resumeHabit('${safeId}')">Resume</button>
+      <button class="habit-delete-btn" onclick="deleteHabit('${safeId}')" title="Delete" aria-label="Delete ${escHtml(h.name)}">✕</button></div>`;
+  }).join('')}</details>`;
 }
 
 function renderHabits() {
@@ -2949,22 +2987,27 @@ function renderHabits() {
               ${h.checks[d.key] ? '✓' : ''}
             </button>
           </div>`).join('')}
-        <button class="habit-delete-btn" onclick="deleteHabit('${h.id}')" title="Delete">✕</button>
+        <button class="habit-delete-btn" onclick="deleteHabit('${escHtml(h.id)}')" title="Delete">✕</button>
         ${editingHabitId === h.id ? habitEditBar(h) : ''}
         ${habitDetailId === h.id && window.NexHabits ? NexHabits.detailHtml(h, today(), habitColor(h)) : ''}
       </div>`;
     }).join('') + pausedHabitsHtml(paused);
+    if (habitDetailId) {
+      requestAnimationFrame(() => document.querySelectorAll('.habit-hm').forEach(el => { el.scrollLeft = el.scrollWidth; }));
+    }
   }
   renderHeatmap();
 }
 
 function toggleHabit(id, dateKey) {
+  if (typeof dateKey !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) return;
   const h = state.habits.find(h => h.id === id);
   if (!h) return;
   if (!h.checks || typeof h.checks !== 'object') h.checks = {};
   if (h.checks[dateKey]) delete h.checks[dateKey];
   else h.checks[dateKey] = true;
   h.streak = calcStreak(h);
+  h.updatedAt = Date.now();
   saveState(); renderHabits(); renderDashboard(); updateStats(); updateContextPanel(); renderAnalytics();
 }
 
@@ -3017,6 +3060,7 @@ function renderHeatmap() {
     }
     grid.appendChild(weekEl);
   }
+  requestAnimationFrame(() => { grid.scrollLeft = grid.scrollWidth; });
 }
 
 // ═══════════════════════════ NOTES ═══════════════════════════

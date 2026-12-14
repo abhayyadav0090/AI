@@ -8,20 +8,20 @@
 
 /* ---------- 1. Tokens ---------- */
 html[data-design="google"][data-theme="light"] body {
-  --bg: #F8FAFD; --surface: #FFFFFF; --surface-2: #F0F4F9; --surface-3: #E9EEF6;
-  --hover: rgba(31, 31, 31, .06); --pressed: rgba(31, 31, 31, .11);
-  --outline: #E1E5EA; --outline-strong: #C4C7C5;
-  --text: #1F1F1F; --text-2: #444746; --text-3: #5F6368;
+  --bg: #F4F7FB; --surface: #FFFFFF; --surface-2: #ECF1F8; --surface-3: #E2E9F3;
+  --hover: rgba(15, 23, 42, .055); --pressed: rgba(15, 23, 42, .10);
+  --outline: #DCE3EC; --outline-strong: #C1CBD8;
+  --text: #181C24; --text-2: #3F4756; --text-3: #5A6475;
   --accent: #0B57D0; --accent-fill: #0B57D0; --accent-hover: #0A4CB8; --on-accent: #FFFFFF;
   --accent-container: #D3E3FD; --on-accent-container: #041E49;
   --success: #146C2E; --warning: #8A5300; --danger: #B3261E;
-  --nav-bg: #F8FAFD; --bar-bg: #F8FAFD; --bar-text: #1F1F1F; --bar-field: #E9EEF6; --bar-field-text: #444746; --bar-hover: rgba(31, 31, 31, .08);
-  --scrim: rgba(32, 33, 36, .5);
-  --shadow-1: 0 1px 2px rgba(60, 64, 67, .16), 0 1px 3px 1px rgba(60, 64, 67, .10);
-  --shadow-3: 0 4px 8px 3px rgba(60, 64, 67, .15), 0 1px 3px rgba(60, 64, 67, .30);
-  --toast-bg: #2E3133; --toast-text: #F0F1F3; --toast-action: #A8C7FA;
-  --chart-todo: #80868B; --chart-progress: #4285F4; --chart-review: #E37400; --chart-done: #1E8E3E;
-  --hero-grad: linear-gradient(90deg, #1A73E8 0%, #7E57C2 55%, #C2185B 100%);
+  --nav-bg: #F4F7FB; --bar-bg: rgba(244, 247, 251, .92); --bar-text: #181C24; --bar-field: #E7EDF6; --bar-field-text: #3F4756; --bar-hover: rgba(15, 23, 42, .075);
+  --scrim: rgba(15, 23, 42, .42);
+  --shadow-1: 0 1px 3px rgba(15, 23, 42, .08), 0 1px 2px rgba(15, 23, 42, .05);
+  --shadow-3: 0 8px 24px rgba(15, 23, 42, .14), 0 2px 6px rgba(15, 23, 42, .08);
+  --toast-bg: #1E2430; --toast-text: #F8FAFC; --toast-action: #93C5FD;
+  --chart-todo: #64748B; --chart-progress: #2563EB; --chart-review: #D97706; --chart-done: #16A34A;
+  --hero-grad: linear-gradient(90deg, #1A73E8 0%, #6D28D9 55%, #BE185D 100%);
 }
 html[data-design="google"][data-theme="dark"] body {
   --bg: #131314; --surface: #1E1F20; --surface-2: #282A2C; --surface-3: #333537;
@@ -40,24 +40,24 @@ html[data-design="google"][data-theme="dark"] body {
   --hero-grad: linear-gradient(90deg, #8AB4F8 0%, #C58AF9 55%, #F28B82 100%);
 }
 html[data-design="apple"][data-theme="light"] body {
-  --bg: #F2F2F7; --surface: #FFFFFF; --surface-2: rgba(118, 118, 128, .12); --surface-3: rgba(118, 118, 128, .20);
-  --hover: rgba(0, 0, 0, .05); --pressed: rgba(0, 0, 0, .09);
-  --outline: rgba(60, 60, 67, .14); --outline-strong: rgba(60, 60, 67, .30);
-  --text: #1D1D1F; --text-2: #48484A; --text-3: #636366;
+  --bg: #ECEFF5; --surface: #FFFFFF; --surface-2: rgba(15, 23, 42, .055); --surface-3: rgba(15, 23, 42, .10);
+  --hover: rgba(15, 23, 42, .05); --pressed: rgba(15, 23, 42, .09);
+  --outline: rgba(15, 23, 42, .11); --outline-strong: rgba(15, 23, 42, .22);
+  --text: #141821; --text-2: #3F4756; --text-3: #5B6475;
   --accent: #0066CC; --accent-fill: #0071E3; --accent-hover: #0058B0; --on-accent: #FFFFFF;
-  --accent-container: rgba(0, 122, 255, .14); --on-accent-container: #004C9E;
-  --success: #248A3D; --warning: #B25000; --danger: #D70015;
-  --nav-bg: transparent; --bar-bg: transparent; --bar-text: #1D1D1F; --bar-field: rgba(118, 118, 128, .12); --bar-field-text: #3C3C43; --bar-hover: rgba(0, 0, 0, .06);
-  --scrim: rgba(0, 0, 0, .28);
-  --shadow-1: 0 1px 2px rgba(0, 0, 0, .04), 0 6px 20px rgba(0, 0, 0, .06);
-  --shadow-3: 0 12px 40px rgba(0, 0, 0, .18), 0 2px 8px rgba(0, 0, 0, .08);
-  --toast-bg: rgba(40, 40, 42, .92); --toast-text: #FFFFFF; --toast-action: #64D2FF;
-  --chart-todo: #8E8E93; --chart-progress: #007AFF; --chart-review: #FF9500; --chart-done: #34C759;
+  --accent-container: rgba(0, 113, 227, .12); --on-accent-container: #004691;
+  --success: #1B7F37; --warning: #A34A00; --danger: #C8102E;
+  --nav-bg: transparent; --bar-bg: transparent; --bar-text: #141821; --bar-field: rgba(15, 23, 42, .06); --bar-field-text: #334155; --bar-hover: rgba(15, 23, 42, .065);
+  --scrim: rgba(15, 23, 42, .28);
+  --shadow-1: 0 2px 6px rgba(15, 23, 42, .06), 0 6px 20px rgba(15, 23, 42, .05);
+  --shadow-3: 0 14px 40px rgba(15, 23, 42, .16), 0 2px 8px rgba(15, 23, 42, .08);
+  --toast-bg: rgba(24, 28, 36, .94); --toast-text: #FFFFFF; --toast-action: #64D2FF;
+  --chart-todo: #64748B; --chart-progress: #007AFF; --chart-review: #E67E00; --chart-done: #248A3D;
   --hero-grad: none;
-  --g-bg: rgba(255, 255, 255, .62); --g-bg-strong: rgba(255, 255, 255, .84); --g-line: rgba(255, 255, 255, .78);
-  --g-shadow: 0 8px 32px rgba(31, 38, 135, .10), inset 0 1px 0 rgba(255, 255, 255, .9);
+  --g-bg: rgba(255, 255, 255, .80); --g-bg-strong: rgba(255, 255, 255, .94); --g-line: rgba(15, 23, 42, .10);
+  --g-shadow: 0 4px 20px rgba(15, 23, 42, .06), 0 1px 3px rgba(15, 23, 42, .04), inset 0 1px 0 rgba(255, 255, 255, .95);
   --seg-thumb: #FFFFFF;
-  --wall: radial-gradient(60% 50% at 12% 8%, rgba(0, 122, 255, .22), transparent 70%), radial-gradient(50% 45% at 90% 15%, rgba(175, 82, 222, .18), transparent 70%), radial-gradient(60% 50% at 70% 95%, rgba(52, 199, 89, .14), transparent 70%);
+  --wall: radial-gradient(60% 50% at 10% 6%, rgba(59, 130, 246, .14), transparent 70%), radial-gradient(50% 45% at 92% 12%, rgba(168, 85, 247, .11), transparent 70%), radial-gradient(55% 45% at 75% 94%, rgba(16, 185, 129, .09), transparent 70%);
 }
 html[data-design="apple"][data-theme="dark"] body {
   --bg: #000000; --surface: #1C1C1E; --surface-2: rgba(118, 118, 128, .24); --surface-3: rgba(118, 118, 128, .36);
@@ -242,7 +242,8 @@ html[data-design] .ask-send { display: inline-flex; align-items: center; justify
 html[data-design] .ask-send:hover { background: var(--accent-hover); }
 html[data-design] .stats-grid { gap: 12px; margin-bottom: 16px; }
 html[data-design] .stat-card, html[data-design] .widget, html[data-design] .guide-card, html[data-design] .analytics-card, html[data-design] .pomo-stat-card, html[data-design] .pomo-settings { background: var(--surface); border: 1px solid var(--outline); border-radius: var(--r-card); box-shadow: none; }
-html[data-design="google"] .stat-card { background: var(--surface-2); border-color: transparent; }
+html[data-design][data-theme="light"] .stat-card, html[data-design][data-theme="light"] .widget, html[data-design][data-theme="light"] .guide-card, html[data-design][data-theme="light"] .analytics-card, html[data-design][data-theme="light"] .pomo-stat-card, html[data-design][data-theme="light"] .pomo-settings, html[data-design][data-theme="light"] .notes-sidebar, html[data-design][data-theme="light"] .note-editor, html[data-design][data-theme="light"] .ai-chat-area, html[data-design][data-theme="light"] .ai-context-panel, html[data-design][data-theme="light"] .habit-composer-bar { box-shadow: var(--shadow-1); }
+html[data-design="google"] .stat-card { background: var(--surface); border-color: var(--outline); box-shadow: 0 1px 2px rgba(15, 23, 42, .04); }
 html[data-design] .stat-card { padding: 16px 20px; }
 html[data-design] .stat-label { font-size: 13px; font-weight: 500; color: var(--text-2); margin-bottom: 6px; }
 html[data-design] .stat-value { font-family: var(--font-display); font-size: 34px; font-weight: 400; line-height: 1.1; margin-bottom: 6px; color: var(--text); }
@@ -282,6 +283,17 @@ html[data-design] .dash-note-title { font-size: 14px; font-weight: 500; color: v
 html[data-design] .dash-note-preview { font-size: 12px; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 html[data-design] .ring-bg, html[data-design] .pomo-ring-bg, html[data-design] .score-bg-ring { stroke: var(--surface-3); }
 html[data-design] .ai-insight-bar { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border: 0; border-radius: var(--r-card); background: var(--accent-container); color: var(--on-accent-container); }
+html[data-design][data-theme="light"] .ai-insight-bar, html[data-design][data-theme="light"] .guest-banner { border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent); }
+html[data-design][data-theme="light"] .modal-overlay { background: rgba(15, 23, 42, .36); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+html[data-design] .stat-card, html[data-design] .pomo-stat-card { transition: transform .15s ease, box-shadow .15s ease; }
+html[data-design] .stat-card:hover, html[data-design] .pomo-stat-card:hover { transform: translateY(-1px); box-shadow: var(--shadow-1); }
+html[data-design] .widget, html[data-design] .habit-row, html[data-design] .tl-row, html[data-design] .preset-card, html[data-design] .guide-step { transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease; }
+html[data-design] .habit-row:hover, html[data-design] .preset-card:hover, html[data-design] .guide-step:hover { border-color: var(--outline-strong); box-shadow: var(--shadow-1); }
+html[data-design] .btn-primary, html[data-design] .btn-outline, html[data-design] .pomo-btn, html[data-design] .ask-send, html[data-design] .chat-send-btn, html[data-design] .new-btn { transition: transform .1s ease, background .14s ease, box-shadow .14s ease; }
+html[data-design] .btn-primary:active, html[data-design] .btn-outline:active, html[data-design] .pomo-btn:active, html[data-design] .ask-send:active, html[data-design] .chat-send-btn:active, html[data-design] .new-btn:active { transform: scale(0.97); }
+html[data-design] .task-check, html[data-design] .habit-quick, html[data-design] .habit-check, html[data-design] .habit-swatch { transition: transform .12s ease, background .12s ease, border-color .12s ease; }
+html[data-design] .task-check:hover, html[data-design] .habit-quick:hover, html[data-design] .habit-check:hover, html[data-design] .habit-swatch:hover { transform: scale(1.1); }
+html[data-design] .sidebar-nav, html[data-design] .ai-chat-area, html[data-design] .notes-sidebar, html[data-design] .modal { overscroll-behavior: contain; }
 html[data-design] .ai-insight-bar .ic { color: inherit; } html[data-design] .ai-insight-bar .btn-sm { color: inherit; border: 1px solid currentColor; }
 html[data-design] .guest-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; margin-bottom: 14px; border-radius: var(--r-card); background: var(--accent-container); color: var(--on-accent-container); font-size: 13px; }
 html[data-design] .guide-card { padding: 16px 20px; margin-bottom: 14px; }
@@ -293,6 +305,9 @@ html[data-design] .guide-step.done .guide-check { background: var(--success); bo
 html[data-design] .view-header { margin-bottom: 20px; }
 html[data-design] .kanban-board { gap: 12px; }
 html[data-design] .kanban-col { background: var(--surface-2); border: 0; border-radius: var(--r-card); padding: 12px; }
+html[data-design="google"][data-theme="light"] .kanban-col { background: #E7EDF6; border: 1px solid var(--outline); }
+html[data-design="apple"][data-theme="light"] .kanban-col { background: rgba(15, 23, 42, .055); border: 1px solid rgba(15, 23, 42, .08); }
+html[data-design][data-theme="light"] .task-card { box-shadow: var(--shadow-1); }
 html[data-design] .col-header h3 { font-size: 14px; font-weight: 600; }
 html[data-design] .col-count { background: var(--surface); color: var(--text-2); border-radius: 999px; font-size: 12px; padding: 1px 9px; }
 html[data-design] .col-dot { border-radius: 50%; }
@@ -327,8 +342,10 @@ html[data-design] .pomo-tabs { background: var(--surface-2); border-radius: var(
 html[data-design] .pomo-tab { border-radius: var(--r-ctl); color: var(--text-2); font-weight: 500; }
 html[data-design] .pomo-tab.active { background: var(--accent-container); color: var(--on-accent-container); }
 html[data-design] .pomo-time { font-family: var(--font-display); font-weight: 400; color: var(--text); }
-html[data-design] .pomo-btn { border: 1px solid var(--outline-strong); background: var(--surface); color: var(--text-2); }
-html[data-design] .pomo-btn.pomo-play { background: var(--accent-fill); color: var(--on-accent); border: 0; }
+html[data-design] .pomo-btn { border-radius: 50%; width: 50px; height: 50px; border: 1px solid var(--outline-strong); background: var(--surface); color: var(--text); box-shadow: var(--shadow-1); }
+html[data-design] .pomo-btn:hover:not(.pomo-play) { background: var(--hover); border-color: var(--accent); color: var(--accent); transform: scale(1.06); }
+html[data-design] .pomo-btn.pomo-play { width: 72px; height: 72px; border-radius: 50%; background: var(--accent-fill); color: var(--on-accent); border: 0; box-shadow: 0 6px 20px color-mix(in srgb, var(--accent-fill) 32%, transparent); }
+html[data-design] .pomo-btn.pomo-play:hover { filter: brightness(1.08); transform: scale(1.06); color: var(--on-accent); }
 html[data-design] .session-dot { background: var(--surface-3); } html[data-design] .session-dot.done { background: var(--accent-fill); }
 html[data-design] .pomo-stat-value { font-family: var(--font-display); font-weight: 500; color: var(--text); }
 html[data-design] .habit-row { background: var(--surface); border: 1px solid var(--outline); border-radius: var(--radius-lg); }
@@ -343,7 +360,7 @@ html[data-design] .habit-detail-kpi.tone-good b { color: var(--success); }
 html[data-design] .habit-detail-kpi.tone-warn b { color: var(--warning); }
 html[data-design] .habit-detail-kpi.tone-accent b { color: var(--accent); }
 html[data-design] .habit-detail-kpi.tone-miss b { color: var(--danger); }
-html[data-design] .habit-hm i.hm-miss, html[data-design] .habit-hm-legend i.hm-miss { background: color-mix(in srgb, var(--danger) 28%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--danger) 42%, transparent); }
+html[data-design] .habit-hm i.hm-miss, html[data-design] .habit-hm-legend i.hm-miss { background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--text-3) 34%, transparent) 0 2px, transparent 2px 4px); box-shadow: inset 0 0 0 1.25px color-mix(in srgb, var(--text-3) 68%, transparent); }
 html[data-design] .habit-hm i.hm-pre, html[data-design] .habit-hm-legend i.hm-pre { background: var(--surface-3); opacity: .55; }
 html[data-design] .habit-detail-insight { background: var(--surface-2); color: var(--text-2); }
 html[data-design] .habit-detail-btn { border-color: var(--outline); background: var(--surface-2); color: var(--text-2); }
@@ -408,6 +425,7 @@ html[data-design] .msg-avatar { background: var(--accent-container); color: var(
 html[data-design] .msg-avatar .ic { width: 18px; height: 18px; }
 html[data-design] .chat-msg.user .msg-avatar { background: var(--accent-fill); color: var(--on-accent); }
 html[data-design] .msg-bubble { background: var(--surface-2); border: 0; color: var(--text); border-radius: 18px; }
+html[data-design][data-theme="light"] .chat-msg:not(.user):not(.error) .msg-bubble { background: var(--surface); border: 1px solid var(--outline); box-shadow: var(--shadow-1); }
 html[data-design] .chat-msg.user .msg-bubble { background: var(--accent-container); color: var(--on-accent-container); }
 html[data-design] .chat-msg.error .msg-bubble { background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); }
 html[data-design] .msg-bubble.md > :first-child { margin-top: 0; } html[data-design] .msg-bubble.md > :last-child { margin-bottom: 0; }
@@ -693,6 +711,7 @@ html[data-design="apple"] .btn-sm:hover { background: var(--accent-container); }
 html[data-design="apple"] .btn-danger { border-radius: 999px; border-width: 0; background: color-mix(in srgb, var(--danger) 14%, transparent); }
 html[data-design="apple"] .chip, html[data-design="apple"] .prompt-chip { background: var(--g-bg-strong); border: 1px solid var(--g-line); border-radius: 999px; box-shadow: var(--shadow-1); }
 html[data-design="apple"] .input-inline, html[data-design="apple"] .select-inline, html[data-design="apple"] .modal-input, html[data-design="apple"] .chat-textarea, html[data-design="apple"] .inline-label input { background: var(--surface-2); border: 1px solid transparent; border-radius: 14px; }
+html[data-design="apple"][data-theme="light"] .input-inline, html[data-design="apple"][data-theme="light"] .select-inline, html[data-design="apple"][data-theme="light"] .modal-input, html[data-design="apple"][data-theme="light"] .chat-textarea, html[data-design="apple"][data-theme="light"] .inline-label input { background: rgba(255, 255, 255, .92); border-color: rgba(15, 23, 42, .14); }
 html[data-design="apple"] .input-inline, html[data-design="apple"] .select-inline { border-radius: 999px; }
 html[data-design="apple"] .select-inline { padding: 0 38px 0 18px; background-position: right 14px center; }
 html[data-design="apple"] .input-inline:focus, html[data-design="apple"] .select-inline:focus, html[data-design="apple"] .modal-input:focus, html[data-design="apple"] .chat-textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 28%, transparent); }

@@ -319,12 +319,13 @@ async function main() {
     const distinctLightAccents = new Set(classicAccentCheck.filter((r) => r.key.startsWith('google-light-')).map((r) => r.accent));
     assert.equal(distinctLightAccents.size, 4, 'All 4 accent presets apply distinct tokens in Classic Soft Light');
 
-    // Classic Accent survives reload & theme switch; reset restores default
-    await cdp.eval(`updateClassicAppearancePref('accentPreset', 'violet'); NexUI.setDesign('google'); NexUI.setTheme('light');`);
+    // Classic Accent survives reload, and resets to default when theme/design changes
+    await cdp.eval(`NexUI.setDesign('google'); NexUI.setTheme('light'); updateClassicAppearancePref('accentPreset', 'violet');`);
     await cdp.send('Page.reload', { ignoreCache: true });
     await cdp.waitFor('document.readyState === "complete" && typeof currentUser !== "undefined" && Boolean(currentUser)');
+    assert.equal(await cdp.eval(`document.documentElement.dataset.accent`), 'violet', 'Classic Accent persists across reload');
     await cdp.eval(`NexUI.setDesign('apple'); NexUI.setTheme('dark');`);
-    assert.equal(await cdp.eval(`document.documentElement.dataset.accent`), 'violet', 'Classic Accent persists across reload and theme change');
+    assert.equal(await cdp.eval(`document.documentElement.dataset.accent`), 'theme', 'Classic Accent resets to theme default on theme/design change');
     await cdp.eval(`window.confirm = () => true; resetAllClassicPreferences();`);
     assert.equal(await cdp.eval(`getClassicAdaptivePrefs().appearance.accentPreset`), 'theme', 'Classic reset preferences restores default accent');
 

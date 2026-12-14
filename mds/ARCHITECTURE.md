@@ -1,6 +1,6 @@
 # NexOS — Architecture & Design Decisions
 
-Updated for NexOS 5.4.0 (**Cross-Device Focus Sync, 52-Week Habit Analytics, Fixed Sidebar & Security Hardening**). This document describes what the code does today. For exact HTTP routes and request/response shapes see [API.md](API.md).
+Updated for NexOS 5.4.1 (**Light Mode & Daylight Polish, Habit Sync & Heatmap Fixes, Scroll Locks & Focus Hover Contrast**). This document describes what the code does today. For exact HTTP routes and request/response shapes see [API.md](API.md).
 
 ## System overview
 
@@ -80,15 +80,15 @@ Persistence & Optimistic Sync:
 - Focus Dashboard today KPIs (`#stat-focus-val` / `#kpi-focus-val`), Today's Focus Metrics side panel (`#focus-stat-total-mins` / `#pomo-total-today`), all-time totals (`#kpi-focus-trend` / reconciled `pomodoroStats`), Analytics, and NexAI summaries consume the same daily log and format values consistently to two decimals via `NexFocusSession.formatMinutes()`. Cross-device restoration recomputes remaining timer duration deterministically from `restoredFocus` so paused and running sessions align across devices even when local storage is empty or stale.
 
 ### Service worker and installability
-`public/sw.js` precaches both app shells, `/lib/frontend/*` modules, `/docs/icons/*` brand icons, and stylesheets (currently `CACHE = 'nexos-shell-v54'` with `?v=5.4.0` query strings). Versioned assets (`?v=x.y.z`) use `Cache-Control: public, max-age=31536000, immutable`; HTML uses `public, max-age=60, stale-while-revalidate=300`; `/enterprise` stays network-first; `/api/*` requests bypass SW caching.
+`public/sw.js` precaches both app shells, `/lib/frontend/*` modules, `/docs/icons/*` brand icons, and stylesheets (currently `CACHE = 'nexos-shell-v541'` with `?v=5.4.1` query strings). Versioned assets (`?v=x.y.z`) use `Cache-Control: public, max-age=31536000, immutable`; HTML uses `public, max-age=60, stale-while-revalidate=300`; `/enterprise` stays network-first; `/api/*` requests bypass SW caching.
 
 ### Shared Feature Modules
 - **Voice (`3.2.0`+):** Browser Web Speech API recognition fills chat/task/Action Mode inputs without duplicate transcript appending or auto-submit.
 - **Attachments (`3.3.0`, `lib/frontend/attach.js`, `lib/server/attachments.js`):** Client compresses/validates up to 3 files (6 MB combined) as base64 on `POST /api/chat`; server sniffs file bytes/extensions and injects inline binary or truncated UTF-8 text (60,000 chars max) without storing files.
 - **Chat Task/Habit/Note Quick Actions (`3.4.9`–`3.5.0`, `public/chat-tasks.js`):** Parses actionable assistant replies into one-tap buttons across both shells with idempotent undo support.
 - **Day Derailed (`4.0.0`, `public/derail.js`):** Sends up to 20 open due/overdue tasks in one `POST /api/complete` request and shifts approved tasks (`<= 8`) to tomorrow via the normal workspace save.
-- **Habits (`4.2.0`–`5.4.0`, `lib/frontend/habits.js`, `lib/server/habit-reminders.js`):** Computes daily and Monday–Sunday weekly-goal streaks, 30-day completion rates, since-start completed/missed metrics (`createdKey`) and worst missed streaks, **52-week (`364`-day) heatmaps**, milestones, paused (`archived: true`) habits, reordering, compact single-line composers with a 5-preset palette + non-destructive DOM sync (`NexHabits.syncPaletteUi`) + custom HSV gradient/hue/shade/`#HEX`/Chromium `EyeDropper` popover (`#nexos-habit-color-popover`), `Stats`/`Hide` detail charts, and due push checks while leaving stored `streak` unchanged.
-- **Study Studio (`4.1.0`–`5.4.0`, `lib/frontend/study.js`, `lib/server/study.js`, `lib/server/study-mindmap.js`, `lib/server/study-planner.js`, `lib/server/study-reminders.js`):** Native shell-integrated workspace across Classic and Enterprise providing document library upload/search, tutor Q&A, quizzes, flashcards, editable hierarchical mindmaps, SM-style spaced revision queue, exam checklists, `.ics` export, and optional Google Calendar OAuth sync.
+- **Habits (`4.2.0`–`5.4.1`, `lib/frontend/habits.js`, `lib/server/habit-reminders.js`):** Computes daily and Monday–Sunday weekly-goal streaks, 30-day completion rates, since-start completed/missed metrics (`createdKey`) and worst missed streaks, **52-week (`364`-day) heatmaps**, milestones, paused (`archived: true`) habits, reordering, compact single-line composers with a 5-preset palette + non-destructive DOM sync (`NexHabits.syncPaletteUi`) + custom HSV gradient/hue/shade/`#HEX`/Chromium `EyeDropper` popover (`#nexos-habit-color-popover`), `Stats`/`Hide` detail charts, colour-agnostic diagonal-hatched `.hm-miss` cells, right-edge heatmap scroll preservation, and due push checks while leaving stored `streak` unchanged.
+- **Study Studio (`4.1.0`–`5.4.1`, `lib/frontend/study.js`, `lib/server/study.js`, `lib/server/study-mindmap.js`, `lib/server/study-planner.js`, `lib/server/study-reminders.js`):** Native shell-integrated workspace across Classic and Enterprise providing document library upload/search, tutor Q&A, quizzes, flashcards, editable hierarchical mindmaps, SM-style spaced revision queue, exam checklists, `.ics` export, and optional Google Calendar OAuth sync.
 
 ## Backend
 

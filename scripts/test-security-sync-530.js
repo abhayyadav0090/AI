@@ -163,7 +163,7 @@ function runSanitizerAndSyncUnitChecks() {
 (async function main() {
   await runHttpSecurityChecks();
   runSanitizerAndSyncUnitChecks();
-  console.log('NexOS 5.4.0 security, sync, and Focus integrity regression tests passed.');
+  console.log('NexOS 5.4.1 security, sync, and Focus integrity regression tests passed.');
 })().catch((err) => {
   console.error(err);
   process.exit(1);

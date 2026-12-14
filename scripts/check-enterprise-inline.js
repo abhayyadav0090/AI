@@ -11,8 +11,8 @@ const html = fs.readFileSync(htmlPath, 'utf8');
 const css = fs.readFileSync(cssPath, 'utf8');
 const js = fs.readFileSync(jsPath, 'utf8');
 
-if (!html.includes('/enterprise.css?v=') || !html.includes('/enterprise.js?v=')) {
-  console.error('Enterprise HTML must reference /enterprise.css and /enterprise.js.');
+if (!html.includes('enterprise.css?v=') || !html.includes('enterprise.js?v=')) {
+  console.error('Enterprise HTML must reference enterprise.css and enterprise.js.');
   process.exit(1);
 }
 if (!css.trim() || !js.trim()) {

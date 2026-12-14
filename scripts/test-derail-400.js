@@ -41,7 +41,7 @@ assert.ok(dp.items.length >= 3 && dp.items.some((i) => i.title.startsWith('Creat
 
 // wiring
 const classic = read('public/app.js'), ent = read('public/enterprise.html') + '\n' + read('public/enterprise.js'), ch = read('public/index.html'), sw = read('public/sw.js'), mod = read('lib/frontend/derail.js');
-assert.ok(ch.includes('derail.js?v=5.4.0') && ent.includes('derail.js?v=5.4.0') && sw.includes("'/lib/frontend/derail.js?v=5.4.0'"), 'derail.js loaded in both pages and precached');
+assert.ok(ch.includes('derail.js?v=5.4.1') && ent.includes('derail.js?v=5.4.1') && sw.includes("'/lib/frontend/derail.js?v=5.4.1'"), 'derail.js loaded in both pages and precached');
 assert.ok(ch.includes('id="nexos-derail-btn"') && classic.includes('openDayDerailed') && classic.includes('NexDerail.open(derailAdapter())'), 'Classic button');
 assert.ok(ent.includes('onclick="openDayDerailed()"') && ent.includes('NexDerail.open(derailAdapter())'), 'Enterprise buttons');
 assert.ok(classic.includes("NexDerail.openDemo('plan', derailAdapter())") && ent.includes("NexDerail.openDemo('plan', derailAdapter())"), 'guest Action Mode shows the sample');
