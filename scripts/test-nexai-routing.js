@@ -7,7 +7,7 @@ const jwt = require('jsonwebtoken');
 const mongoose = require('mongoose');
 
 const root = path.join(__dirname, '..');
-const providers = require(path.join(root, 'lib', 'nexai-providers.js'));
+const providers = require(path.join(root, 'lib', 'server', 'nexai-providers.js'));
 
 function makeQuery(result) {
   return {

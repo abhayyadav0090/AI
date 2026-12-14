@@ -9,11 +9,11 @@ const vm = require('node:vm');
 const express = require('express');
 const jwt = require('jsonwebtoken');
 
-const habitsLib = require('../public/habits.js');
-const planner = require('../lib/study-planner.js');
-const study = require('../lib/study.js');
-const nexaiReliability = require('../lib/nexai-reliability.js');
-require('../public/focus-session.js');
+const habitsLib = require('../lib/frontend/habits.js');
+const planner = require('../lib/server/study-planner.js');
+const study = require('../lib/server/study.js');
+const nexaiReliability = require('../lib/server/nexai-reliability.js');
+require('../lib/frontend/focus-session.js');
 
 const root = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
@@ -112,6 +112,7 @@ function extractSlice(src, startMarker, endMarker) {
       uid: () => 'u_' + (nextUid++),
       today: () => '2026-11-25',
       escapeHtml,
+      safeEnterpriseAttrId: (v) => String(v == null ? '' : v).replace(/["'`<>\\\u0000-\u001f]/g, '').trim(),
       activeHabits: () => ctx.state.habits.filter((h) => h && !h.archived),
       trashEntry: (kind, item) => 'tr_' + item.id,
       untrash: () => {},
@@ -464,9 +465,9 @@ function extractSlice(src, startMarker, endMarker) {
       assert.equal(hRes.status, 200);
       const hJson = await hRes.json();
       assert.equal(hJson.status, 'ok');
-      assert.equal(hJson.version, '5.3.0');
+      assert.equal(hJson.version, '5.4.0');
 
-      for (const p of ['/', '/enterprise', '/style.css', '/app.js', '/study.js', '/recover.html']) {
+      for (const p of ['/', '/enterprise', '/style.css', '/app.js', '/lib/frontend/study.js', '/recover.html']) {
         const r = await fetch(urlBase + p);
         assert.equal(r.status, 200, `Expected 200 for ${p}`);
       }

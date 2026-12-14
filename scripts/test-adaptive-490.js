@@ -109,7 +109,7 @@ async function waitWs(port) {
 }
 
 function runAdaptiveCoreUnitTests() {
-  const src = fs.readFileSync(path.join(ROOT, 'public', 'adaptive.js'), 'utf8');
+  const src = fs.readFileSync(path.join(ROOT, 'lib', 'frontend', 'adaptive.js'), 'utf8');
   const ctx = { console, Date, Math, JSON, Set, Map, Array, Object, Number, String, Boolean, window: {} };
   ctx.window = ctx;
   vm.createContext(ctx);

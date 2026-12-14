@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-require('../public/focus-session.js');
+require('../lib/frontend/focus-session.js');
 const Focus = globalThis.NexFocusSession;
 const app = fs.readFileSync(path.join(__dirname, '../public/app.js'), 'utf8');
 const enterprise = fs.readFileSync(path.join(__dirname, '../public/enterprise.js'), 'utf8');

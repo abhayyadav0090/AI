@@ -6,8 +6,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const http = require('node:http');
 const express = require('express');
-const planner = require('../lib/study-planner.js');
-const reminders = require('../lib/study-reminders.js');
+const planner = require('../lib/server/study-planner.js');
+const reminders = require('../lib/server/study-reminders.js');
 
 const root = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
@@ -164,7 +164,7 @@ const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
   if (oldSecret === undefined) delete process.env.JWT_SECRET; else process.env.JWT_SECRET = oldSecret;
 
   const srv = read('server.js');
-  const ui = read('public/study.js');
+  const ui = read('lib/frontend/study.js');
   const classic = read('public/app.js');
   const ent = read('public/enterprise.js');
   assert.ok(srv.includes('StudyCalendarConnection.deleteOne({ userId: req.userId })'), 'account deletion cleans up calendar tokens');

@@ -2,7 +2,7 @@ const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
-const T = require('../public/chat-tasks.js');
+const T = require('../lib/frontend/chat-tasks.js');
 
 const reply = 'Here is your plan:\n1. **Finish report** - high priority, due 2026-11-25\n2. Revise chapter 3 (low)\n   - focus on diagrams\n- Call mom tomorrow\n- What about lunch?\nNotes:';
 const items = T.extract(reply, { today: '2026-11-23' });
@@ -20,7 +20,7 @@ assert.ok(T.canDirectAdd('add these', reply) && !T.canDirectAdd('add these', 'No
 
 // wiring: Classic, Enterprise page and Enterprise dock (both use postEnterpriseChat)
 const classic = read('public/app.js'), ent = read('public/enterprise.html') + '\n' + read('public/enterprise.js'), html = read('public/index.html'), sw = read('public/sw.js');
-assert.ok(html.includes('chat-tasks.js?v=') && ent.includes('chat-tasks.js?v=') && sw.includes("'/chat-tasks.js?v="), 'script loaded and precached');
+assert.ok(html.includes('chat-tasks.js?v=') && ent.includes('chat-tasks.js?v=') && sw.includes("'/lib/frontend/chat-tasks.js?v="), 'script loaded and precached');
 assert.ok(classic.includes('NexChatTasks.canDirectAdd(msg, priorReply)') && classic.includes('attachNexChatTasks(replyDiv, data.text, msg)'), 'Classic chat wiring');
 assert.ok(classic.includes("col: 'todo'") && classic.includes('nexChatAddTasks'), 'Classic adds to To Do');
 assert.ok(ent.includes('enterpriseDirectAddTasks(message, box)') && (ent.match(/enterpriseDirectAddTasks\(message, box\)/g) || []).length >= 3, 'Enterprise page and dock both handle "add these"');

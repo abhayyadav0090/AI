@@ -1,6 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
-const { nextReview, cleanText } = require('../lib/study-planner');
+const { nextReview, cleanText } = require('../lib/server/study-planner');
 assert.deepEqual(nextReview(0, 'good', 0), { intervalDays: 1, repetitions: 1 });
 assert.deepEqual(nextReview(1, 'good', 1), { intervalDays: 3, repetitions: 2 });
 assert.deepEqual(nextReview(3, 'good', 2), { intervalDays: 7, repetitions: 3 });
@@ -11,8 +11,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const root = path.join(__dirname, '..');
 const server = fs.readFileSync(path.join(root, 'server.js'), 'utf8');
-const study = fs.readFileSync(path.join(root, 'lib', 'study.js'), 'utf8');
-const ui = fs.readFileSync(path.join(root, 'public', 'study.js'), 'utf8');
+const study = fs.readFileSync(path.join(root, 'lib', 'server', 'study.js'), 'utf8');
+const ui = fs.readFileSync(path.join(root, 'lib', 'frontend', 'study.js'), 'utf8');
 assert.ok(server.includes('StudyReview, StudyExamPlan'), 'server registers persistent revision models');
 assert.ok(server.includes('studyPlanner.createRouter'), 'revision routes are mounted');
 assert.ok(server.includes('StudyReview.deleteMany') && server.includes('StudyExamPlan.deleteMany'), 'account deletion removes planner data');

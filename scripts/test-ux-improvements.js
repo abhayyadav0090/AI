@@ -5,8 +5,8 @@ const http = require('http');
 const os = require('os');
 const { spawn } = require('child_process');
 
-const H = require('../public/habits.js');
-require('../public/adaptive.js');
+const H = require('../lib/frontend/habits.js');
+require('../lib/frontend/adaptive.js');
 const A = globalThis.NexAdaptive;
 
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');

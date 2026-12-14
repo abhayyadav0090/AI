@@ -2,7 +2,7 @@ const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
-const H = require('../public/habits.js');
+const H = require('../lib/frontend/habits.js');
 
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 
@@ -114,13 +114,13 @@ assert.strictEqual(stWk.sinceStartRate, 50);
 
 // Weekly heatmap does NOT mark rest days in met weeks as missed
 const wkHeat = H.heatmapHtml(weekly, '2026-11-15', '#0A84FF');
-assert.strictEqual((wkHeat.match(/<i\b/g) || []).length, 84);
+assert.strictEqual((wkHeat.match(/<i\b/g) || []).length, 364);
 assert.ok(wkHeat.includes('<i title="2026-11-10"></i>'), 'rest day in a met week stays neutral');
 assert.ok(wkHeat.includes('<i class="hm-miss" title="2026-11-03"></i>'), 'unticked day inside a missed week shows hm-miss');
 
-// 7. Daily heatmap preserves 84 cells, classifies pre-start vs missed vs done vs future
+// 7. Daily heatmap preserves 364 cells, classifies pre-start vs missed vs done vs future
 const dailyHeat = H.heatmapHtml(dailyHabit, '2026-11-12', '#5CC6A5');
-assert.strictEqual((dailyHeat.match(/<i\b/g) || []).length, 84);
+assert.strictEqual((dailyHeat.match(/<i\b/g) || []).length, 364);
 assert.strictEqual((dailyHeat.match(/hm-on/g) || []).length, 4);
 assert.strictEqual((dailyHeat.match(/hm-miss/g) || []).length, 7);
 assert.strictEqual((dailyHeat.match(/hm-future/g) || []).length, 3); // Fri/Sat/Sun after Thu Nov 12
@@ -178,7 +178,7 @@ const designCss = read('public/design.css');
 assert.ok(designCss.includes('.habit-detail-kpi.tone-miss') && designCss.includes('.habit-hm i.hm-miss'), 'Design themes style habit analytics');
 
 // Verify vm execution cleanly compiles without leaking global pollution
-vm.runInNewContext(read('public/habits.js'), { window: { addEventListener() {} } });
+vm.runInNewContext(read('lib/frontend/habits.js'), { window: { addEventListener() {} } });
 
 async function runBrowserHabitCheck() {
   if (process.env.NEXOS_SKIP_BROWSER === '1') return;

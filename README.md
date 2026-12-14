@@ -4,9 +4,9 @@
 
 NexOS is a web workspace for planning your day and staying focused. It combines a Kanban board, focus timer, habit tracker, notes and analytics with **NexAI**, an assistant powered by Google Gemini that can work with your tasks, habits, focus activity and notes.
 
-**Current source release: 5.3.0.** NexOS 5.3.0 separates the Enterprise shell into a clean three-file modular layout ([`enterprise.html`](public/enterprise.html) renamed from `index-redesign.html`, [`enterprise.css`](public/enterprise.css), and [`enterprise.js`](public/enterprise.js)), introduces a compact single-line Habit composer across Classic and Enterprise desktop/mobile views backed by 5 curated colour presets and an interactive floating HSV/EyeDropper colour picker (`#nexos-habit-color-popover` with non-destructive `NexHabits.syncPaletteUi`), adds since-start habit analytics (`createdKey`) and a clear SVG `Stats`/`Hide` button, simplifies Home/Appearance customisation with Classic accent dots and 0ms `localStorage` pre-paint layout & mobile-nav cache hydration, and bumps Service Worker caching to `nexos-shell-v53` (`?v=5.3.0`).
+**Current source release: 5.4.0.** NexOS 5.4.0 hardens cross-device Focus & security sync, introduces persistent cloud-synced timer settings (`pomodoroPrefs`) so custom durations (`25 / 5 / 10`) survive refreshes and devices, fixes `Session X of 4` cycle syncing & Enterprise fixed desktop sidebar scrolling, expands Habit heatmaps to **52 weeks**, adds security/XSS/concurrency hardening (`lib/server/` + `lib/frontend/`), reorganizes icons into `docs/icons/` and deployment templates into `deploy/`, and bumps Service Worker caching to `nexos-shell-v54` (`?v=5.4.0`).
 
-**Previous release: 5.2.1.** NexOS 5.2.1 introduced a centralised task-based AI model router (`selectRouteForTask()` in `lib/nexai-providers.js`), a `90s` `/api/insights` server cache for automatic dashboard refreshes, per-model/route latency and fallback telemetry, Sign-In visual hierarchy improvements, and **Glass + Dark + Classic** defaults for new users.
+**Previous release: 5.3.0.** NexOS 5.3.0 separated the Enterprise shell into a clean three-file modular layout ([`enterprise.html`](public/enterprise.html), [`enterprise.css`](public/enterprise.css), and [`enterprise.js`](public/enterprise.js)), introduced a compact single-line Habit composer with HSV colour picker, added since-start habit analytics (`createdKey`), and added 0ms boot cache hydration.
 
 **Live demo:** [https://ai-aqit.onrender.com](https://ai-aqit.onrender.com)
 
@@ -105,7 +105,7 @@ NexOS is developed independently, with AI used as a pair-programming tool.
 - Pause a habit (4.3.0): hide it from your day, stats and NexAI without losing its history. Paused habits sit in a "Paused habits" list where you can Resume or delete them. Undo is offered right away.
 - Reorder (4.3.0): move a habit up or down from its edit bar (paused habits keep their place).
 - Compact habit composer & custom colour picker (5.3.0): create habits from a single cohesive row on desktop/laptop (wrapping cleanly down to `320px` phones with `32px` mobile tap targets), pick from 5 curated colours, or open the interactive HSV gradient/hue/`#HEX`/EyeDropper picker popover with live preview sync.
-- Habit details & since-start analytics (4.3.0–5.3.0): the `Stats` button (chart icon) toggles that habit's 12-week heatmap, since-start completed/missed metrics (`createdKey`), worst missed streak, last done, most frequent weekday and start date.
+- Habit details & since-start analytics (4.3.0–5.4.0): the `Stats` button (chart icon) toggles that habit's 52-week heatmap, since-start completed/missed metrics (`createdKey`), worst missed streak, last done, most frequent weekday and start date.
 - Habit reminders (4.3.0): set a time in the edit bar and NexOS sends a push notification at that time if the habit is not done yet ("Keep your 5-day streak going: Read"). It needs notifications turned on in Settings and push configured on the server; it is skipped for paused habits, habits already done today and weekly goals already met, and is only sent within three hours of the chosen time.
 - Habit summary strip (4.2.0): done today, longest current streak, 30-day rate and total check-ins across all habits.
 
@@ -261,7 +261,7 @@ Setup notes:
 | "This origin is not allowed to use the NexOS API." (403) | The page's origin is not in `ALLOWED_ORIGINS` | Add the exact origin, with no path or trailing slash. |
 | The server starts but never reaches MongoDB | Wrong `MONGO_URI`, a database user without access to `nexos`, an IP that is not allowed, or a password with special characters that is not URL-encoded | Check all four in Atlas (Database Access and Network Access) and read the server log for the connection error. |
 | NexAI says it is busy or the quota is used up | The configured Gemini/Gemma models hit rate or daily limits | Wait a moment or configure fallback models in `GEMINI_FALLBACK_MODELS`. |
-| Image generation says it is not configured (`503`) | `CF_ACCOUNT_ID` or `CF_API_TOKEN` is missing | Add `CF_ACCOUNT_ID` and `CF_API_TOKEN` in `.env` or Render Environment (see `render.env.example`). |
+| Image generation says it is not configured (`503`) | `CF_ACCOUNT_ID` or `CF_API_TOKEN` is missing | Add `CF_ACCOUNT_ID` and `CF_API_TOKEN` in `.env` or Render Environment (see `deploy/render.env.example`). |
 | A file is rejected as unsupported or too large | Unsupported type, more than 3 files or more than 6 MB in total | Use PDF, PNG, JPG, WEBP or a text/code file, and export Word files to PDF. |
 | "Background task alerts are not configured on the server yet." | The `VAPID_*` variables are missing | Run `node scripts/generate-vapid-keys.js`, set the three `VAPID_*` variables and redeploy. |
 | The first load takes up to a minute on Render | The free instance was asleep | Wait for it to wake up. |
@@ -270,14 +270,14 @@ Setup notes:
 
 1. Push the project to GitHub.
 2. In Render, choose **New → Blueprint** to use `render.yaml`, or create a **Web Service** with build command `npm install` and start command `npm start`.
-3. Add the environment variables listed above (on an existing Render service, you can use **Environment → Add from .env** with [`render.env.example`](render.env.example) to add the new fallback and Cloudflare keys without overwriting existing secrets).
+3. Add the environment variables listed above (on an existing Render service, you can use **Environment → Add from .env** with [`deploy/render.env.example`](deploy/render.env.example) to add the new fallback and Cloudflare keys without overwriting existing secrets).
 4. After the first deploy, add the Render address to **Authorised JavaScript origins** in Google Cloud Console and to `ALLOWED_ORIGINS`.
 5. Before releasing, run `npm test` on the complete merged project and verify the deployed app in the target desktop and mobile browsers.
 
 ### Other ways to deploy
 
 - **Docker:** `Dockerfile` builds the app on Node 20 Alpine. `docker-compose.yml` runs it on port 3000 with a health check at `/api/health`. It passes only the core variables, so add the `VAPID_*` variables to the file if you want push reminders.
-- **Nginx:** `docker-compose.yml` also defines an optional Nginx service, started with `docker-compose --profile production up` and configured by `nginx.docker.conf`. `nginx.conf` is an example production config for a server with Nginx and Certbot SSL.
+- **Nginx:** `docker-compose.yml` also defines an optional Nginx service, started with `docker-compose --profile production up` and configured by `deploy/nginx.docker.conf`. `deploy/nginx.conf` is an example production config for a server with Nginx and Certbot SSL.
 - **Vercel:** `vercel.json` sends every request to `server.js` through `@vercel/node` and includes the `public` folder.
 
 ---
@@ -306,46 +306,46 @@ AI generation routes (`/ask`, `/quiz`, `/flashcards`, and `/mindmaps/generate`) 
 │   ├── style.css               # Classic base layout and component styles
 │   ├── design.css              # Soft and Glass designs, light/dark tokens
 │   ├── enterprise.css          # Enterprise layout, theme tokens and responsive rules
-│   ├── ui.js                   # Shared UI interactions and Classic controls
+│   ├── app.js                  # Classic tasks, timer, habits, notes, analytics and NexAI
 │   ├── enterprise.js           # Enterprise workspace state, views, Studio, Calendar and NexAI
-│   ├── adaptive.js             # Adaptive workspace profiles, layout customization and Command Center engine
-│   ├── onboarding.js           # Non-blocking Welcome card, Guided Product Tour and Contextual Hints
-│   ├── focus-session.js        # Shared stable Focus session persistence and local-day accounting
-│   ├── app.js                  # Tasks, timer, habits, notes, analytics and NexAI
-│   ├── attach.js               # NexAI attachment-picker/client handling
-│   ├── chat-tasks.js           # Quick-action buttons and undo for NexAI task/habit/note actions
-│   ├── habits.js               # Habit statistics: streaks, best streak, rates, goals (shared by Classic and Enterprise)
-│   ├── derail.js               # Day derailed dialog and guest sample (shared by Classic and Enterprise)
-│   ├── study.js                # Study Studio full-viewport workspace: upload, library, tutor, quiz, cards, mindmap and revision (shared by Classic and Enterprise)
-│   ├── push-client.js          # Browser side of push reminders
 │   ├── sw.js                   # Service worker (app-shell cache)
 │   ├── recover.html            # Recovery Center (Recently deleted)
 │   ├── contact.html            # About & Contact page
 │   ├── privacy.html            # Privacy page
-│   ├── manifest.json           # Web app manifest
-│   ├── favicon.svg
-│   ├── favicon.ico
-│   ├── favicon-16x16.png
-│   ├── favicon-32x32.png
-│   ├── apple-touch-icon.png
-│   ├── nexos-icon-192.png
-│   ├── nexos-icon-512.png
-│   └── nexos-icon-maskable-512.png
+│   └── manifest.json           # Web app manifest
 ├── lib/
-│   ├── attachments.js          # Server-side file validation for NexAI chat
-│   ├── habit-reminders.js      # Which habit reminders are due now (pure, used by the push scheduler)
-│   ├── nexai-reliability.js    # Retry, fallback and auto-continuation helpers for NexAI
-│   ├── nexai-providers.js      # Ordered Gemini/Gemma failover chain, cooldowns & Cloudflare image client
-│   ├── study.js                # Study Studio: PDF/TXT/MD reading, chunking, tutor (whole-material or keyword search), quiz and flashcard routes, models
-│   ├── study-mindmap.js        # Study Studio hierarchical mindmap generator and schema normalizer
-│   ├── study-planner.js        # Study Studio spaced-revision queue, exam planner, .ics export and Google Calendar sync
-│   └── study-reminders.js      # Due Study Studio revision push reminder helpers
+│   ├── frontend/               # Shared browser modules (served at /lib/frontend)
+│   │   ├── adaptive.js         # Adaptive workspace profiles, layout customization and Command Center
+│   │   ├── attach.js           # NexAI attachment-picker/client handling
+│   │   ├── chat-tasks.js       # Quick-action buttons and undo for NexAI actions
+│   │   ├── derail.js           # Day derailed dialog and guest sample
+│   │   ├── focus-session.js    # Shared Focus session persistence and local-day accounting
+│   │   ├── habits.js           # Habit statistics, streaks and 52-week heatmaps
+│   │   ├── onboarding.js       # Welcome card, Guided Product Tour and Contextual Hints
+│   │   ├── push-client.js      # Browser side of push reminders
+│   │   ├── study.js            # Study Studio full-viewport workspace UI
+│   │   ├── ui.js               # Shared UI interactions and Classic controls
+│   │   └── workspace-context.js # Shared time-scoped AI workspace context builder
+│   └── server/                 # Backend Node.js service & helper modules
+│       ├── attachments.js      # Server-side file validation for NexAI chat
+│       ├── habit-reminders.js  # Pure habit reminder due-state evaluator
+│       ├── nexai-reliability.js # Retry, fallback and auto-continuation helpers for NexAI
+│       ├── nexai-providers.js  # Ordered Gemini/Gemma router, cooldowns & Cloudflare image client
+│       ├── study.js            # Study Studio routes, PDF/TXT chunking, tutor, quiz & flashcards
+│       ├── study-mindmap.js    # Study Studio hierarchical mindmap generator and normalizer
+│       ├── study-planner.js    # Study Studio revision queue, exam planner, .ics & Calendar sync
+│       └── study-reminders.js  # Due Study Studio revision push reminder helpers
+├── docs/
+│   ├── icons/                  # App favicons and PWA icons (served at /docs/icons)
+│   └── screenshots/            # Images used in this README
+├── deploy/
+│   ├── nginx.conf              # Example Nginx production config
+│   ├── nginx.docker.conf       # Nginx config used by Docker Compose
+│   └── render.env.example      # Incremental Render environment variables template
 ├── scripts/                    # generate-vapid-keys.js and the regression tests run by npm test
 ├── mds/
 │   ├── API.md                  # API reference
 │   └── ARCHITECTURE.md         # Architecture, security and scaling notes
-├── docs/
-│   └── screenshots/            # Images used in this README
 ├── RELEASE-NOTES/
 │   ├── RELEASE-NOTES NexOS 1.0/
 │   ├── RELEASE-NOTES NexOS 2.0/
@@ -355,9 +355,7 @@ AI generation routes (`/ask`, `/quiz`, `/flashcards`, and `/mindmaps/generate`) 
 ├── server.js                   # Express server: auth, state, chats and Gemini proxy
 ├── render.yaml                 # Render blueprint
 ├── Dockerfile                  # Container image (Node 20 Alpine)
-├── docker-compose.yml          # App container, optional Nginx service
-├── nginx.conf                  # Example Nginx production config
-├── nginx.docker.conf           # Nginx config used by Docker Compose
+└── docker-compose.yml          # App container, optional Nginx service
 ├── vercel.json                 # Vercel routing
 ├── .env.example                # Template for environment variables
 ├── render.env.example          # Incremental Render "Add from .env" template (omits existing secrets)
@@ -569,6 +567,7 @@ One line per release. The linked notes have the details.
 - **5.2.0** — NexAI Multi-Model Failover & Image Generation: Cloudflare Workers AI `@cf/black-forest-labs/flux-1-schnell` image generation (`POST /api/image`) with Classic and Enterprise UI toggles, `/image` command and natural-language detection, safe in-session download/regeneration, and text-only `Chat` history markers; shared `lib/nexai-providers.js` ordered free-tier Gemini/Gemma failover chain (`GEMINI_FALLBACK_MODELS`) with per-model cooldowns, immediate `429`/`404`/`400` failover, and Gemini 4 `thinkingConfig.thinkingLevel` normalization; Enterprise Timeblocking fix preventing `scheduledHour: null` coercion to `00:00`; `render.env.example` incremental import template; and `nexos-shell-v52` Service Worker cache invalidation (`?v=5.2.0`). [Notes](RELEASE-NOTES/RELEASE-NOTES%20NexOS%205.0/RELEASE-NOTES-5.2.0.md)
 - **5.2.1** — Task-Based AI Model Routing, Cost Optimisation & Sign-In Defaults: centralised `selectRouteForTask()` (`fast_lite`, `balanced_chat`, `structured_json`, `reasoning_capable`, `image_gen`) with task-specific `maxOutputTokens`, Gemini 4 `thinkingLevel`, Gemma exclusion for strict JSON/attachments, `90s` `/api/insights` cache for non-interactive dashboard refreshes, per-model/route latency and fallback telemetry, Sign-In primary Google button & secondary guest link hierarchy, Glass + Dark + Classic defaults for new users, and `nexos-shell-v521` Service Worker cache invalidation (`?v=5.2.1`). [Notes](RELEASE-NOTES/RELEASE-NOTES%20NexOS%205.0/RELEASE-NOTES-5.2.1.md)
 - **5.3.0** — Modular Enterprise Shell, Habit Composer & Custom Colour Picker, 0ms Boot Cache: clean 3-file Enterprise split ([`enterprise.html`](public/enterprise.html) renamed from `index-redesign.html`, [`enterprise.css`](public/enterprise.css), [`enterprise.js`](public/enterprise.js) with `/index-redesign.html` `301` redirect); 5-preset palette + non-destructive `NexHabits.syncPaletteUi` + floating HSV gradient/hue/shade/`#HEX`/`EyeDropper` popover (`#nexos-habit-color-popover`); compact single-line Habit composer across Classic & Enterprise (`32px` mobile touch targets, zero horizontal overflow down to `320px`); `Stats`/`Hide` SVG button and `createdKey` since-start analytics; Classic Appearance accent dots, simplified Edit Home live preview with collapsed presets, and 0ms local pre-paint layout & mobile nav boot cache; plus `nexos-shell-v53` Service Worker cache invalidation (`?v=5.3.0`). [Notes](RELEASE-NOTES/RELEASE-NOTES%20NexOS%205.0/RELEASE-NOTES-5.3.0.md)
+- **5.4.0** — Cross-Device Focus Sync, 52-Week Habit Analytics, Fixed Enterprise Sidebar & Clean Architecture: cloud-synced `pomodoroPrefs` preserving user timer durations across refreshes/devices, `Session X of 4` synced with `pomodoroLog` & `Longest Session Streak` clarity, throttled focus-tab state pull (`pullClassicStateOnFocus`), fixed Enterprise desktop sidebar, 52-week Habit heatmaps, comprehensive security/XSS/sync hardening, clean repository structure (`lib/server/`, `lib/frontend/`, `docs/icons/`, `deploy/`), and `nexos-shell-v54` Service Worker cache invalidation (`?v=5.4.0`). [Notes](RELEASE-NOTES/RELEASE-NOTES%20NexOS%205.0/RELEASE-NOTES-5.4.0.md)
 
 ---
 

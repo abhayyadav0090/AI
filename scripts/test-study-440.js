@@ -7,7 +7,7 @@ const path = require('path');
 const http = require('http');
 const express = require('express');
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
-const S = require('../lib/study.js');
+const S = require('../lib/server/study.js');
 
 (async () => {
   // ---- pure helpers
@@ -160,7 +160,7 @@ const S = require('../lib/study.js');
   } finally { server.close(); }
 
   // ---- client and wiring
-  const C = fs.readFileSync(path.join(__dirname, '..', 'public/study.js'), 'utf8'), srv = read('server.js');
+  const C = fs.readFileSync(path.join(__dirname, '..', 'lib/frontend/study.js'), 'utf8'), srv = read('server.js');
   for (const id of ['ns-tab-quiz', 'ns-tab-cards', 'ns-panel-quiz', 'ns-panel-cards']) assert.ok(C.includes(id), id);
   for (const act of ['make-quiz', 'make-cards', 'quiz-next', 'quiz-retry', 'card-known', 'card-again', 'cards-retry']) assert.ok(C.includes("'" + act + "'"), act);
   assert.ok(C.includes('<details class="ns-srcd">') && C.includes('s.excerpt'), 'source chips open their passage');

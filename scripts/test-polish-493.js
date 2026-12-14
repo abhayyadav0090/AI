@@ -11,7 +11,7 @@ const mongoose = require('mongoose');
 
 const ROOT = path.resolve(__dirname, '..');
 const app = require(path.join(ROOT, 'server.js'));
-require(path.join(ROOT, 'public/adaptive.js'));
+require(path.join(ROOT, 'lib/frontend/adaptive.js'));
 const NexAdaptive = globalThis.NexAdaptive;
 
 function findBrowser() {

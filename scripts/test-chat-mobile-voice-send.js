@@ -5,7 +5,7 @@ const path = require('path');
 const read = (p) => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
 
 const classic = read('public/app.js');
-const classicVoice = read('public/ui.js');
+const classicVoice = read('lib/frontend/ui.js');
 const enterprise = read('public/enterprise.js');
 const recover = read('public/recover.html');
 

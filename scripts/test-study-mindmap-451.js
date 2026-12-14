@@ -7,8 +7,8 @@ const path = require('node:path');
 const vm = require('node:vm');
 const express = require('express');
 
-const study = require('../lib/study.js');
-const mindmap = require('../lib/study-mindmap.js');
+const study = require('../lib/server/study.js');
+const mindmap = require('../lib/server/study-mindmap.js');
 
 const ROOT = path.join(__dirname, '..');
 
@@ -209,7 +209,7 @@ function makeMemModels() {
   }
 
   // ── 3) Frontend Study UI & layoutMindmapTree non-overlap verification ──
-  const studyUiSrc = fs.readFileSync(path.join(ROOT, 'public', 'study.js'), 'utf8');
+  const studyUiSrc = fs.readFileSync(path.join(ROOT, 'lib', 'frontend', 'study.js'), 'utf8');
   const ctx = { window: {}, console, Intl, URL, Date, Math, Object, Array, Number, String, Boolean, JSON };
   ctx.window = ctx;
   vm.createContext(ctx);

@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Recently deleted · NexOS</title>
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
-<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
-<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="icon" href="/docs/icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" type="image/png" sizes="32x32" href="/docs/icons/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/docs/icons/favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/docs/icons/apple-touch-icon.png">
 <script>
 (function () {
   try {
@@ -302,7 +302,7 @@
   try { account = await api('GET'); }
   catch (e) { say(e.status === 401 ? 'Please sign in with Google to view your account’s deleted items.' : 'Could not reach your account right now. Check your connection and reload this panel.', 'bad'); }
   if (account) {
-    const now = Date.now(), trash = (Array.isArray(account.trash) ? account.trash : []).filter(e => e && KEY[e.kind] && e.item && Number(e.deletedAt) > now - 30 * 864e5).sort((a, b) => b.deletedAt - a.deletedAt);
+    const now = Date.now(), trash = (Array.isArray(account.trash) ? account.trash : []).filter(e => e && Object.prototype.hasOwnProperty.call(KEY, e.kind) && e.item && Number(e.deletedAt) > now - 30 * 864e5).sort((a, b) => b.deletedAt - a.deletedAt);
     if (trash.length) {
       say(`${trash.length} item${trash.length === 1 ? '' : 's'} deleted in the last 30 days.`, 'good');
       for (const e of trash) {
@@ -319,7 +319,7 @@
   }
 
   // Inspect only known NexOS cache namespaces, rather than parsing every localStorage item.
-  const knownKeys = new Set(['nexos_cache_v2', 'nexos_guest_state_v1', 'nexos_enterprise_guest_v1', 'nexus_enterprise_v2']);
+  const knownKeys = new Set(['nexos_guest_state_v1', 'nexos_enterprise_guest_v1', 'nexos_cache_v2', 'nexus_enterprise_v2']);
   try {
     const last = JSON.parse(localStorage.getItem('nexos_last_user_v1') || 'null');
     const identity = String(last && (last.email || last._id || last.id) || '').trim().toLowerCase();
@@ -376,11 +376,28 @@
     bStatus.className = 'status ' + (cls || '');
   };
 
+  function sanitizePlainJson(val, depth = 0) {
+    if (depth > 24) return undefined;
+    if (val === null || val === undefined) return val;
+    if (typeof val === 'string' || typeof val === 'boolean') return val;
+    if (typeof val === 'number') return Number.isFinite(val) ? val : null;
+    if (Array.isArray(val)) return val.map((x) => sanitizePlainJson(x, depth + 1));
+    if (typeof val === 'object') {
+      const out = {};
+      for (const k of Object.keys(val)) {
+        if (k === '__proto__' || k === 'constructor' || k === 'prototype' || k.startsWith('$')) continue;
+        out[k] = sanitizePlainJson(val[k], depth + 1);
+      }
+      return out;
+    }
+    return undefined;
+  }
+
   function validateAndSanitizeBackup(rawText) {
     if (typeof rawText !== 'string' || !rawText.trim()) throw new Error('Paste backup JSON or select a .json file first.');
     if (rawText.length > 1950000) throw new Error('Backup exceeds the 1.95 MB workspace limit.');
     let parsed;
-    try { parsed = JSON.parse(rawText); } catch (_) { throw new Error('Invalid JSON: the backup file could not be parsed.'); }
+    try { parsed = sanitizePlainJson(JSON.parse(rawText)); } catch (_) { throw new Error('Invalid JSON: the backup file could not be parsed.'); }
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Backup must be a JSON object.');
 
     // Support wrapped `{ nexosBackupVersion, state }`, `/api/state` envelope `{ state }`, or raw Classic/Enterprise workspace JSON.
@@ -482,7 +499,14 @@
     const pomodoroLog = (Array.isArray(src.pomodoroLog) ? src.pomodoroLog : [])
       .filter((l) => l && typeof l === 'object' && /^\d{4}-\d{2}-\d{2}$/.test(String(l.date || '')) && Number.isFinite(Number(l.minutes)) && Number(l.minutes) >= 0 && Number(l.minutes) <= 600)
       .slice(0, 3000)
-      .map((l) => ({ date: String(l.date), minutes: Number(l.minutes), ...(l.taskId ? { taskId: String(l.taskId).slice(0, 80) } : {}) }));
+      .map((l) => ({
+        date: String(l.date),
+        minutes: Number(l.minutes),
+        ...(l.taskId ? { taskId: String(l.taskId).slice(0, 80) } : {}),
+        ...(l.sessionId ? { sessionId: String(l.sessionId).slice(0, 100) } : {}),
+        ...(Number.isFinite(Number(l.updatedAt)) ? { updatedAt: Number(l.updatedAt) } : {}),
+        ...(l.completed ? { completed: true } : {}),
+      }));
 
     const rawStats = (src.pomodoroStats && typeof src.pomodoroStats === 'object' && !Array.isArray(src.pomodoroStats)) ? src.pomodoroStats : {};
     const sanitizeStats = {
@@ -509,7 +533,10 @@
       currentNoteId: notes.some((n) => n.id === src.currentNoteId) ? src.currentNoteId : (notes[0]?.id || null),
       seeded: Boolean(src.seeded),
       ...(src.profile && typeof src.profile === 'object' && !Array.isArray(src.profile) ? { profile: { ...(typeof src.profile.goal === 'string' ? { goal: src.profile.goal.slice(0, 40) } : {}) } } : {}),
-      ...(src.enterpriseWorkspace && typeof src.enterpriseWorkspace === 'object' && !Array.isArray(src.enterpriseWorkspace) ? { enterpriseWorkspace: src.enterpriseWorkspace } : {}),
+      ...(src.activeFocusSession && typeof src.activeFocusSession === 'object' && !Array.isArray(src.activeFocusSession) ? { activeFocusSession: sanitizePlainJson(src.activeFocusSession) } : {}),
+      ...(src.adaptivePrefs && typeof src.adaptivePrefs === 'object' && !Array.isArray(src.adaptivePrefs) ? { adaptivePrefs: sanitizePlainJson(src.adaptivePrefs) } : {}),
+      ...(Array.isArray(src.trash) ? { trash: src.trash.slice(0, 60) } : {}),
+      ...(src.enterpriseWorkspace && typeof src.enterpriseWorkspace === 'object' && !Array.isArray(src.enterpriseWorkspace) ? { enterpriseWorkspace: sanitizePlainJson(src.enterpriseWorkspace) } : {}),
     };
 
     return {
@@ -683,11 +710,32 @@
             continue;
           }
           if (!putRes.ok) throw new Error('Server returned status ' + putRes.status);
+          // Clear stale account local caches so Classic/Enterprise hydrate cleanly from restored server state
+          try {
+            const last = JSON.parse(localStorage.getItem('nexos_last_user_v1') || 'null');
+            const idStr = String(last && (last.email || last._id || last.id) || '').trim().toLowerCase();
+            if (idStr) {
+              let hash = 2166136261;
+              for (let i = 0; i < idStr.length; i++) { hash ^= idStr.charCodeAt(i); hash = Math.imul(hash, 16777619); }
+              const suf = (hash >>> 0).toString(36);
+              ['nexos_cache_v2_user_' + suf, 'nexos_cache_v2_user_' + suf + '_sync_base_v1', 'nexos_pending_sync_v2_user_' + suf, 'nexus_enterprise_v2_user_' + suf].forEach(k => localStorage.removeItem(k));
+            }
+          } catch (_) {}
           if (embedded) parent.postMessage({ type: 'nexos-recover-changed' }, location.origin);
           sayBackup(mode === 'merge' ? 'Backup merged into your NexOS account!' : 'Workspace restored from backup!', 'good');
           return;
         }
         throw new Error('Workspace updated in another tab during restore; try again.');
+      }
+
+      const wasSignedIn = !!localStorage.getItem('nexos_last_user_v1') && localStorage.getItem('nexos_guest_mode_v1') !== '1';
+      if (wasSignedIn) {
+        if (checkRes && checkRes.status === 401) {
+          throw new Error('Your session expired. Sign in again to restore into your account.');
+        }
+        if (!checkRes || !checkRes.ok) {
+          throw new Error('Could not reach your account to restore backup. Please check your connection and try again.');
+        }
       }
 
       // Signed-out / guest local restore fallback

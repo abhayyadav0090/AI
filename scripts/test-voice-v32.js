@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const read = (p) => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
 
-const ui = read('public/ui.js');
+const ui = read('lib/frontend/ui.js');
 const classic = read('public/index.html');
 const app = read('public/app.js');
 const ent = read('public/enterprise.html') + '\n' + read('public/enterprise.css') + '\n' + read('public/enterprise.js');

@@ -283,7 +283,7 @@ async function waitWs(port) {
     await cdp.waitFor('document.readyState === "complete" && typeof toggleSidebar === "function"');
     const reloadedCompact = await cdp.eval(`({ compact: document.body.classList.contains('sidebar-compact'), sbW: Math.round(document.getElementById('sidebar').getBoundingClientRect().width) })`);
     assert.equal(reloadedCompact.compact, true);
-    assert.equal(reloadedCompact.sbW, 76);
+    assert.equal(reloadedCompact.sbW, 64);
 
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 900, height: 800, deviceScaleFactor: 1, mobile: false });
     await cdp.eval(`window.dispatchEvent(new Event('resize'));`);

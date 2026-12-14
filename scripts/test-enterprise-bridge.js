@@ -2,7 +2,7 @@
 const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
-require('../public/focus-session.js');
+require('../lib/frontend/focus-session.js');
 const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'enterprise.js'), 'utf8');
 const start = html.indexOf('function safeEnterpriseStage(value)');
 const end = html.indexOf('function enterpriseLocalKey()', start);

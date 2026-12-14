@@ -6,8 +6,8 @@ const path = require('path');
 const http = require('http');
 const express = require('express');
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
-const S = require('../lib/study.js');
-const C = require('../public/study.js');
+const S = require('../lib/server/study.js');
+const C = require('../lib/frontend/study.js');
 
 // ---- a tiny PDF writer so the test needs no PDF library of its own
 function makePdf(pageTexts) {
@@ -242,18 +242,18 @@ function makePdf(pageTexts) {
 
   // ---- wiring
   const server_ = read('server.js'), classicJs = read('public/app.js'), classic = read('public/index.html'), ent = read('public/enterprise.html') + '\n' + read('public/enterprise.js'), sw = read('public/sw.js');
-  assert.ok(server_.includes("require('./lib/study')") && server_.includes("app.use('/api/study', study.createStudyRouter"), 'the study router is mounted');
+  assert.ok(server_.includes("require('./lib/server/study')") && server_.includes("app.use('/api/study', study.createStudyRouter"), 'the study router is mounted');
   assert.ok(server_.indexOf("app.use('/api/study'") < server_.indexOf("res.status(404).json({ error: 'Not found'"), 'study routes come before the API 404');
   assert.ok(server_.includes("req.path === '/api/study/docs'") && server_.includes("'/complete', '/study'"), 'the study upload skips the small parser, and study routes wait for the database');
   assert.ok(server_.includes('studyUploadLimiter') && /StudyChunk\.deleteMany\(\{ userId: req\.userId \}\)[\s\S]{0,120}StudyDocument\.deleteMany/.test(server_), 'upload has its own limit and deleting the account removes study data');
-  assert.ok(classic.includes('id="nav-study"') && classic.includes('openStudyStudio()') && classic.includes('study.js?v=5.3.0') && classic.indexOf('study.js?v=') < classic.indexOf('app.js?v='), 'Classic retains its dedicated sidebar entry and loads study.js');
+  assert.ok(classic.includes('id="nav-study"') && classic.includes('openStudyStudio()') && classic.includes('study.js?v=5.4.0') && classic.indexOf('study.js?v=') < classic.indexOf('app.js?v='), 'Classic retains its dedicated sidebar entry and loads study.js');
   assert.ok(classicJs.includes('function openStudyStudio') && !classicJs.includes("getElementById('nexos-study-btn')"), 'Classic uses the dedicated sidebar entry without a duplicate Home binding');
-  assert.ok(ent.includes('id="nav-study"') && ent.includes('openStudyStudio()') && ent.includes('function openStudyStudio') && ent.includes('study.js?v=5.3.0'), 'Enterprise retains its dedicated sidebar entry and loads study.js');
-  assert.ok(sw.includes("'/study.js?v=5.3.0'") && sw.includes("'/focus-session.js?v=5.3.0'") && sw.includes("nexos-shell-v53"), 'service worker precaches Study Studio and Focus session helpers');
+  assert.ok(ent.includes('id="nav-study"') && ent.includes('openStudyStudio()') && ent.includes('function openStudyStudio') && ent.includes('study.js?v=5.4.0'), 'Enterprise retains its dedicated sidebar entry and loads study.js');
+  assert.ok(sw.includes("'/lib/frontend/study.js?v=5.4.0'") && sw.includes("'/lib/frontend/focus-session.js?v=5.4.0'") && sw.includes("nexos-shell-v54"), 'service worker precaches Study Studio and Focus session helpers');
   const pkg = JSON.parse(read('package.json')), lock = JSON.parse(read('package-lock.json'));
-  assert.strictEqual(pkg.version, '5.3.0'); assert.strictEqual(lock.version, '5.3.0'); assert.strictEqual(lock.packages[''].version, '5.3.0');
+  assert.strictEqual(pkg.version, '5.4.0'); assert.strictEqual(lock.version, '5.4.0'); assert.strictEqual(lock.packages[''].version, '5.4.0');
   assert.ok(pkg.dependencies['pdfjs-dist'] && lock.packages['node_modules/pdfjs-dist'], 'the PDF reader is a locked dependency');
-  assert.ok(read('README.md').includes('Current source release: 5.3.0'));
+  assert.ok(read('README.md').includes('Current source release: 5.4.0'));
   assert.ok(fs.existsSync(path.join(__dirname, '..', 'RELEASE-NOTES', 'RELEASE-NOTES NexOS 4.0', 'RELEASE-NOTES-4.4.0.md')));
 
   console.log('NexOS 4.1.0 Study Studio checks passed.');

@@ -9,19 +9,19 @@
 <meta name="theme-color" content="#080c14">
 <title>NexOS Enterprise</title>
 <meta name="description" content="NexOS Enterprise: tasks, timeblocking, a focus studio, habits, notes and a Gemini-powered assistant. Shares your data with Classic NexOS.">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
-<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
-<link rel="alternate icon" href="/favicon.ico">
+<link rel="icon" href="/docs/icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" type="image/png" sizes="32x32" href="/docs/icons/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/docs/icons/favicon-16x16.png">
+<link rel="alternate icon" href="/docs/icons/favicon.ico">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@400;600;700;800&display=swap">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet"></noscript>
-<script src="/push-client.js?v=5.3.0" defer></script>
-<script src="/adaptive.js?v=5.3.0" defer></script>
-<script src="/focus-session.js?v=5.3.0" defer></script>
-<script src="/onboarding.js?v=5.3.0" defer></script>
+<script src="/lib/frontend/push-client.js?v=5.4.0" defer></script>
+<script src="/lib/frontend/adaptive.js?v=5.4.0" defer></script>
+<script src="/lib/frontend/focus-session.js?v=5.4.0" defer></script>
+<script src="/lib/frontend/onboarding.js?v=5.4.0" defer></script>
 
 <script data-nexos-boot-script>
 (function(){var r=document.documentElement,W=window,labels = { dashboard: 'Dashboard',kanban:'Kanban Sprint Board',calendar:'Timeblocking Studio',focus:'Deep Focus Studio',habits:'Habit Mastery',notes:'Smart Docs & Notes',analytics:'Executive Analytics',ai:'NexAI Assistant',study:'Study Studio'},sk='nexos_session_view_enterprise_v1';
@@ -49,10 +49,10 @@ document.querySelectorAll('.sidebar-nav .nav-btn,.mob-nav-item').forEach(functio
 if(lv!=='study'){var tg=document.getElementById('pane-'+lv);if(tg){document.querySelectorAll('.view-pane').forEach(function(p){p.classList.toggle('active',p===tg);});r.removeAttribute('data-nexos-boot-view');}}},{once:true});})();
 </script>
 
-<link rel="stylesheet" href="/enterprise.css?v=5.3.0">
+<link rel="stylesheet" href="/enterprise.css?v=5.4.0">
 <script>(()=>{try{var D=document.documentElement,L=localStorage,S=(k,v)=>v&&D.setAttribute('data-'+k,v),t=L.getItem('nexos_enterprise_theme');t={'fluent-dark':'apple-dark','fluent-light':'apple-light','material-dark':'apple-dark','material-light':'apple-light'}[t]||t;if(['apple-dark','apple-light','cyber-aubergine', 'cobalt-lime-dark', 'violet-orchid-dark'].indexOf(t)>-1)S('theme',t);var u=JSON.parse(L.getItem('nexos_last_user_v1')||'null'),k='nexos_adaptive_guest_v1';if(L.getItem('nexos_guest_mode_v1')!=='1'&&u&&(u.email||u._id||u.id)){var s=String(u.email||u._id||u.id).trim().toLowerCase(),h=2166136261;for(var i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);k='nexos_adaptive_user_'+(h>>>0).toString(36);}var cfg=JSON.parse(L.getItem(k)||'null')||{},p=cfg.appearance;if(p){S('density',p.interfaceDensity);S('text-scale',p.textScale&&String(p.textScale));S('reduced-motion',p.reducedMotion&&'1');S('contrast',p.highContrast&&'high');S('accent',p.accentPreset);}}catch(e){}})();</script>
-<link rel="manifest" href="/manifest.json?v=5.3.0">
-<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.json?v=5.4.0">
+<link rel="apple-touch-icon" sizes="180x180" href="/docs/icons/apple-touch-icon.png">
 </head>
 <body>
 
@@ -586,7 +586,7 @@ if(lv!=='study'){var tg=document.getElementById('pane-'+lv);if(tg){document.quer
                 <strong id="focus-stat-sessions" style="font-family:var(--font-mono)">0</strong>
               </div>
               <div style="display:flex;justify-content:space-between">
-                <span style="color:var(--text-secondary)">Longest Streak:</span>
+                <span style="color:var(--text-secondary)">Longest Session Streak:</span>
                 <strong id="focus-stat-streak" style="font-family:var(--font-mono)">0 sessions</strong>
               </div>
             </div>
@@ -649,10 +649,10 @@ if(lv!=='study'){var tg=document.getElementById('pane-'+lv);if(tg){document.quer
 
         <div class="habit-matrix-list" id="habits-list-container"></div>
 
-        <!-- 12-Week Heatmap -->
+        <!-- 52-Week Heatmap -->
         <div class="heatmap-container">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
-            <h3 style="font-family:var(--font-display);font-size:16px;font-weight:700">Annual Activity & Habit Heatmap (Last 12 Weeks)</h3>
+            <h3 style="font-family:var(--font-display);font-size:16px;font-weight:700">Annual Activity & Habit Heatmap (Last 52 Weeks)</h3>
             <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-muted)">
               <span>Less</span>
               <span class="heatmap-cell"></span>
@@ -1481,12 +1481,12 @@ if(lv!=='study'){var tg=document.getElementById('pane-'+lv);if(tg){document.quer
   </button>
 </nav>
 <script>(function(){try{var p=window.__nexBootAp,n=document.getElementById('mobile-bottom-nav'),mp=p&&p.navigation&&p.navigation.mobilePrimary;if(!n||!mp)return;var l={dashboard:'Home⬡',kanban:'Kanban▦',calendar:'Plan◷',focus:'Focus◎',study:'Study❖',habits:'Habits◈',notes:'Notes◧',analytics:'Stats◬',ai:'NexAI✦'},s=[],c=document.documentElement.dataset.nexosBootView||'dashboard',m={},bs=n.querySelectorAll('.mob-nav-item');mp.forEach(function(v){l[v]&&s.length<4&&s.indexOf(v)<0&&s.push(v);});if(!s.length)return;bs.forEach(function(b){m[b.dataset.view]=b;b.style.display='none';});s.forEach(function(v,i){var b=m[v]||bs[0].cloneNode(1),t=l[v];b.classList.toggle('active',c===v);b.dataset.view=v;b.style.cssText='order:'+i;b.firstElementChild.textContent=t.slice(-1);b.lastElementChild.textContent=t.slice(0,-1);b.onclick=v==='study'?function(){openStudyStudio();}:function(){switchNexusView(v);};b.parentNode||n.insertBefore(b,m.more);});m.more&&(m.more.style.cssText='order:9');}catch(e){}})();</script>
-<script src="attach.js?v=5.3.0" defer></script>
-<script src="chat-tasks.js?v=5.3.0" defer></script>
-<script src="habits.js?v=5.3.0" defer></script>
-<script src="/workspace-context.js?v=5.3.0" defer></script>
-<script src="derail.js?v=5.3.0" defer></script>
-<script src="study.js?v=5.3.0" defer></script>
-<script src="/enterprise.js?v=5.3.0" defer></script>
+<script src="/lib/frontend/attach.js?v=5.4.0" defer></script>
+<script src="/lib/frontend/chat-tasks.js?v=5.4.0" defer></script>
+<script src="/lib/frontend/habits.js?v=5.4.0" defer></script>
+<script src="/lib/frontend/workspace-context.js?v=5.4.0" defer></script>
+<script src="/lib/frontend/derail.js?v=5.4.0" defer></script>
+<script src="/lib/frontend/study.js?v=5.4.0" defer></script>
+<script src="/enterprise.js?v=5.4.0" defer></script>
 </body>
 </html>

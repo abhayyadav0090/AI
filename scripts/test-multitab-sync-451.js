@@ -7,7 +7,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const jwt = require('jsonwebtoken');
 const mongoose = require('mongoose');
-require('../public/focus-session.js');
+require('../lib/frontend/focus-session.js');
 
 const ROOT = path.join(__dirname, '..');
 

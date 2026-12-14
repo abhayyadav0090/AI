@@ -8,8 +8,8 @@ const vm = require('node:vm');
 const jwt = require('jsonwebtoken');
 const mongoose = require('mongoose');
 
-const R = require('../lib/nexai-reliability.js');
-const T = require('../public/chat-tasks.js');
+const R = require('../lib/server/nexai-reliability.js');
+const T = require('../lib/frontend/chat-tasks.js');
 const ROOT = path.join(__dirname, '..');
 
 function makeQuery(doc) {

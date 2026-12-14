@@ -2,7 +2,7 @@ const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
-const T = require('../public/chat-tasks.js');
+const T = require('../lib/frontend/chat-tasks.js');
 
 const habits = 'Try these habits:\n- Drink water every morning\n- Walk 20 minutes\n- Read before bed';
 const count = (s) => T.extract(s).length;

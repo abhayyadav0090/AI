@@ -1,6 +1,6 @@
 # NexOS — Backend API Reference
 
-Updated for NexOS 5.3.0. Base URL: `http://localhost:3000` (dev) · `https://yourdomain.com` (prod).
+Updated for NexOS 5.4.0. Base URL: `http://localhost:3000` (dev) · `https://yourdomain.com` (prod).
 
 Responses use `Content-Type: application/json` unless noted (for example SSE streams or `.ics` downloads).
 
@@ -179,7 +179,7 @@ Requires `aiLimiter` + `aiDailyLimiter`. Body: `{ "count"?, "level"? ("easy"|"me
 - `/flashcards`: clamps `count` `5..20` (default `10`), returns `{ "cards": [{ "front", "back", "source" }] }`.
 - **Errors:** `400 NO_CONTEXT` (`< 300` chars material), `404 NO_CONTEXT` / `NOT_FOUND`, `502 AI_ERROR`.
 
-### Mindmaps (`lib/study-mindmap.js`)
+### Mindmaps (`lib/server/study-mindmap.js`)
 
 #### `GET /api/study/mindmaps`
 Lists up to `40` saved mindmaps newest first: `{ "mindmaps": [{ "id", "title", "topic", "sourceTitle", "documentId", "nodeCount", "updatedAt" }] }`.
@@ -201,7 +201,7 @@ Updates `title`, `root`, and/or `topic` (`400` / `404`). Returns `{ "mindmap": {
 #### `DELETE /api/study/mindmaps/:id`
 Deletes mindmap and returns `{ "ok": boolean }` (`404` if invalid hex ID).
 
-### Spaced Revision & Exam Planner (`lib/study-planner.js`)
+### Spaced Revision & Exam Planner (`lib/server/study-planner.js`)
 
 #### `GET /api/study/reviews`
 Lists up to 300 review items ordered by `dueAt`: `{ "items": [{ "id", "topic", "prompt", "answer", "dueAt", "intervalDays", "repetitions", "lastRating", "lastReviewedAt", "documentId", "sourcePage" }], "due": number, "total": number, "nextDueAt": date | null }`.
@@ -239,7 +239,7 @@ Syncs scheduled blocks into Google Calendar (`privateExtendedProperty: nexosPlan
 #### `DELETE /api/study/plans/:id`
 Deletes the exam plan (and attempts Google Calendar cleanup if connected) and returns `{ "ok": true }`, or `404`.
 
-### Google Calendar OAuth (`lib/study-planner.js`)
+### Google Calendar OAuth (`lib/server/study-planner.js`)
 
 #### `GET /api/study/calendar/status`
 Requires login (`Cache-Control: private, no-store`). Returns `{ "connected": boolean, "configured": boolean }`.

@@ -14,9 +14,9 @@ const mongoose = require('mongoose');
 const jwt = require('jsonwebtoken');
 
 const ROOT = path.resolve(__dirname, '..');
-const habitsLib = require('../public/habits.js');
-require('../public/focus-session.js');
-const ctxLib = require('../public/workspace-context.js');
+const habitsLib = require('../lib/frontend/habits.js');
+require('../lib/frontend/focus-session.js');
+const ctxLib = require('../lib/frontend/workspace-context.js');
 
 function findBrowser() {
   for (const p of [
@@ -596,7 +596,14 @@ function daysAgoMs(todayDateIso, daysBack, hh = 10, mm = 0, tzOffsetMinutes = 33
       }
       let rel = reqUrl.pathname === '/' || reqUrl.pathname === '/classic' || reqUrl.pathname === '/classic/' ? '/index.html'
         : (reqUrl.pathname === '/enterprise' || reqUrl.pathname === '/redesign' ? '/enterprise.html' : reqUrl.pathname);
-      const fp = path.join(ROOT, 'public', rel.replace(/^\/+/, ''));
+      const cleanRel = rel.replace(/^\/+/, '');
+      const fp = cleanRel.startsWith('lib/frontend/')
+        ? path.join(ROOT, cleanRel)
+        : cleanRel.startsWith('docs/icons/')
+          ? path.join(ROOT, cleanRel)
+          : cleanRel === 'favicon.ico'
+            ? path.join(ROOT, 'docs', 'icons', 'favicon.ico')
+            : path.join(ROOT, 'public', cleanRel);
       if (fs.existsSync(fp) && fs.statSync(fp).isFile()) {
         const ext = path.extname(fp).toLowerCase();
         const mime = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' }[ext] || 'application/octet-stream';

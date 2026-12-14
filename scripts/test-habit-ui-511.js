@@ -1,7 +1,7 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
-const NexHabits = require('../public/habits.js');
+const NexHabits = require('../lib/frontend/habits.js');
 
 const read = (file) => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
 const today = '2026-12-01';

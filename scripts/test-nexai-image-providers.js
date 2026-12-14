@@ -9,7 +9,7 @@ const jwt = require('jsonwebtoken');
 const mongoose = require('mongoose');
 
 const root = path.join(__dirname, '..');
-const providers = require(path.join(root, 'lib', 'nexai-providers.js'));
+const providers = require(path.join(root, 'lib', 'server', 'nexai-providers.js'));
 
 const SAMPLE_JPEG_B64 = Buffer.from([
   0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01,
@@ -423,20 +423,20 @@ function runFrontendContractTests() {
   const appJs = fs.readFileSync(path.join(root, 'public', 'app.js'), 'utf8');
   const entHtml = fs.readFileSync(path.join(root, 'public', 'enterprise.html'), 'utf8');
   const envExample = fs.readFileSync(path.join(root, '.env.example'), 'utf8');
-  const renderEnvExample = fs.readFileSync(path.join(root, 'render.env.example'), 'utf8');
+  const renderEnvExample = fs.readFileSync(path.join(root, 'deploy', 'render.env.example'), 'utf8');
   const apiDoc = fs.readFileSync(path.join(root, 'mds', 'API.md'), 'utf8');
   const archDoc = fs.readFileSync(path.join(root, 'mds', 'ARCHITECTURE.md'), 'utf8');
   const pkgJson = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 
   // HTML + JS syntax & UI hooks
-  assert.equal(pkgJson.version, '5.3.0');
+  assert.equal(pkgJson.version, '5.4.0');
   assert.ok(indexHtml.includes('id="chat-image-mode-btn"'), 'Classic UI includes image generation toggle button');
   assert.ok(entHtml.includes('id="ai-image-mode-btn"'), 'Enterprise full view includes image generation toggle button');
   assert.ok(entHtml.includes('id="floating-image-mode-btn"'), 'Enterprise copilot drawer includes image generation toggle button');
   assert.ok(envExample.includes('GEMINI_FALLBACK_MODELS') && envExample.includes('CF_ACCOUNT_ID') && envExample.includes('CF_API_TOKEN'));
   assert.ok(renderEnvExample.includes('GEMINI_FALLBACK_MODELS') && renderEnvExample.includes('gemma-4-31b-it'));
-  assert.ok(apiDoc.includes('POST /api/image') && apiDoc.includes('GEMINI_FALLBACK_MODELS') && apiDoc.includes('5.3.0'));
-  assert.ok(archDoc.includes('Cloudflare Workers AI') && archDoc.includes('lib/nexai-providers.js') && archDoc.includes('5.3.0'));
+  assert.ok(apiDoc.includes('POST /api/image') && apiDoc.includes('GEMINI_FALLBACK_MODELS') && apiDoc.includes('5.4.0'));
+  assert.ok(archDoc.includes('Cloudflare Workers AI') && archDoc.includes('lib/server/nexai-providers.js') && archDoc.includes('5.4.0'));
 
   // Parse inline Enterprise script and Classic app.js cleanly
   new vm.Script(appJs, { filename: 'public/app.js' });

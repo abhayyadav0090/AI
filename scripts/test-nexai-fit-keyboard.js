@@ -3,7 +3,7 @@ const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const read = (p) => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
-const ui = read('public/ui.js');
+const ui = read('lib/frontend/ui.js');
 const ent = read('public/enterprise.css') + '\n' + read('public/enterprise.js');
 
 // Keyboard: both voice paths release focus first, block the keyboard while listening, and let go only after a short delay or a tap.

@@ -6,19 +6,19 @@
 <title>NexOS</title>
 <meta name="description" content="NexOS is an AI productivity workspace with tasks, a focus timer, habits and notes.">
 <meta name="color-scheme" content="light dark">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
-<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
-<link rel="alternate icon" href="/favicon.ico">
-<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="icon" href="/docs/icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" type="image/png" sizes="32x32" href="/docs/icons/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/docs/icons/favicon-16x16.png">
+<link rel="alternate icon" href="/docs/icons/favicon.ico">
+<link rel="apple-touch-icon" sizes="180x180" href="/docs/icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap">
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="style.css?v=5.3.0">
-<link rel="stylesheet" href="design.css?v=5.3.0">
-<link rel="manifest" href="manifest.json?v=5.3.0">
+<link rel="stylesheet" href="style.css?v=5.4.0">
+<link rel="stylesheet" href="design.css?v=5.4.0">
+<link rel="manifest" href="manifest.json?v=5.4.0">
 <meta name="theme-color" content="#000000">
 <script data-nexos-boot-script>
   /* Apply saved design, theme and session-reload view restoration before first paint. */
@@ -115,8 +115,8 @@
           var allowedW = { tasks: 1, pomodoro: 1, habits: 1, notes: 1 }, hSet = {}, wsCss = '';
           (Array.isArray(ws.hiddenWidgets) ? ws.hiddenWidgets : []).forEach(function (w) { hSet[w] = 1; });
           ws.widgets.forEach(function (w, idx) {
-            if (!allowedW[w]) return;
-            wsCss += '#classic-dashboard-widgets .widget[data-widget="' + w + '"]{order:' + idx + (hSet[w] ? ';display:none!important' : '') + ';}';
+            if (!Object.prototype.hasOwnProperty.call(allowedW, w)) return;
+            wsCss += '#classic-dashboard-widgets .widget[data-widget="' + w + '"]{order:' + idx + (Object.prototype.hasOwnProperty.call(hSet, w) ? ';display:none!important' : '') + ';}';
             var sz = ws.widgetSizes && ws.widgetSizes[w];
             if (sz === 'wide') wsCss += '@media(min-width:901px){#classic-dashboard-widgets .widget[data-widget="' + w + '"]{grid-column:1 / -1;}}';
             else if (sz === 'compact') wsCss += '#classic-dashboard-widgets .widget[data-widget="' + w + '"] .dash-list>*:nth-child(n+3){display:none;}';
@@ -297,7 +297,7 @@
           if (!ap || !nav || !ap.navigation || !Array.isArray(ap.navigation.mobilePrimary)) return;
           var m = { dashboard: ['Home', 'home', 'dashboard'], kanban: ['Tasks', 'board', 'kanban'], focus: ['Focus', 'timer', 'pomodoro'], habits: ['Habits', 'check', 'habits'], notes: ['Notes', 'note', 'notes'], analytics: ['Insights', 'chart', 'analytics'], study: ['Study Studio', 'book', 'study'], ai: ['NexAI', 'sparkle', 'ai'] };
           var s = [];
-          ap.navigation.mobilePrimary.forEach(function (v) { if (m[v] && s.length < 4 && s.indexOf(v) < 0) s.push(v); });
+          ap.navigation.mobilePrimary.forEach(function (v) { if (Object.prototype.hasOwnProperty.call(m, v) && s.length < 4 && s.indexOf(v) < 0) s.push(v); });
           if (!s.length) return;
           var cur = document.documentElement.getAttribute('data-nexos-boot-view') || 'dashboard';
           var inMore = s.every(function (v) { return m[v][2] !== cur; });
@@ -574,7 +574,7 @@
               <div class="pomo-stat-value" id="pomo-sessions-today">0</div>
             </div>
             <div class="pomo-stat-card">
-              <div class="pomo-stat-label">Longest Streak</div>
+              <div class="pomo-stat-label" title="Most consecutive focus sessions completed">Longest Session Streak</div>
               <div class="pomo-stat-value" id="pomo-longest">0</div>
             </div>
             <div class="pomo-settings">
@@ -621,7 +621,7 @@
         </div>
 
         <div class="heatmap-section">
-          <h3>Activity Heatmap (Last 12 Weeks)</h3>
+          <h3>Activity Heatmap (Last 52 Weeks)</h3>
           <div class="heatmap-grid" id="heatmap-grid"></div>
           <div class="heatmap-legend">
             <span>Less</span>
@@ -1289,17 +1289,17 @@
 </div>
 
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<script src="push-client.js?v=5.3.0" defer></script>
-<script src="attach.js?v=5.3.0" defer></script>
-<script src="chat-tasks.js?v=5.3.0" defer></script>
-<script src="habits.js?v=5.3.0" defer></script>
-<script src="derail.js?v=5.3.0" defer></script>
-<script src="study.js?v=5.3.0" defer></script>
-<script src="adaptive.js?v=5.3.0" defer></script>
-<script src="focus-session.js?v=5.3.0" defer></script>
-<script src="workspace-context.js?v=5.3.0" defer></script>
-<script src="onboarding.js?v=5.3.0" defer></script>
-<script src="app.js?v=5.3.0" defer></script>
-<script src="ui.js?v=5.3.0" defer></script>
+<script src="/lib/frontend/push-client.js?v=5.4.0" defer></script>
+<script src="/lib/frontend/attach.js?v=5.4.0" defer></script>
+<script src="/lib/frontend/chat-tasks.js?v=5.4.0" defer></script>
+<script src="/lib/frontend/habits.js?v=5.4.0" defer></script>
+<script src="/lib/frontend/derail.js?v=5.4.0" defer></script>
+<script src="/lib/frontend/study.js?v=5.4.0" defer></script>
+<script src="/lib/frontend/adaptive.js?v=5.4.0" defer></script>
+<script src="/lib/frontend/focus-session.js?v=5.4.0" defer></script>
+<script src="/lib/frontend/workspace-context.js?v=5.4.0" defer></script>
+<script src="/lib/frontend/onboarding.js?v=5.4.0" defer></script>
+<script src="app.js?v=5.4.0" defer></script>
+<script src="/lib/frontend/ui.js?v=5.4.0" defer></script>
 </body>
 </html>

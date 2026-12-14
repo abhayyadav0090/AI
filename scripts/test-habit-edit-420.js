@@ -54,7 +54,7 @@ for (const enterprise of [false, true]) {
 // wiring
 const classic = read('public/app.js'), ent = read('public/enterprise.css') + '\n' + read('public/enterprise.js');
 assert.ok(classic.includes('onclick="startEditHabit(\'${h.id}\')"') && classic.includes("editingHabitId === h.id ? habitEditBar(h)"), 'Classic edit button and bar');
-assert.ok(ent.includes('onclick="startEditHabit(\'${h.id}\')"') && ent.includes("editingHabitId === h.id ? habitEditBar(h)"), 'Enterprise edit button and bar');
+assert.ok(/onclick="startEditHabit\('\$\{(?:h\.id|hid)\}'\)"/.test(ent) && ent.includes("editingHabitId === h.id ? habitEditBar(h)"), 'Enterprise edit button and bar');
 assert.ok(read('public/style.css').includes('.habit-edit-btn') && ent.includes('.habit-edit-bar'), 'styles');
 assert.ok(classic.includes('if (editingHabitId === id) editingHabitId = null;') && ent.includes('if (editingHabitId === id) editingHabitId = null;'), 'deleting a habit closes its edit bar');
 assert.ok(read('public/recover.html').length > 1000);

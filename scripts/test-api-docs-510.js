@@ -5,9 +5,9 @@ const path = require('node:path');
 const read = name => fs.readFileSync(path.join(__dirname, '..', name), 'utf8');
 const readme = read('README.md');
 const api = read('mds/API.md');
-const docs = read('lib/study.js');
-const mindmaps = read('lib/study-mindmap.js');
-const planner = read('lib/study-planner.js');
+const docs = read('lib/server/study.js');
+const mindmaps = read('lib/server/study-mindmap.js');
+const planner = read('lib/server/study-planner.js');
 const routeChecks = [
   [docs, "router.get('/docs'", 'GET /api/study/docs'],
   [docs, "router.post('/docs'", 'POST /api/study/docs'],

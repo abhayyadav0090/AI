@@ -1,33 +1,33 @@
 /* NexOS service worker: instant cached app-shell startup plus task-reminder push notifications. */
-const CACHE = 'nexos-shell-v53';
+const CACHE = 'nexos-shell-v54';
 const PRECACHE_URLS = [
   '/',
   '/enterprise',
-  '/enterprise.css?v=5.3.0',
-  '/enterprise.js?v=5.3.0',
-  '/style.css?v=5.3.0',
-  '/design.css?v=5.3.0',
-  '/push-client.js?v=5.3.0',
-  '/adaptive.js?v=5.3.0',
-  '/focus-session.js?v=5.3.0',
-  '/onboarding.js?v=5.3.0',
-  '/attach.js?v=5.3.0',
-  '/chat-tasks.js?v=5.3.0',
-  '/habits.js?v=5.3.0',
-  '/workspace-context.js?v=5.3.0',
-  '/derail.js?v=5.3.0',
-  '/study.js?v=5.3.0',
-  '/app.js?v=5.3.0',
-  '/ui.js?v=5.3.0',
-  '/manifest.json?v=5.3.0',
-  '/favicon.svg',
-  '/favicon.ico',
-  '/favicon-16x16.png',
-  '/favicon-32x32.png',
-  '/apple-touch-icon.png',
-  '/nexos-icon-192.png',
-  '/nexos-icon-512.png',
-  '/nexos-icon-maskable-512.png',
+  '/enterprise.css?v=5.4.0',
+  '/enterprise.js?v=5.4.0',
+  '/style.css?v=5.4.0',
+  '/design.css?v=5.4.0',
+  '/lib/frontend/push-client.js?v=5.4.0',
+  '/lib/frontend/adaptive.js?v=5.4.0',
+  '/lib/frontend/focus-session.js?v=5.4.0',
+  '/lib/frontend/onboarding.js?v=5.4.0',
+  '/lib/frontend/attach.js?v=5.4.0',
+  '/lib/frontend/chat-tasks.js?v=5.4.0',
+  '/lib/frontend/habits.js?v=5.4.0',
+  '/lib/frontend/workspace-context.js?v=5.4.0',
+  '/lib/frontend/derail.js?v=5.4.0',
+  '/lib/frontend/study.js?v=5.4.0',
+  '/app.js?v=5.4.0',
+  '/lib/frontend/ui.js?v=5.4.0',
+  '/manifest.json?v=5.4.0',
+  '/docs/icons/favicon.svg',
+  '/docs/icons/favicon.ico',
+  '/docs/icons/favicon-16x16.png',
+  '/docs/icons/favicon-32x32.png',
+  '/docs/icons/apple-touch-icon.png',
+  '/docs/icons/nexos-icon-192.png',
+  '/docs/icons/nexos-icon-512.png',
+  '/docs/icons/nexos-icon-maskable-512.png',
 ];
 const APP_SHELL_ROUTES = new Set(['/', '/classic', '/classic/', '/enterprise', '/enterprise/', '/enterprise.html']);
 const CACHE_FIRST_ASSETS = new Set(PRECACHE_URLS.filter((url) => url !== '/' && url !== '/enterprise'));
@@ -111,14 +111,14 @@ self.addEventListener('push', (event) => {
   let data = {}; try { data = event.data ? event.data.json() : {}; } catch (_) {}
   const title = typeof data.title === 'string' ? data.title : 'NexOS reminder';
   const body = typeof data.body === 'string' ? data.body : 'You have an update in NexOS.';
-  const target = typeof data.url === 'string' && data.url.startsWith('/') ? data.url : '/';
-  event.waitUntil(self.registration.showNotification(title, { body, icon: '/nexos-icon-192.png', badge: '/nexos-icon-192.png', tag: typeof data.tag === 'string' ? data.tag : 'nexos-notification', data: { url: target, taskId: data.taskId || null }, renotify: false }));
+  const target = typeof data.url === 'string' && /^\/(?!\/)/.test(data.url) ? data.url : '/';
+  event.waitUntil(self.registration.showNotification(title, { body, icon: '/docs/icons/nexos-icon-192.png', badge: '/docs/icons/nexos-icon-192.png', tag: typeof data.tag === 'string' ? data.tag : 'nexos-notification', data: { url: target, taskId: data.taskId || null }, renotify: false }));
 });
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const relativeUrl = event.notification.data && event.notification.data.url;
-  const target = new URL(typeof relativeUrl === 'string' && relativeUrl.startsWith('/') ? relativeUrl : '/', self.location.origin).href;
+  const target = new URL(typeof relativeUrl === 'string' && /^\/(?!\/)/.test(relativeUrl) ? relativeUrl : '/', self.location.origin).href;
   event.waitUntil((async () => {
     const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     for (const client of windows) {

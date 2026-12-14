@@ -493,15 +493,16 @@ function renderDashboard() {
         const isDone = !!(h.checks && h.checks[d0]);
         const st = window.NexHabits ? window.NexHabits.stats(h, d0) : { current: h.streak || 0, mode: 'day' };
         const unit = st.mode === 'week' ? 'w' : 'd';
+        const hid = safeEnterpriseAttrId(h.id);
         return `
           <div class="dash-habit-row">
             <span class="dash-habit-name ${isDone ? 'done' : ''}">
-              <span class="habit-color-indicator" style="background:${h.color || 'var(--accent-primary)'}"></span>
+              <span class="habit-color-indicator" style="background:${safeEnterpriseColor(h.color)}"></span>
               ${escapeHtml(h.name)}
             </span>
             <div style="display:flex;align-items:center;gap:10px">
               <span class="streak-pill">🔥 ${st.current}${unit}</span>
-              <button type="button" class="habit-day-check-btn ${isDone ? 'checked' : ''}" aria-pressed="${isDone ? 'true' : 'false'}" aria-label="${escapeHtml(h.name)}: done today" onclick="toggleHabitCheck('${h.id}', '${d0}')">✓</button>
+              <button type="button" class="habit-day-check-btn ${isDone ? 'checked' : ''}" aria-pressed="${isDone ? 'true' : 'false'}" aria-label="${escapeHtml(h.name)}: done today" onclick="toggleHabitCheck('${escapeHtml(hid)}', '${d0}')">✓</button>
             </div>
           </div>
         `;
@@ -684,46 +685,52 @@ function renderKanban() {
   const td = today();
   const q = kanbanSearchFilter.trim().toLowerCase();
   const tagQ = q.startsWith('#') ? q.slice(1) : q;
+  const buckets = { todo: [], inprogress: [], review: [], done: [] };
+  for (let i = 0; i < state.tasks.length; i++) {
+    const t = state.tasks[i];
+    if (!t || !buckets[t.stage]) continue;
+    if (kanbanPriorityFilter === 'overdue') {
+      if (t.stage === 'done' || !t.due || t.due >= td) continue;
+    } else if (kanbanPriorityFilter !== 'all' && t.priority !== kanbanPriorityFilter) {
+      continue;
+    }
+    if (q) {
+      const titleHit = (t.title || '').toLowerCase().includes(q);
+      const descHit = !titleHit && (t.desc || '').toLowerCase().includes(q);
+      const tagHit = !titleHit && !descHit && tagQ && Array.isArray(t.tags)
+        && t.tags.some(tg => String(tg || '').toLowerCase().includes(tagQ) || ('#' + String(tg || '').toLowerCase()).includes(q));
+      if (!titleHit && !descHit && !tagHit) continue;
+    }
+    buckets[t.stage].push(t);
+  }
   let visibleCount = 0;
   stages.forEach(stage => {
     const col = document.getElementById('col-cards-' + stage);
     const countEl = document.getElementById('count-' + stage);
     if (!col) return;
-
-    let tasks = state.tasks.filter(t => t.stage === stage);
-    if (kanbanPriorityFilter === 'overdue') {
-      tasks = tasks.filter(t => t.stage !== 'done' && t.due && t.due < td);
-    } else if (kanbanPriorityFilter !== 'all') {
-      tasks = tasks.filter(t => t.priority === kanbanPriorityFilter);
-    }
-    if (q) {
-      tasks = tasks.filter(t =>
-        (t.title || '').toLowerCase().includes(q)
-        || (t.desc || '').toLowerCase().includes(q)
-        || (tagQ && Array.isArray(t.tags) && t.tags.some(tg => String(tg || '').toLowerCase().includes(tagQ) || ('#' + String(tg || '').toLowerCase()).includes(q)))
-      );
-    }
-
+    const tasks = buckets[stage];
     visibleCount += tasks.length;
     if (countEl) countEl.textContent = tasks.length;
     const stabCnt = document.getElementById('ent-kstab-' + stage);
     if (stabCnt) stabCnt.textContent = tasks.length;
-    col.innerHTML = tasks.map(t => {
+    const html = tasks.map(t => {
       const dueStatus = t.due ? (t.due < td ? 'overdue' : t.due === td ? 'today' : '') : '';
       const subtasks = t.subtasks || [];
       const subDone = subtasks.filter(s => s.done).length;
       const pct = subtasks.length ? Math.round((subDone / subtasks.length) * 100) : 0;
       const tags = t.tags || [];
-
+      const tid = safeEnterpriseAttrId(t.id);
+      const prio = ['low', 'medium', 'high'].includes(t.priority) ? t.priority : 'medium';
+      const dueSafe = t.due ? escapeHtml(t.due) : '';
       return `
-        <div class="task-card" draggable="true" ondragstart="handleTaskDragStart(event, '${t.id}')" ondragend="handleTaskDragEnd(event)" onclick="openTaskEditorModal('${t.id}')">
+        <div class="task-card" draggable="true" ondragstart="handleTaskDragStart(event, '${tid}')" ondragend="handleTaskDragEnd(event)" onclick="openTaskEditorModal('${tid}')">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px">
-            <span class="priority-badge ${t.priority}">${t.priority}</span>
+            <span class="priority-badge ${prio}">${prio}</span>
             <div class="task-card-actions" onclick="event.stopPropagation()">
-              ${t.stage !== 'done' ? `<button class="task-action-icon-btn" onclick="focusOnTask('${t.id}')" title="Start focus on this task" aria-label="Start focus on ${escapeHtml(t.title)}">\u25B6</button>` : ''}
-              <button class="task-action-icon-btn" onclick="moveTaskStage('${t.id}', -1)" title="Move Back" aria-label="Move ${escapeHtml(t.title)} back" ${t.stage === 'todo' ? 'disabled' : ''}>←</button>
-              <button class="task-action-icon-btn" onclick="moveTaskStage('${t.id}', 1)" title="Move Forward" aria-label="Move ${escapeHtml(t.title)} forward" ${t.stage === 'done' ? 'disabled' : ''}>→</button>
-              <button class="task-action-icon-btn" onclick="deleteTask('${t.id}')" title="Delete" aria-label="Delete ${escapeHtml(t.title)}">✕</button>
+              ${t.stage !== 'done' ? `<button class="task-action-icon-btn" onclick="focusOnTask('${tid}')" title="Start focus on this task" aria-label="Start focus on ${escapeHtml(t.title)}">\u25B6</button>` : ''}
+              <button class="task-action-icon-btn" onclick="moveTaskStage('${tid}', -1)" title="Move Back" aria-label="Move ${escapeHtml(t.title)} back" ${t.stage === 'todo' ? 'disabled' : ''}>←</button>
+              <button class="task-action-icon-btn" onclick="moveTaskStage('${tid}', 1)" title="Move Forward" aria-label="Move ${escapeHtml(t.title)} forward" ${t.stage === 'done' ? 'disabled' : ''}>→</button>
+              <button class="task-action-icon-btn" onclick="deleteTask('${tid}')" title="Delete" aria-label="Delete ${escapeHtml(t.title)}">✕</button>
             </div>
           </div>
           <div class="task-card-title">${escapeHtml(t.title)}</div>
@@ -738,7 +745,7 @@ function renderKanban() {
               </div>
               ${subtasks.map((st, sIdx) => `
                 <div style="display:flex;align-items:center;gap:6px;margin:2px 0">
-                  <input type="checkbox" ${st.done ? 'checked' : ''} onclick="toggleInlineSubtask('${t.id}', ${sIdx})">
+                  <input type="checkbox" ${st.done ? 'checked' : ''} onclick="toggleInlineSubtask('${tid}', ${sIdx})">
                   <span style="${st.done ? 'text-decoration:line-through;color:var(--text-muted)' : ''}">${escapeHtml(st.title || 'Subtask ' + (sIdx + 1))}</span>
                 </div>
               `).join('')}
@@ -746,12 +753,16 @@ function renderKanban() {
             </div>
           ` : ''}
           <div class="task-card-meta-bar">
-            ${t.due ? `<span class="task-due-chip ${dueStatus}">📅 ${t.due}</span>` : '<span></span>'}
-            <span style="font-size:11px;color:var(--text-muted)">ID: ${t.id.slice(-4)}</span>
+            ${dueSafe ? `<span class="task-due-chip ${dueStatus}">📅 ${dueSafe}</span>` : '<span></span>'}
+            <span style="font-size:11px;color:var(--text-muted)">ID: ${escapeHtml(tid.slice(-4))}</span>
           </div>
         </div>
       `;
     }).join('') || `<div style="padding:18px 10px;text-align:center;color:var(--text-muted);font-size:12px">No tasks in this stage</div>`;
+    if (col._lastKanbanHtml !== html) {
+      col._lastKanbanHtml = html;
+      col.innerHTML = html;
+    }
   });
   const allStabCnt = document.getElementById('ent-kstab-all');
   if (allStabCnt) allStabCnt.textContent = visibleCount;
@@ -1333,7 +1344,7 @@ function checkpointEnterpriseFocusSession(now = Date.now()) {
 function persistEnterprisePomodoroSession(extra = {}) {
   if (enterpriseFocusSession) {
     state.activeFocusSession = JSON.parse(JSON.stringify(enterpriseFocusSession));
-  } else if (!extra.preserveClearedAt || !(state.activeFocusSession && state.activeFocusSession.cleared)) {
+  } else if (extra.explicitClear) {
     state.activeFocusSession = { cleared: true, updatedAt: Date.now() };
   }
   try {
@@ -1388,19 +1399,19 @@ function restoreEnterprisePomodoroSession() {
     && (Array.isArray(state.pomodoroLog) ? state.pomodoroLog : []).some(l => l && l.sessionId === restoredFocus.id && l.completed);
   if (restoredFocus?.cleared || alreadyLoggedDone) {
     enterpriseFocusSession = null;
-    if (cloudWins && mode === 'focus') {
+    if (alreadyLoggedDone || (cloudWins && mode === 'focus')) {
       if (pomoTimerInterval) { clearInterval(pomoTimerInterval); pomoTimerInterval = null; }
       state.pomoRunning = false;
       pomoEndAt = 0;
       const dur = getEnterprisePomoDurations();
-      state.pomoTotalTime = Math.max(60, (dur.focus || 25) * 60);
+      state.pomoTotalTime = Math.max(60, (dur[mode] || dur.focus || 25) * 60);
       state.pomoTimeRemaining = state.pomoTotalTime;
       const hero = document.getElementById('pomo-hero-btn'); if (hero) hero.textContent = '▶';
       const dashBtn = document.getElementById('dash-pomo-btn'); if (dashBtn) dashBtn.textContent = 'Start Focus';
       document.querySelectorAll('.mode-tab-btn').forEach(b => b.classList.remove('active'));
       document.getElementById('tab-pomo-' + mode)?.classList.add('active');
       updatePomoTitle();
-      persistEnterprisePomodoroSession({ preserveClearedAt: true, updatedAt: cloudAt || now });
+      persistEnterprisePomodoroSession({ preserveClearedAt: true, explicitClear: alreadyLoggedDone, updatedAt: cloudAt || now });
       renderPomTimerUI();
       renderFocusTask();
       return;
@@ -1549,9 +1560,10 @@ function setPomodoroMode(mode, silent = false) {
   const mins = dur[validMode] || 25;
   state.pomoTotalTime = mins * 60;
   state.pomoTimeRemaining = state.pomoTotalTime;
+  const hadEntSession = !!enterpriseFocusSession;
   pausePomodoro(true);
   renderPomTimerUI();
-  if (typeof persistEnterprisePomodoroSession === 'function') persistEnterprisePomodoroSession();
+  if (typeof persistEnterprisePomodoroSession === 'function') persistEnterprisePomodoroSession({ explicitClear: hadEntSession });
 }
 
 // ---- Focus-task actions (Enterprise) ----
@@ -1934,7 +1946,8 @@ function habitStatsHtml(h) {
 function habitGoalSelect(h) {
   if (typeof NexHabits === 'undefined') return '';
   const goal = NexHabits.goalOf(h);
-  return `<select id="habit-edit-goal" class="inline-add-input" style="flex:0 0 auto" aria-label="Habit goal" title="How often you want to do this habit" onkeydown="habitEditKey(event,'${h.id}')">${NexHabits.GOAL_OPTIONS.map(o => `<option value="${o.value}"${o.value === goal ? ' selected' : ''}>${o.label}</option>`).join('')}</select>`;
+  const hid = safeEnterpriseAttrId(h.id);
+  return `<select id="habit-edit-goal" class="inline-add-input" style="flex:0 0 auto" aria-label="Habit goal" title="How often you want to do this habit" onkeydown="habitEditKey(event,'${hid}')">${NexHabits.GOAL_OPTIONS.map(o => `<option value="${o.value}"${o.value === goal ? ' selected' : ''}>${o.label}</option>`).join('')}</select>`;
 }
 function habitHexColor(h) { return /^#[0-9a-f]{6}$/i.test(String(h.color || '')) ? h.color : '#4285F4'; }
 function setEnterpriseEditHabitColor(hex) {
@@ -1949,16 +1962,17 @@ function setEnterpriseEditHabitColor(hex) {
 }
 function habitEditBar(h) {
   const color = habitHexColor(h);
+  const hid = safeEnterpriseAttrId(h.id);
   const swatches = typeof NexHabits !== 'undefined' && typeof NexHabits.colorSwatchesHtml === 'function'
     ? `<div class="habit-edit-swatches" id="ent-edit-color-swatches">${NexHabits.colorSwatchesHtml(h.color || color, 'setEnterpriseEditHabitColor', 'ent-edit-custom-color')}</div><div class="habit-edit-preview-wrap" id="ent-edit-color-preview">${NexHabits.colorPreviewHtml(h.color || color, h.name, { compact: true })}</div>`
     : '';
   return `<div class="habit-edit-bar">
-    <input type="text" id="habit-edit-name" class="inline-add-input" maxlength="80" value="${escapeHtml(h.name)}" aria-label="Habit name" onkeydown="habitEditKey(event,'${h.id}')">
-    <input type="color" id="habit-edit-color" value="${color}" data-initial="${escapeHtml(String(h.color || ''))}" aria-label="Habit colour" oninput="if(typeof setEnterpriseEditHabitColor==='function')setEnterpriseEditHabitColor(this.value)" onkeydown="habitEditKey(event,'${h.id}')">
+    <input type="text" id="habit-edit-name" class="inline-add-input" maxlength="80" value="${escapeHtml(h.name)}" aria-label="Habit name" onkeydown="habitEditKey(event,'${hid}')">
+    <input type="color" id="habit-edit-color" value="${color}" data-initial="${escapeHtml(String(h.color || ''))}" aria-label="Habit colour" oninput="if(typeof setEnterpriseEditHabitColor==='function')setEnterpriseEditHabitColor(this.value)" onkeydown="habitEditKey(event,'${hid}')">
     ${habitGoalSelect(h)}
     ${typeof NexHabits !== 'undefined' ? NexHabits.editExtrasHtml(h, { input: 'inline-add-input', btn: 'btn-secondary' }) : ''}
     ${swatches}
-    <button class="btn-primary" onclick="saveEditHabit('${h.id}')">Save</button>
+    <button class="btn-primary" onclick="saveEditHabit('${hid}')">Save</button>
     <button class="btn-secondary" onclick="cancelEditHabit()">Cancel</button>
   </div>`;
 }
@@ -2099,17 +2113,19 @@ function renderHabits() {
     container.innerHTML = `<div style="color:var(--text-muted);padding:24px;text-align:center">${paused.length ? 'All your habits are paused. Resume one below.' : 'No habits added. Click Track New Habit to build consistency!'}</div>` + pausedHabitsHtml(paused);
   } else {
     container.innerHTML = live.map(h => {
+      const hid = safeEnterpriseAttrId(h.id);
+      const hColor = safeEnterpriseColor(h.color);
       return `
         <div class="habit-row-card">
           <div class="habit-info-cell">
-            <span class="habit-color-indicator" style="background:${h.color || 'var(--accent-primary)'}"></span>
+            <span class="habit-color-indicator" style="background:${hColor}"></span>
             <div class="habit-copy-cell">
               <div class="habit-name-text" title="${escapeHtml(h.name)}">${escapeHtml(h.name)}</div>
               ${habitStatsHtml(h)}
             </div>
             <div class="habit-row-actions">
-              <button class="task-action-icon-btn" onclick="startEditHabit('${h.id}')" title="Edit habit" aria-label="Edit habit ${escapeHtml(h.name)}">✎</button>
-              <button class="task-action-icon-btn habit-detail-btn${habitDetailId === h.id ? ' active' : ''}" onclick="toggleHabitDetail('${h.id}')" title="View completion stats, missed days & 12-week history" aria-label="Stats & details for ${escapeHtml(h.name)}" aria-expanded="${habitDetailId === h.id}">${typeof NexHabits !== 'undefined' && typeof NexHabits.detailBtnContent === 'function' ? NexHabits.detailBtnContent(habitDetailId === h.id) : 'Stats'}</button>
+              <button class="task-action-icon-btn" onclick="startEditHabit('${hid}')" title="Edit habit" aria-label="Edit habit ${escapeHtml(h.name)}">✎</button>
+              <button class="task-action-icon-btn habit-detail-btn${habitDetailId === h.id ? ' active' : ''}" onclick="toggleHabitDetail('${hid}')" title="View completion stats, missed days & 52-week history" aria-label="Stats & details for ${escapeHtml(h.name)}" aria-expanded="${habitDetailId === h.id}">${typeof NexHabits !== 'undefined' && typeof NexHabits.detailBtnContent === 'function' ? NexHabits.detailBtnContent(habitDetailId === h.id) : 'Stats'}</button>
             </div>
           </div>
           ${dates.map(d => {
@@ -2117,14 +2133,14 @@ function renderHabits() {
             const customHex = /^#[0-9a-f]{3,8}$/i.test(String(h.color || '')) ? h.color : '';
             const chkStyle = checked && customHex ? `background:${customHex};border-color:${customHex};color:#ffffff;box-shadow:0 0 10px ${customHex}55` : '';
             return `
-              <button class="habit-day-check-btn ${checked ? 'checked' : ''}"${chkStyle ? ` style="${chkStyle}"` : ''} aria-pressed="${checked ? 'true' : 'false'}" aria-label="${escapeHtml(h.name)} on ${d}" onclick="toggleHabitCheck('${h.id}', '${d}')">
+              <button class="habit-day-check-btn ${checked ? 'checked' : ''}"${chkStyle ? ` style="${chkStyle}"` : ''} aria-pressed="${checked ? 'true' : 'false'}" aria-label="${escapeHtml(h.name)} on ${d}" onclick="toggleHabitCheck('${hid}', '${d}')">
                 ${checked ? '✓' : ''}
               </button>
             `;
           }).join('')}
-          <button class="task-action-icon-btn" onclick="deleteHabit('${h.id}')" title="Delete habit" aria-label="Delete habit ${escapeHtml(h.name)}">✕</button>
+          <button class="task-action-icon-btn" onclick="deleteHabit('${hid}')" title="Delete habit" aria-label="Delete habit ${escapeHtml(h.name)}">✕</button>
           ${editingHabitId === h.id ? habitEditBar(h) : ''}
-          ${habitDetailId === h.id && window.NexHabits ? NexHabits.detailHtml(h, localDateKey(), h.color) : ''}
+          ${habitDetailId === h.id && window.NexHabits ? NexHabits.detailHtml(h, localDateKey(), hColor) : ''}
         </div>
       `;
     }).join('') + pausedHabitsHtml(paused);
@@ -2295,7 +2311,7 @@ function renderHeatmap() {
   if (!grid) return;
   grid.innerHTML = '';
 
-  const totalWeeks = 12;
+  const totalWeeks = 52;
   const now = new Date();
   for (let w = totalWeeks - 1; w >= 0; w--) {
     const col = document.createElement('div');
@@ -3862,8 +3878,13 @@ function showToast(msg, opts = {}) {
   timer = setTimeout(close, opts.duration || (opts.action ? 9000 : 3000));
 }
 
+function safeEnterpriseAttrId(id) {
+  return String(id == null ? '' : id).replace(/["'`<>\\\u0000-\u001f]/g, '').trim();
+}
 function escapeHtml(str) {
-  return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  return String(str == null ? '' : str)
+    .replace(/[\u0000\u0001]/g, '')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
 // Sample Data Generator
@@ -4022,6 +4043,11 @@ function safeEnterpriseId(value) {
   const id = String(value || '');
   return /^[a-zA-Z0-9_-]{1,120}$/.test(id) ? id : uid();
 }
+function safeEnterpriseColor(col, fallback = 'var(--accent-primary)') {
+  const s = typeof col === 'string' ? col.trim() : '';
+  if (/^#[0-9a-f]{3,8}$/i.test(s) || /^var\(--[a-z0-9-]+\)$/i.test(s) || /^[a-z]{3,20}$/i.test(s)) return s;
+  return fallback;
+}
 function safeEnterprisePriority(value) {
   const p = String(value || '').toLowerCase();
   return ['low', 'medium', 'high'].includes(p) ? p : 'medium';
@@ -4070,7 +4096,7 @@ function mapEnterpriseTaskToClassic(t) {
 }
 function normalizeEnterpriseNotes(notes) {
   return (Array.isArray(notes) ? notes : []).filter(n => n && typeof n === 'object').map(n => ({
-    ...n, id: String(n.id || uid()), title: String(n.title || 'Untitled Note'),
+    ...n, id: safeEnterpriseId(n.id), title: String(n.title || 'Untitled Note'),
     content: String(n.content || ''), tags: Array.isArray(n.tags) ? n.tags : [],
     pinned: Boolean(n.pinned), created: Number.isFinite(Number(n.created)) ? Number(n.created) : Date.now()
   }));
@@ -4105,7 +4131,7 @@ function classicRootToEnterprise(root, localPrefs = {}) {
     ...(useGoalTimer ? { pomoMode: 'focus' } : {}),
     pomoGoalApplied: useGoalTimer ? goalKey : (pref.pomoGoalApplied || ''),
     tasks: Array.isArray(saved.tasks) ? saved.tasks.map(mapClassicTaskToEnterprise) : [],
-    habits: Array.isArray(saved.habits) ? saved.habits.filter(h => h && typeof h === 'object').map(h => ({ ...h, checks: h.checks && typeof h.checks === 'object' ? h.checks : {}, streak: Math.max(0, Number(h.streak) || 0) })) : [],
+    habits: Array.isArray(saved.habits) ? saved.habits.filter(h => h && typeof h === 'object').map(h => ({ ...h, id: safeEnterpriseId(h.id), color: safeEnterpriseColor(h.color, '#4285F4'), checks: h.checks && typeof h.checks === 'object' ? h.checks : {}, streak: Math.max(0, Number(h.streak) || 0) })) : [],
     notes: normalizeEnterpriseNotes(saved.notes),
     pomodoroLog: log.map(l => ({ ...l, date: String(l.date), minutes: Math.max(0, Number(l.minutes) || 0), ...(l.taskId ? { taskId: String(l.taskId).slice(0, 80) } : {}), ...(l.sessionId ? { sessionId: String(l.sessionId).slice(0, 100) } : {}), ...(Number.isFinite(Number(l.updatedAt)) ? { updatedAt: Number(l.updatedAt) } : {}), ...(l.completed ? { completed: true } : {}) })),
     activeFocusSession: saved.activeFocusSession && typeof saved.activeFocusSession === 'object' ? saved.activeFocusSession : null,
@@ -4346,36 +4372,44 @@ function mergePendingLocalRoot(remoteRoot, localRoot) {
   const local = localRoot && typeof localRoot === 'object' ? localRoot : {};
   const merged = { ...remote, ...local };
   const localTrash = pruneTrash(local.trash);
-  const localItems = {
-    tasks: new Set(localTrash.filter(e => e.kind === 'task' && e.item.id != null).map(e => String(e.item.id))),
-    habits: new Set(localTrash.filter(e => e.kind === 'habit' && e.item.id != null).map(e => String(e.item.id))),
-    notes: new Set(localTrash.filter(e => e.kind === 'note' && e.item.id != null).map(e => String(e.item.id)))
+  const remoteTrash = pruneTrash(remote.trash);
+  const allTrash = pruneTrash([...remoteTrash, ...localTrash]);
+  const deletedIds = {
+    tasks: new Set(allTrash.filter(e => e.kind === 'task' && e.item.id != null).map(e => String(e.item.id))),
+    habits: new Set(allTrash.filter(e => e.kind === 'habit' && e.item.id != null).map(e => String(e.item.id))),
+    notes: new Set(allTrash.filter(e => e.kind === 'note' && e.item.id != null).map(e => String(e.item.id)))
   };
   for (const key of ['tasks', 'habits', 'notes']) {
     const byId = new Map();
     for (const item of Array.isArray(remote[key]) ? remote[key] : []) {
-      if (item && item.id != null && !localItems[key].has(String(item.id))) byId.set(String(item.id), item);
+      if (item && item.id != null && !deletedIds[key].has(String(item.id))) byId.set(String(item.id), item);
     }
-    // A pending edit on this device wins for the same record; remote-only records remain.
     for (const item of Array.isArray(local[key]) ? local[key] : []) {
-      if (item && item.id != null) byId.set(String(item.id), item);
+      if (item && item.id != null && !remoteTrash.some(e => e.kind === key.slice(0, -1) && String(e.item?.id) === String(item.id))) {
+        byId.set(String(item.id), item);
+      }
     }
     merged[key] = [...byId.values()];
   }
-  // Keep duplicate-looking focus sessions when they really occurred more than once;
-  // append only the local occurrences that exceed the server snapshot's multiplicity.
-  const logKey = item => JSON.stringify([item?.date || '', Number(item?.minutes) || 0, item?.taskId || '']);
   const remoteLogs = Array.isArray(remote.pomodoroLog) ? remote.pomodoroLog : [];
   const localLogs = Array.isArray(local.pomodoroLog) ? local.pomodoroLog : [];
-  const remoteLogCounts = new Map(), localLogCounts = new Map();
-  remoteLogs.forEach(item => remoteLogCounts.set(logKey(item), (remoteLogCounts.get(logKey(item)) || 0) + 1));
-  const extraLogs = localLogs.filter(item => {
-    const key = logKey(item), count = (localLogCounts.get(key) || 0) + 1;
-    localLogCounts.set(key, count);
-    return count > (remoteLogCounts.get(key) || 0);
-  });
-  merged.pomodoroLog = [...remoteLogs, ...extraLogs];
-  merged.trash = pruneTrash([...(Array.isArray(remote.trash) ? remote.trash : []), ...(Array.isArray(local.trash) ? local.trash : [])]);
+  if (typeof NexFocusSession !== 'undefined' && typeof NexFocusSession.mergeLogs === 'function') {
+    merged.pomodoroLog = NexFocusSession.mergeLogs(remoteLogs, localLogs, remoteLogs);
+  } else {
+    const logKey = item => JSON.stringify([item?.sessionId || '', item?.date || '', Number(item?.minutes) || 0, item?.taskId || '']);
+    const remoteLogCounts = new Map(), localLogCounts = new Map();
+    remoteLogs.forEach(item => remoteLogCounts.set(logKey(item), (remoteLogCounts.get(logKey(item)) || 0) + 1));
+    const extraLogs = localLogs.filter(item => {
+      const k = logKey(item), count = (localLogCounts.get(k) || 0) + 1;
+      localLogCounts.set(k, count);
+      return count > (remoteLogCounts.get(k) || 0);
+    });
+    merged.pomodoroLog = [...remoteLogs, ...extraLogs];
+  }
+  const rf = remote.activeFocusSession && typeof remote.activeFocusSession === 'object' ? remote.activeFocusSession : null;
+  const lf = local.activeFocusSession && typeof local.activeFocusSession === 'object' ? local.activeFocusSession : null;
+  merged.activeFocusSession = (Number(rf?.updatedAt) || 0) > (Number(lf?.updatedAt) || 0) ? rf : (lf || rf);
+  merged.trash = allTrash;
   return merged;
 }
 
@@ -4433,9 +4467,15 @@ async function loadWorkspaceState() {
         enterpriseSession.baseCanon = pickShared({});
         enterpriseSession.restoreCacheToServer = true;
       } else if (localEnterpriseAccount && typeof localEnterpriseAccount === 'object') {
-        // An account-scoped Enterprise cache can be the only remaining copy if Classic
-        // has not written its shared root cache on this device yet. Preserve its records.
-        state = { ...state, ...localEnterpriseAccount, pomoRunning: false };
+        const sanitizedLocal = {
+          ...state,
+          ...localEnterpriseAccount,
+          tasks: Array.isArray(localEnterpriseAccount.tasks) ? localEnterpriseAccount.tasks.map(mapClassicTaskToEnterprise) : [],
+          habits: Array.isArray(localEnterpriseAccount.habits) ? localEnterpriseAccount.habits.filter(h => h && typeof h === 'object').map(h => ({ ...h, id: safeEnterpriseId(h.id), color: safeEnterpriseColor(h.color, '#4285F4'), checks: h.checks && typeof h.checks === 'object' ? h.checks : {}, streak: Math.max(0, Number(h.streak) || 0) })) : [],
+          notes: normalizeEnterpriseNotes(localEnterpriseAccount.notes),
+          pomoRunning: false,
+        };
+        state = sanitizedLocal;
         enterpriseSession.rootState = enterpriseToClassicRoot({});
         enterpriseSession.baseCanon = pickShared({});
         enterpriseSession.restoreCacheToServer = true;
@@ -4541,6 +4581,7 @@ window.addEventListener('online', () => {
   if (enterpriseSession.mode !== 'offline-account' || enterpriseReconnectPromise) return;
   enterpriseReconnectPromise = loadWorkspaceState().then(() => {
     if (enterpriseSession.mode === 'account') {
+      if (typeof restoreEnterprisePomodoroSession === 'function') restoreEnterprisePomodoroSession();
       syncGoalTimerInputs();
       updateEnterpriseConnectionBadge();
       renderAllViews();
@@ -4666,7 +4707,7 @@ async function persistEnterpriseWorkspace() {
   if (enterpriseSession.saving) { enterpriseSession.pendingSave = true; return false; }
   enterpriseSession.pendingSave = false;
   enterpriseSession.saving = true;
-  const previousRoot = enterpriseSession.rootState, previousBase = enterpriseSession.baseCanon;
+  const previousRoot = enterpriseSession.rootState, previousBase = enterpriseSession.baseCanon, previousRev = enterpriseSession.serverRev;
   const identity = String(enterpriseSession.user?.email || enterpriseSession.user?._id || enterpriseSession.user?.id || '').trim().toLowerCase();
   const suffix = enterpriseHash(identity);
   const classicKey = `nexos_cache_v2_user_${suffix}`;
@@ -4692,7 +4733,11 @@ async function persistEnterpriseWorkspace() {
 
     const MAX_CONFLICT_RETRIES = 3;
     for (let attempt = 0; attempt < MAX_CONFLICT_RETRIES; attempt++) {
-      const putPayload = expectedRev !== null ? { state: next, expectedRev } : { state: next };
+      const putPayload = {
+        state: next,
+        ...(expectedRev !== null ? { expectedRev } : {}),
+        ...(enterpriseSession.user && enterpriseSession.user.email ? { accountEmail: enterpriseSession.user.email } : {}),
+      };
       const putBody = JSON.stringify(putPayload);
       if (putBody.length > 1800000) {
         console.warn(`Enterprise workspace JSON size is ${(putBody.length / 1024).toFixed(0)} KB (approaching 2 MB limit).`);
@@ -4710,6 +4755,7 @@ async function persistEnterpriseWorkspace() {
         const remoteState = result.state && typeof result.state === 'object' ? result.state : {};
         const remoteRev = Number.isInteger(result.rev) ? result.rev : (result.state ? 1 : 0);
         enterpriseSession.serverRev = remoteRev;
+        enterpriseSession.rootState = remoteState;
         next = buildMergedRoot(remoteState);
         mergedFromRemote = true;
         if (attempt === MAX_CONFLICT_RETRIES - 1) {
@@ -4749,7 +4795,8 @@ async function persistEnterpriseWorkspace() {
     }
     return false;
   } catch (err) {
-    if (!enterpriseSession.serverRev && previousRoot) {
+    if (previousRoot) {
+      enterpriseSession.serverRev = previousRev;
       enterpriseSession.rootState = previousRoot;
       enterpriseSession.baseCanon = previousBase;
     }
@@ -4842,9 +4889,20 @@ function enterpriseStarterItems(goal) {
   return { tasks: set.tasks, habits: set.habits, notes: [{ id: 'qs-n1', sample: true, title: 'Welcome to NexOS', content: 'A quick tour:\n\n- Kanban: plan tasks and move cards across stages.\n- Focus: work in ' + mins + '-minute sessions.\n- Habits: tick habits every day to build streaks.\n- Notes: like this one. Edit or delete it any time.\n- NexAI: ask for a plan, priorities or a summary.\n\nSample items can be removed with "Clear sample data" in Classic.', tags: ['welcome'], pinned: true, created: now }] };
 }
 function syncGoalTimerInputs() {
+  const rootPrefs = enterpriseSession && enterpriseSession.rootState && enterpriseSession.rootState.pomodoroPrefs;
+  const f = document.getElementById('cfg-focus-min'), sh = document.getElementById('cfg-short-min'), lg = document.getElementById('cfg-long-min');
+  if (rootPrefs && typeof rootPrefs === 'object' && Number.isFinite(Number(rootPrefs.focus))) {
+    if (f) f.value = Number(rootPrefs.focus);
+    if (sh && Number.isFinite(Number(rootPrefs.short))) sh.value = Number(rootPrefs.short);
+    if (lg && Number.isFinite(Number(rootPrefs.long))) lg.value = Number(rootPrefs.long);
+    if (!state.pomoRunning && state.pomoMode === 'focus') {
+      state.pomoTotalTime = Number(rootPrefs.focus) * 60;
+      if (!enterpriseFocusSession) state.pomoTimeRemaining = state.pomoTotalTime;
+    }
+    return;
+  }
   const g = ENTERPRISE_GOALS[state.pomoGoalApplied];
   if (!g) return;
-  const f = document.getElementById('cfg-focus-min'), sh = document.getElementById('cfg-short-min'), lg = document.getElementById('cfg-long-min');
   if (f) f.value = g.focus;
   if (sh) sh.value = g.short;
   const longMins = { study: 20, projects: 15, habits: 10, explore: 15 }[state.pomoGoalApplied] || 15;
@@ -4879,6 +4937,9 @@ function saveWorkspaceState() {
     const classicKey = `nexos_cache_v2_user_${suffix}`;
     const pendingKey = `nexos_pending_sync_v2_user_${suffix}`;
     const root = enterpriseToClassicRoot(enterpriseSession.rootState || {});
+    if (Array.isArray(enterpriseSession.pendingTrash) && enterpriseSession.pendingTrash.length) {
+      root.trash = pruneTrash([...(Array.isArray(root.trash) ? root.trash : []), ...enterpriseSession.pendingTrash]);
+    }
     safeEnterpriseStorageSet(classicKey, JSON.stringify(root));
     safeEnterpriseStorageSet(pendingKey, '1');
     if (enterpriseSession.mode === 'offline-account') enterpriseSession.rootState = root;
@@ -6482,7 +6543,12 @@ function updateEnterpriseTimerPref(kind, val) {
     state.pomoMode = 'focus';
     state.pomoTotalTime = n * 60;
     state.pomoTimeRemaining = n * 60;
+    if (enterpriseFocusSession) enterpriseFocusSession.durationSeconds = n * 60;
     if (typeof renderPomTimerUI === 'function') renderPomTimerUI();
+  }
+  const dur = typeof getEnterprisePomoDurations === 'function' ? getEnterprisePomoDurations() : { focus: 25, short: 5, long: 15 };
+  if (enterpriseSession && enterpriseSession.rootState && typeof enterpriseSession.rootState === 'object') {
+    enterpriseSession.rootState.pomodoroPrefs = { ...dur, [kind]: n, updatedAt: Date.now() };
   }
   saveWorkspaceState();
   updateEnterpriseSettingsSaveBadge(enterpriseSession.mode === 'account' ? 'Saved' : 'Saved locally');

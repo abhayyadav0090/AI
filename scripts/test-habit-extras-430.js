@@ -2,8 +2,8 @@ const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
-const H = require('../public/habits.js');
-const R = require('../lib/habit-reminders.js');
+const H = require('../lib/frontend/habits.js');
+const R = require('../lib/server/habit-reminders.js');
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const T = '2026-11-24'; // a Tuesday
 const mk = (id, keys, extra) => ({ id, name: 'H' + id, checks: Object.fromEntries((keys || []).map((k) => [k, true])), ...(extra || {}) });
@@ -14,10 +14,10 @@ assert.ok(H.move(list, 'c', -1)); assert.deepStrictEqual(list.map((h) => h.id), 
 assert.ok(H.move(list, 'a', 1)); assert.deepStrictEqual(list.map((h) => h.id), ['c', 'b', 'd', 'a']);
 assert.strictEqual(H.move(list, 'c', -1), false); assert.strictEqual(H.move(list, 'a', 1), false); assert.strictEqual(H.move(list, 'zzz', 1), false); assert.strictEqual(H.move(list, 'c', 2), false);
 
-// ---- per-habit heatmap: 12 weeks, today's week last, future days empty, colour cannot inject CSS
+// ---- per-habit heatmap: 52 weeks, today's week last, future days empty, colour cannot inject CSS
 const hm = H.heatmapHtml(mk('x', ['2026-11-24', '2026-11-23', '2026-09-07', '2026-09-06']), T, '#34A853');
-assert.strictEqual((hm.match(/<i/g) || []).length, 84);
-assert.strictEqual((hm.match(/hm-on/g) || []).length, 3, 'only checks inside the 12-week window are drawn (2026-09-06 is outside)');
+assert.strictEqual((hm.match(/<i/g) || []).length, 364);
+assert.strictEqual((hm.match(/hm-on/g) || []).length, 4, 'all 4 checks inside the 52-week window are drawn');
 assert.strictEqual((hm.match(/hm-future/g) || []).length, 5, 'Wed to Sun of this week are in the future');
 assert.ok(hm.includes('title="2026-11-24"'));
 assert.ok(!H.heatmapHtml(mk('x', ['2026-11-24']), T, 'red;background:url(//evil)').includes('evil'), 'unsafe colours are replaced');

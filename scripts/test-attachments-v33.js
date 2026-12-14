@@ -3,7 +3,7 @@ const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const read = (p) => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
-const { parseAttachments, safeName, AttachmentError, MAX_ATTACHMENTS, MAX_TOTAL_BYTES, MAX_TEXT_CHARS } = require('../lib/attachments');
+const { parseAttachments, safeName, AttachmentError, MAX_ATTACHMENTS, MAX_TOTAL_BYTES, MAX_TEXT_CHARS } = require('../lib/server/attachments');
 
 const b64 = (buf) => Buffer.from(buf).toString('base64');
 const pdf = b64(Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.from('x'.repeat(50))]));
@@ -56,22 +56,22 @@ assert.ok(!/inlineData|base64/i.test(server.slice(server.indexOf("chat.messages.
 const classic = read('public/index.html');
 const app = read('public/app.js');
 assert.ok(classic.includes('id="chat-attach-btn"') && classic.includes('id="chat-attach-input"') && classic.includes('id="chat-attach-tray"'), 'Classic needs attach controls');
-assert.ok(classic.includes('attach.js?v=5.3.0" defer') && classic.indexOf('attach.js?v=') < classic.indexOf('app.js?v='), 'attach.js loads before app.js');
+assert.ok(classic.includes('attach.js?v=5.4.0" defer') && classic.indexOf('attach.js?v=') < classic.indexOf('app.js?v='), 'attach.js loads before app.js');
 assert.ok(app.includes('NexAttach.create') && app.includes('chatAttach.list()') && app.includes('chatAttach.clear()'), 'Classic chat must send and then clear attachments');
 assert.ok(app.includes('attachments, stream: true') && app.includes('callAIChat(activeChatId, msg, buildSystemContext(), files'), 'Classic must post attachments through the streaming chat request');
 
 // Enterprise UI.
 const ent = read('public/enterprise.html') + '\n' + read('public/enterprise.js');
 assert.ok(ent.includes('id="ai-attach-btn"') && ent.includes('id="ai-attach-input"') && ent.includes('id="ai-attach-tray"'), 'Enterprise needs attach controls');
-assert.ok(ent.includes('attach.js?v=5.3.0'), 'Enterprise must load attach.js');
+assert.ok(ent.includes('attach.js?v=5.4.0'), 'Enterprise must load attach.js');
 assert.ok(ent.includes('postEnterpriseChat(message, box, files)') && ent.includes('attachments: files'), 'Enterprise chat must send attachments');
 assert.ok(!/postEnterpriseChat\(message, box, files\)/.test(ent.slice(ent.indexOf('async function sendFloatingChatMessage'), ent.indexOf('async function sendFloatingChatMessage') + 400)), 'side panel stays text-only');
 
 // Shared client helper and service worker.
-const attach = read('public/attach.js');
+const attach = read('lib/frontend/attach.js');
 assert.ok(attach.includes('MAX_FILES = 3') && attach.includes('6 * 1024 * 1024') && attach.includes('toBlob'), 'client limits and image shrinking');
 assert.ok(!attach.includes('innerHTML'), 'file names must never be written as HTML');
-assert.ok(read('public/sw.js').includes("'/attach.js?v=5.3.0'"), 'service worker precaches attach.js');
+assert.ok(read('public/sw.js').includes("'/lib/frontend/attach.js?v=5.4.0'"), 'service worker precaches attach.js');
 
 // Recovery Center stays untouched.
 assert.ok(!read('public/recover.html').includes('attach'), 'Recovery Center must not contain attachment code');

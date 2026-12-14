@@ -11,9 +11,9 @@ const jwt = require('jsonwebtoken');
 const mongoose = require('mongoose');
 
 const ROOT = path.resolve(__dirname, '..');
-const planner = require('../lib/study-planner');
-const study = require('../lib/study');
-const nexaiReliability = require('../lib/nexai-reliability');
+const planner = require('../lib/server/study-planner');
+const study = require('../lib/server/study');
+const nexaiReliability = require('../lib/server/nexai-reliability');
 
 function findBrowser() {
   return [

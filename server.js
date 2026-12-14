@@ -8,13 +8,13 @@ const express    = require('express');
 const cors       = require('cors');
 const helmet     = require('helmet');
 const rateLimit  = require('express-rate-limit');
-const { AttachmentError, parseAttachments, ATTACHMENT_SYSTEM_NOTE } = require('./lib/attachments');
-const study = require('./lib/study');
-const { dueHabitReminders, habitReminderKey, habitReminderPayload } = require('./lib/habit-reminders');
-const { dueStudyReminders, studyReminderKey, studyReminderPayload } = require('./lib/study-reminders');
-const nexaiReliability = require('./lib/nexai-reliability');
-const nexaiProviders = require('./lib/nexai-providers');
-const workspaceContext = require('./public/workspace-context');
+const { AttachmentError, parseAttachments, ATTACHMENT_SYSTEM_NOTE } = require('./lib/server/attachments');
+const study = require('./lib/server/study');
+const { dueHabitReminders, habitReminderKey, habitReminderPayload } = require('./lib/server/habit-reminders');
+const { dueStudyReminders, studyReminderKey, studyReminderPayload } = require('./lib/server/study-reminders');
+const nexaiReliability = require('./lib/server/nexai-reliability');
+const nexaiProviders = require('./lib/server/nexai-providers');
+const workspaceContext = require('./lib/frontend/workspace-context');
 const compression = require('compression');
 const morgan     = require('morgan');
 const path       = require('path');
@@ -49,7 +49,11 @@ app.use(helmet({
 }));
 
 app.use(compression());
-app.use(morgan('dev'));
+app.use(morgan((tokens, req, res) => {
+  const rawUrl = tokens.url(req, res) || '';
+  const safeUrl = rawUrl.startsWith('/api/study/calendar/callback') ? '/api/study/calendar/callback?[redacted]' : rawUrl;
+  return [tokens.method(req, res), safeUrl, tokens.status(req, res), tokens['response-time'](req, res), 'ms -', tokens.res(req, res, 'content-length') || '-'].join(' ');
+}));
 const jsonSmall = express.json({ limit: '2mb' });
 // POST /api/chat can carry file attachments, so it uses a larger parser that only runs after login and rate limits (see the route).
 // POST /api/study/docs (4.1.0) works the same way: its own larger parser runs inside the study router, after login and its rate limit.
@@ -63,7 +67,7 @@ const allowedOrigins = (process.env.ALLOWED_ORIGINS || 'http://localhost:3000').
 function isAllowedOrigin(req, origin) {
   if (!origin || allowedOrigins.includes('*') || allowedOrigins.includes(origin)) return true;
   try {
-    const host = String(req.get('x-forwarded-host') || req.get('host') || '').split(',')[0].trim().toLowerCase();
+    const host = String(req.get('host') || '').split(',')[0].trim().toLowerCase();
     return !!host && new URL(origin).host.toLowerCase() === host;
   } catch (_) { return false; }
 }
@@ -150,6 +154,23 @@ app.use((req, res, next) => {
   next();
 });
 
+app.get('/favicon.ico', (req, res) => {
+  res.sendFile(path.join(__dirname, 'docs', 'icons', 'favicon.ico'));
+});
+
+app.use('/docs/icons', express.static(path.join(__dirname, 'docs', 'icons'), {
+  etag: true,
+  maxAge: 0
+}));
+
+app.use('/lib/frontend', express.static(path.join(__dirname, 'lib', 'frontend'), {
+  etag: true,
+  maxAge: 0,
+  setHeaders: (res) => {
+    res.setHeader('Cache-Control', 'no-cache');
+  }
+}));
+
 app.use(express.static(path.join(__dirname, 'public'), {
   etag: true,
   maxAge: 0,
@@ -182,7 +203,7 @@ function connectDB() {
   return dbPromise;
 }
 
-const DB_ROUTES = ['/auth', '/me', '/bootstrap', '/state', '/push', '/chat', '/chats', '/complete', '/study', '/image'];
+const DB_ROUTES = ['/auth', '/me', '/bootstrap', '/state', '/push', '/chat', '/chats', '/complete', '/study', '/image', '/insights'];
 app.use('/api', async (req, res, next) => {
   const p = req.path;
   if (p === '/auth/logout' || p === '/push/config') return next();
@@ -265,7 +286,7 @@ chatSchema.index({ userId: 1, updatedAt: -1 });
 const Chat = mongoose.model('Chat', chatSchema);
 // 4.1.0: Study Studio keeps extracted text chunks in their own collections, never inside the 2 MB workspace document.
 const { StudyDocument, StudyChunk, StudyMindmap } = study.defineModels(mongoose);
-const studyPlanner = require('./lib/study-planner');
+const studyPlanner = require('./lib/server/study-planner');
 const { StudyReview, StudyExamPlan, StudyCalendarConnection } = studyPlanner.defineModels(mongoose);
 
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
@@ -283,6 +304,33 @@ function clearTokenCookie(req, res) {
 const AUTH_CACHE_TTL_MS = 60000;
 const AUTH_CACHE_MAX = 500;
 const authCache = new Map();
+const REVOKED_TOKENS_MAX = 2000;
+const revokedTokenHashes = new Map();
+function hashTokenForRevocation(token) {
+  return crypto.createHash('sha256').update(String(token || '')).digest('hex');
+}
+function revokeJwtToken(token) {
+  if (typeof token !== 'string' || !token) return;
+  const now = Date.now();
+  for (const [k, exp] of revokedTokenHashes) {
+    if (exp <= now) revokedTokenHashes.delete(k);
+  }
+  let expiresAt = now + 7 * 24 * 60 * 60 * 1000;
+  try {
+    const decoded = jwt.decode(token);
+    if (decoded && Number.isFinite(decoded.exp)) expiresAt = decoded.exp * 1000;
+  } catch {}
+  if (revokedTokenHashes.size >= REVOKED_TOKENS_MAX) revokedTokenHashes.delete(revokedTokenHashes.keys().next().value);
+  revokedTokenHashes.set(hashTokenForRevocation(token), expiresAt);
+}
+function isTokenRevoked(token) {
+  if (typeof token !== 'string' || !token) return false;
+  const h = hashTokenForRevocation(token);
+  const exp = revokedTokenHashes.get(h);
+  if (!exp) return false;
+  if (exp <= Date.now()) { revokedTokenHashes.delete(h); return false; }
+  return true;
+}
 function invalidateAuthCache(userId) { authCache.delete(String(userId)); }
 function readAuthCache(userId) {
   const entry = authCache.get(String(userId));
@@ -302,6 +350,10 @@ async function requireAuth(req, res, next) {
   req._authStartedAt = authStartedAt;
   let id, issuedAt;
   try {
+    if (isTokenRevoked(req.cookies && req.cookies.token)) {
+      clearTokenCookie(req, res);
+      return res.status(401).json({ error: 'Not logged in' });
+    }
     const payload = jwt.verify(req.cookies.token, process.env.JWT_SECRET);
     id = payload.id; issuedAt = (payload.iat || 0) * 1000;
   } catch {
@@ -339,12 +391,13 @@ app.post('/api/auth/google', async (req, res) => {
   try {
     const { credential } = req.body || {};
     if (!credential) return res.status(400).json({ error: 'credential required' });
-    if (!process.env.JWT_SECRET) {
-      console.error('Sign-in blocked: JWT_SECRET is not set.');
+    if (!process.env.JWT_SECRET || !process.env.GOOGLE_CLIENT_ID) {
+      console.error('Sign-in blocked: JWT_SECRET or GOOGLE_CLIENT_ID is not set.');
       return res.status(500).json({ error: 'Sign-in is not set up on the server.', code: 'AUTH_CONFIG' });
     }
     const ticket = await googleClient.verifyIdToken({ idToken: credential, audience: process.env.GOOGLE_CLIENT_ID });
     const p = ticket.getPayload();
+    if (!p || p.aud !== process.env.GOOGLE_CLIENT_ID) return res.status(401).json({ error: 'Invalid Google token audience' });
     if (!p.email_verified) return res.status(401).json({ error: 'Email not verified' });
     let user = await User.findOne({ googleId: p.sub });
     if (!user) user = new User({ googleId: p.sub });
@@ -363,6 +416,14 @@ app.post('/api/auth/google', async (req, res) => {
 });
 
 app.post('/api/auth/logout', (req, res) => {
+  const token = req.cookies && req.cookies.token;
+  if (token) {
+    revokeJwtToken(token);
+    try {
+      const decoded = jwt.decode(token);
+      if (decoded && decoded.id) invalidateAuthCache(decoded.id);
+    } catch {}
+  }
   clearTokenCookie(req, res);
   res.json({ ok: true });
 });
@@ -535,6 +596,38 @@ function sanitizeServerAdaptivePrefs(raw) {
     },
   };
 }
+function sanitizeSafeColor(val) {
+  const s = typeof val === 'string' ? val.trim() : '';
+  if (/^#[0-9a-f]{3,8}$/i.test(s)) return s;
+  if (/^var\(--[a-z0-9-]+\)$/i.test(s)) return s;
+  if (/^[a-z]{3,20}$/i.test(s)) return s;
+  return undefined;
+}
+function sanitizeSafeRecordId(val) {
+  const s = String(val || '').replace(/["'`<>\\\u0000-\u001f]/g, '').trim();
+  return s ? s.slice(0, 80) : undefined;
+}
+function sanitizeRecordItems(list, kind) {
+  if (!Array.isArray(list)) return list;
+  return list.map((item) => {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) return item;
+    const copy = { ...item };
+    if (Object.prototype.hasOwnProperty.call(copy, 'id')) {
+      const safeId = sanitizeSafeRecordId(copy.id);
+      if (safeId) copy.id = safeId;
+    }
+    if (kind === 'habits' && Object.prototype.hasOwnProperty.call(copy, 'color')) {
+      const safeCol = sanitizeSafeColor(copy.color);
+      if (safeCol) copy.color = safeCol;
+      else delete copy.color;
+    }
+    if (kind === 'tasks') {
+      if (typeof copy.due === 'string' && !/^\d{4}-\d{2}-\d{2}$/.test(copy.due) && copy.due !== '') copy.due = '';
+      if (typeof copy.priority === 'string' && !['low', 'medium', 'high'].includes(copy.priority)) copy.priority = 'medium';
+    }
+    return copy;
+  });
+}
 function sanitizeWorkspaceState(value, depth = 0) {
   if (depth > MAX_STATE_DEPTH) {
     const err = new Error('Workspace nesting exceeds safe limit.');
@@ -561,7 +654,12 @@ function sanitizeWorkspaceState(value, depth = 0) {
         if (cleanAdaptive) out.adaptivePrefs = cleanAdaptive;
         continue;
       }
-      out[key] = sanitizeWorkspaceState(value[key], depth + 1);
+      const cleanVal = sanitizeWorkspaceState(value[key], depth + 1);
+      if (depth === 0 && (key === 'tasks' || key === 'habits' || key === 'notes')) {
+        out[key] = sanitizeRecordItems(cleanVal, key);
+        continue;
+      }
+      out[key] = cleanVal;
     }
     return out;
   }
@@ -569,7 +667,13 @@ function sanitizeWorkspaceState(value, depth = 0) {
 }
 
 app.put('/api/state', requireAuth, wrap(async (req, res) => {
-  const { state: rawState } = req.body || {};
+  const reqBody = req.body && typeof req.body === 'object' ? req.body : {};
+  const authEmail = String((req.authUser && req.authUser.email) || '').trim().toLowerCase();
+  const clientEmail = typeof reqBody.accountEmail === 'string' ? reqBody.accountEmail.trim().toLowerCase() : '';
+  if (clientEmail && authEmail && clientEmail !== authEmail) {
+    return res.status(409).json({ error: 'Session account changed. Reloading your workspace.', code: 'ACCOUNT_MISMATCH' });
+  }
+  const { state: rawState } = reqBody;
   if (!rawState || typeof rawState !== 'object' || Array.isArray(rawState)) return res.status(400).json({ error: 'state object required' });
   let state;
   try {
@@ -744,6 +848,7 @@ async function sendWebPush(subscription, payload) {
       Urgency: 'normal',
     },
     body,
+    redirect: 'error',
     signal: AbortSignal.timeout(8000),
   });
   if (response.status === 404 || response.status === 410) return { expired: true };

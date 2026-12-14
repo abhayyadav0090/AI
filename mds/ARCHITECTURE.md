@@ -1,6 +1,6 @@
 # NexOS — Architecture & Design Decisions
 
-Updated for NexOS 5.3.0 (**Modular Enterprise Shell, Habit Composer & HSV Picker, 0ms Boot Cache & UI Polish**). This document describes what the code does today. For exact HTTP routes and request/response shapes see [API.md](API.md).
+Updated for NexOS 5.4.0 (**Cross-Device Focus Sync, 52-Week Habit Analytics, Fixed Sidebar & Security Hardening**). This document describes what the code does today. For exact HTTP routes and request/response shapes see [API.md](API.md).
 
 ## System overview
 
@@ -14,9 +14,9 @@ Browser
         |
         |  HTTPS, JSON, httpOnly cookie (`token`)
         v
-Express server (server.js, lib/attachments.js, lib/nexai-reliability.js, lib/nexai-providers.js,
-                lib/habit-reminders.js, lib/study.js, lib/study-mindmap.js, lib/study-planner.js,
-                lib/study-reminders.js)
+Express server (server.js, lib/server/attachments.js, lib/server/nexai-reliability.js, lib/server/nexai-providers.js,
+                lib/server/habit-reminders.js, lib/server/study.js, lib/server/study-mindmap.js, lib/server/study-planner.js,
+                lib/server/study-reminders.js)
         |                       |                          |                          |
         v                       v                          v                          v
 MongoDB Atlas           Google Gemini API          Cloudflare Workers AI      Web Push / Optional OAuth
@@ -80,15 +80,15 @@ Persistence & Optimistic Sync:
 - Focus Dashboard today KPIs (`#stat-focus-val` / `#kpi-focus-val`), Today's Focus Metrics side panel (`#focus-stat-total-mins` / `#pomo-total-today`), all-time totals (`#kpi-focus-trend` / reconciled `pomodoroStats`), Analytics, and NexAI summaries consume the same daily log and format values consistently to two decimals via `NexFocusSession.formatMinutes()`. Cross-device restoration recomputes remaining timer duration deterministically from `restoredFocus` so paused and running sessions align across devices even when local storage is empty or stale.
 
 ### Service worker and installability
-`public/sw.js` precaches both app shells and shared scripts (currently `CACHE = 'nexos-shell-v53'` with `?v=5.3.0` query strings covering `/`, `/enterprise`, `enterprise.css`, `enterprise.js`, `style.css`, `design.css`, `push-client.js`, `adaptive.js`, `focus-session.js`, `workspace-context.js`, `onboarding.js`, `attach.js`, `chat-tasks.js`, `habits.js`, `derail.js`, `study.js`, `app.js`, `ui.js`, `manifest.json`, and vector/PNG/ICO brand icons). Versioned assets (`?v=x.y.z`) use `Cache-Control: public, max-age=31536000, immutable`; HTML uses `public, max-age=60, stale-while-revalidate=300`; `/enterprise` stays network-first; `/api/*` requests bypass SW caching.
+`public/sw.js` precaches both app shells, `/lib/frontend/*` modules, `/docs/icons/*` brand icons, and stylesheets (currently `CACHE = 'nexos-shell-v54'` with `?v=5.4.0` query strings). Versioned assets (`?v=x.y.z`) use `Cache-Control: public, max-age=31536000, immutable`; HTML uses `public, max-age=60, stale-while-revalidate=300`; `/enterprise` stays network-first; `/api/*` requests bypass SW caching.
 
 ### Shared Feature Modules
 - **Voice (`3.2.0`+):** Browser Web Speech API recognition fills chat/task/Action Mode inputs without duplicate transcript appending or auto-submit.
-- **Attachments (`3.3.0`, `public/attach.js`, `lib/attachments.js`):** Client compresses/validates up to 3 files (6 MB combined) as base64 on `POST /api/chat`; server sniffs file bytes/extensions and injects inline binary or truncated UTF-8 text (60,000 chars max) without storing files.
+- **Attachments (`3.3.0`, `lib/frontend/attach.js`, `lib/server/attachments.js`):** Client compresses/validates up to 3 files (6 MB combined) as base64 on `POST /api/chat`; server sniffs file bytes/extensions and injects inline binary or truncated UTF-8 text (60,000 chars max) without storing files.
 - **Chat Task/Habit/Note Quick Actions (`3.4.9`–`3.5.0`, `public/chat-tasks.js`):** Parses actionable assistant replies into one-tap buttons across both shells with idempotent undo support.
 - **Day Derailed (`4.0.0`, `public/derail.js`):** Sends up to 20 open due/overdue tasks in one `POST /api/complete` request and shifts approved tasks (`<= 8`) to tomorrow via the normal workspace save.
-- **Habits (`4.2.0`–`5.3.0`, `public/habits.js`, `lib/habit-reminders.js`):** Computes daily and Monday–Sunday weekly-goal streaks, 30-day completion rates, since-start completed/missed metrics (`createdKey`) and worst missed streaks, milestones, paused (`archived: true`) habits, reordering, compact single-line composers with a 5-preset palette + non-destructive DOM sync (`NexHabits.syncPaletteUi`) + custom HSV gradient/hue/shade/`#HEX`/Chromium `EyeDropper` popover (`#nexos-habit-color-popover`), `Stats`/`Hide` detail charts, and due push checks while leaving stored `streak` unchanged.
-- **Study Studio (`4.1.0`–`4.7.0`, `public/study.js`, `lib/study.js`, `lib/study-mindmap.js`, `lib/study-planner.js`, `lib/study-reminders.js`):** Native shell-integrated workspace across Classic and Enterprise providing document library upload/search, tutor Q&A, quizzes, flashcards, editable hierarchical mindmaps, SM-style spaced revision queue, exam checklists, `.ics` export, and optional Google Calendar OAuth sync.
+- **Habits (`4.2.0`–`5.4.0`, `lib/frontend/habits.js`, `lib/server/habit-reminders.js`):** Computes daily and Monday–Sunday weekly-goal streaks, 30-day completion rates, since-start completed/missed metrics (`createdKey`) and worst missed streaks, **52-week (`364`-day) heatmaps**, milestones, paused (`archived: true`) habits, reordering, compact single-line composers with a 5-preset palette + non-destructive DOM sync (`NexHabits.syncPaletteUi`) + custom HSV gradient/hue/shade/`#HEX`/Chromium `EyeDropper` popover (`#nexos-habit-color-popover`), `Stats`/`Hide` detail charts, and due push checks while leaving stored `streak` unchanged.
+- **Study Studio (`4.1.0`–`5.4.0`, `lib/frontend/study.js`, `lib/server/study.js`, `lib/server/study-mindmap.js`, `lib/server/study-planner.js`, `lib/server/study-reminders.js`):** Native shell-integrated workspace across Classic and Enterprise providing document library upload/search, tutor Q&A, quizzes, flashcards, editable hierarchical mindmaps, SM-style spaced revision queue, exam checklists, `.ics` export, and optional Google Calendar OAuth sync.
 
 ## Backend
 
@@ -110,7 +110,7 @@ See [API.md](API.md). General middleware order in `server.js`: `helmet` CSP, `co
 | `StudyExamPlan` | Exam target & checklist (`title`, `subject`, `examDate`, `dailyMinutes`, `studyTime`, `timeZone`, `topics`, `completedTopics`) | `userId`, `{ userId, examDate: 1 }` |
 | `StudyCalendarConnection` | AES-GCM encrypted Google Calendar OAuth `refreshToken` and granted `scope` | `userId` (unique) |
 
-### NexAI flow (`server.js`, `lib/nexai-reliability.js`, `lib/nexai-providers.js`)
+### NexAI flow (`server.js`, `lib/server/nexai-reliability.js`, `lib/server/nexai-providers.js`)
 1. The browser builds a structured time-scoped workspace context via `NexWorkspaceContext` (`<= 10,000` chars `system`) and posts `{ chatId?, message, system?, attachments?, stream? }` to `POST /api/chat`, which also enriches signed-in chats with `req.userId`-scoped Study Studio workload. Simple non-attachment greetings return a fast local response without hitting Gemini or sending workspace context.
 2. `requireAuth` checks the `token` JWT cookie against the in-memory `authCache` (`AUTH_CACHE_TTL_MS = 60000`, `AUTH_CACHE_MAX = 500`, invalidated on sign-in, rename, or deletion).
 3. The server loads the latest `CONTEXT_MESSAGES = 24` messages from MongoDB (or a character-budgeted slice via `buildHistory()` when look-back recall triggers), sanitizes history, detects continuation/diagnostic/deictic follow-ups, routes each task through `selectRouteForTask()` in `lib/nexai-providers.js` (`fast_lite`, `balanced_chat`, `structured_json`, `reasoning_capable`, `image_gen` with task-specific `maxOutputTokens`, Gemini 4 `thinkingLevel`, and Gemma exclusion for binary attachments or strict JSON), skips models in per-model cooldown, retries first-token timeouts (`GEMINI_FIRST_TOKEN_TIMEOUT_MS`), logs per-model usage/fallback telemetry, and fails over immediately on `429`/`404`/`400`/`5xx` via `streamWithAutoContinuation` (SSE) or `askWithAutoContinuation` (JSON).
@@ -119,14 +119,14 @@ See [API.md](API.md). General middleware order in `server.js`: `helmet` CSP, `co
 6. **Action Mode** calls `POST /api/complete` and applies only user-approved mutations via client state.
 7. **Image Generation (`POST /api/image`)** accepts `/image <prompt>`, natural-language image requests, or explicit image-mode toggles from Classic and Enterprise, calls Cloudflare Workers AI (`@cf/black-forest-labs/flux-1-schnell` via `generateCloudflareImage()`), returns `data:image/*;base64,...` for in-session preview, download, and regeneration, and persists only a lightweight `Generated image for: "..."` text marker in `Chat` (never storing base64 image payloads in MongoDB).
 
-### Study Studio (`lib/study.js`, `lib/study-mindmap.js`, `lib/study-planner.js`)
-- **Library & Chunking (`lib/study.js`):** Accepts up to 4 MB raw base64 PDF (via `pdfjs-dist` with `isEvalSupported: false`, up to 300 pages, 600,000 chars) or UTF-8 `.txt`/`.md`, enforcing one synchronous parse at a time (`STUDY_BUSY` 503 if busy) and user quotas (20 docs / 1,500 chunks of `<= 1,200` chars). Original file bytes are never stored.
+### Study Studio (`lib/server/study.js`, `lib/server/study-mindmap.js`, `lib/server/study-planner.js`)
+- **Library & Chunking (`lib/server/study.js`):** Accepts up to 4 MB raw base64 PDF (via `pdfjs-dist` with `isEvalSupported: false`, up to 300 pages, 600,000 chars) or UTF-8 `.txt`/`.md`, enforcing per-user concurrency limits and user quotas (20 docs / 1,500 chunks of `<= 1,200` chars). Original file bytes are never stored.
 - **Tutor Retrieval:** Scopes under `<= FULL_CONTEXT_CHUNKS` (`66`) chunks send whole excerpts (`mode: "full"`); larger scopes run MongoDB `$text` search (with optional 1-call keyword expansion) strictly prefixed by `userId` (`mode: "search"`).
 - **Quizzes, Flashcards & Mindmaps:** `/quiz` and `/flashcards` sample up to 40 chunks (or 12 topic-matched chunks), shuffle MCQ options server-side, and return validated source citations. `/mindmaps/generate` samples up to 24 chunks (or 14 topic chunks) into a draft tree (`MAX_NODES = 65`, `MAX_DEPTH = 4`, `MAX_CHILDREN_PER_NODE = 8`), saved up to `MAX_MINDMAPS = 40` in `StudyMindmap`.
-- **Revision Queue, Exam Plans & Calendar (`lib/study-planner.js`):** Manages up to 500 spaced-revision items (`POST /reviews` deduplicates `{ userId, topic, documentId }`), exam time-block schedules (`StudyExamPlan`), `.ics` exports, and optional Google Calendar API sync via encrypted refresh tokens (`StudyCalendarConnection`).
+- **Revision Queue, Exam Plans & Calendar (`lib/server/study-planner.js`):** Manages up to 500 spaced-revision items (`POST /reviews` deduplicates `{ userId, topic, documentId }`), exam time-block schedules (`StudyExamPlan`), `.ics` exports, and optional Google Calendar API sync via encrypted refresh tokens (`StudyCalendarConnection`).
 
 ### Reminders
-An in-process scheduler (`server.js:943`) runs every 5 minutes across signed-in Web Push subscribers (`app: 'nexos'`), evaluating due tasks, overdue/due habit reminders (`lib/habit-reminders.js`), and due study revision reminders (`lib/study-reminders.js`) inside each user's configured `timeZone` (`DEFAULT_TIME_ZONE = 'Asia/Kolkata'`), de-duplicated via `PushSubscription.sentKeys`.
+An in-process scheduler (`server.js:943`) runs every 5 minutes across signed-in Web Push subscribers (`app: 'nexos'`), evaluating due tasks, overdue/due habit reminders (`lib/server/habit-reminders.js`), and due study revision reminders (`lib/server/study-reminders.js`) inside each user's configured `timeZone` (`DEFAULT_TIME_ZONE = 'Asia/Kolkata'`), de-duplicated via `PushSubscription.sentKeys`.
 
 ## Security model
 

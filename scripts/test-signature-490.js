@@ -120,19 +120,19 @@ function verifyBrandAssetsAndDocs() {
     ['nexos-icon-maskable-512.png', 512, 512],
   ];
   for (const [name, w, h] of pngExpectations) {
-    const p = path.join(PUB, name);
-    assert.ok(fs.existsSync(p), `${name} must exist in public/`);
+    const p = path.join(ROOT, 'docs', 'icons', name);
+    assert.ok(fs.existsSync(p), `${name} must exist in docs/icons/`);
     const meta = readPngDimensions(p);
     assert.equal(meta.width, w, `${name} width === ${w}`);
     assert.equal(meta.height, h, `${name} height === ${h}`);
   }
 
-  const icoBuf = fs.readFileSync(path.join(PUB, 'favicon.ico'));
+  const icoBuf = fs.readFileSync(path.join(ROOT, 'docs/icons/favicon.ico'));
   assert.equal(icoBuf.readUInt16LE(0), 0, 'favicon.ico reserved byte === 0');
   assert.equal(icoBuf.readUInt16LE(2), 1, 'favicon.ico image type === 1 (ICO)');
   assert.ok(icoBuf.readUInt16LE(4) >= 2, 'favicon.ico contains multiple sizes');
 
-  const svgStr = fs.readFileSync(path.join(PUB, 'favicon.svg'), 'utf8');
+  const svgStr = fs.readFileSync(path.join(ROOT, 'docs/icons/favicon.svg'), 'utf8');
   assert.ok(svgStr.includes('<svg') && svgStr.includes('</svg>'), 'favicon.svg is valid inline vector SVG');
 
   for (const htmlFile of ['index.html', 'enterprise.html', 'recover.html', 'contact.html', 'privacy.html']) {
@@ -144,7 +144,7 @@ function verifyBrandAssetsAndDocs() {
   assert.ok(contactHtml.includes('class="legal-page"') && contactHtml.includes('contact-about'), 'contact.html visual layout/design preserved');
 
   const swSrc = fs.readFileSync(path.join(PUB, 'sw.js'), 'utf8');
-  for (const iconAsset of ['/favicon.svg', '/favicon.ico', '/favicon-16x16.png', '/favicon-32x32.png', '/apple-touch-icon.png', '/nexos-icon-192.png', '/nexos-icon-512.png', '/nexos-icon-maskable-512.png']) {
+  for (const iconAsset of ['/docs/icons/favicon.svg', '/docs/icons/favicon.ico', '/docs/icons/favicon-16x16.png', '/docs/icons/favicon-32x32.png', '/docs/icons/apple-touch-icon.png', '/docs/icons/nexos-icon-192.png', '/docs/icons/nexos-icon-512.png', '/docs/icons/nexos-icon-maskable-512.png']) {
     assert.ok(swSrc.includes(`'${iconAsset}'`), `sw.js precaches ${iconAsset}`);
   }
 
@@ -228,7 +228,7 @@ async function runBrowserSignatureSuite() {
     await cdp.send('Network.enable');
 
     // Verify all declared HTTP icon/manifest assets serve 200 OK
-    for (const urlPath of ['/favicon.svg', '/favicon.ico', '/favicon-16x16.png', '/favicon-32x32.png', '/apple-touch-icon.png', '/nexos-icon-192.png', '/nexos-icon-512.png', '/nexos-icon-maskable-512.png', '/manifest.json?v=5.3.0']) {
+    for (const urlPath of ['/docs/icons/favicon.svg', '/docs/icons/favicon.ico', '/docs/icons/favicon-16x16.png', '/docs/icons/favicon-32x32.png', '/docs/icons/apple-touch-icon.png', '/docs/icons/nexos-icon-192.png', '/docs/icons/nexos-icon-512.png', '/docs/icons/nexos-icon-maskable-512.png', '/manifest.json?v=5.4.0']) {
       const res = await fetch(`${base}${urlPath}`);
       assert.equal(res.status, 200, `Asset ${urlPath} serves 200 OK`);
     }

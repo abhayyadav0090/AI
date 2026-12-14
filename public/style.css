@@ -1692,8 +1692,8 @@ body.dash-customizing .widget { cursor: grab; }
   }
   body.mob-keyboard-open #fab,
   body.nexos-focus-mode #fab,
-  .view-container:has(#view-ai.active) #fab,
-  .view-container:has(#note-editor.is-open) #fab {
+  body:has(#view-ai.active) #fab,
+  body:has(#note-editor.is-open) #fab {
     opacity: 0; pointer-events: none; transform: scale(0.82);
   }
   body.mob-keyboard-open .bottom-nav { transform: translateY(110%); pointer-events: none; }

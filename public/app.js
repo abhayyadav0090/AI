@@ -153,6 +153,7 @@ function normalizeState(saved, replace = false) {
   const defaults = {
     tasks: [], habits: [], notes: [], pomodoroLog: [], trash: [],
     pomodoroStats: { totalToday: 0, sessionsToday: 0, longestStreak: 0, lastDate: '' },
+    pomodoroPrefs: null,
     dailyPlan: null, dueNotificationsSeen: {}, theme: 'dark', design: 'apple', currentNoteId: null,
     seeded: false, hideGuide: false, usedAI: false, profile: null, adaptivePrefs: null
   };
@@ -252,8 +253,12 @@ function setAccountStorageKeys(user) {
 }
 
 function stableSyncKey(value) {
-  return JSON.stringify(value, (k, v) => (v && typeof v === 'object' && !Array.isArray(v))
-    ? Object.keys(v).sort().reduce((o, key) => { o[key] = v[key]; return o; }, {}) : v);
+  return JSON.stringify(value, (k, v) => {
+    if ((k === 'tags' || k === 'subtasks') && Array.isArray(v) && v.length === 0) return undefined;
+    return (v && typeof v === 'object' && !Array.isArray(v))
+      ? Object.keys(v).sort().reduce((o, key) => { o[key] = v[key]; return o; }, {})
+      : v;
+  });
 }
 
 function pickClassicShared(root) {
@@ -284,7 +289,19 @@ function setClassicSyncBase(root) {
 function mergeRecordFields(r, l, b) {
   if (!b) return { ...r, ...l };
   const merged = { ...r };
+  const isPlainObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
   for (const k of Object.keys(l)) {
+    if ((k === 'checks' || k === 'history') && isPlainObj(r[k]) && isPlainObj(l[k]) && isPlainObj(b[k])) {
+      const mMap = { ...r[k] };
+      for (const dk of Object.keys(l[k])) {
+        if (!Object.prototype.hasOwnProperty.call(b[k], dk) || l[k][dk] !== b[k][dk]) mMap[dk] = l[k][dk];
+      }
+      for (const dk of Object.keys(b[k])) {
+        if (!Object.prototype.hasOwnProperty.call(l[k], dk) && Object.prototype.hasOwnProperty.call(r[k], dk) && r[k][dk] === b[k][dk]) delete mMap[dk];
+      }
+      merged[k] = mMap;
+      continue;
+    }
     if (!Object.prototype.hasOwnProperty.call(b, k) || stableSyncKey(l[k]) !== stableSyncKey(b[k])) {
       merged[k] = l[k];
     }
@@ -376,6 +393,14 @@ function mergeClassicWorkspace(remoteRoot, localRoot, baseCanon) {
     : remoteFocusChanged && !localFocusChanged ? remoteFocus
       : (Number(localFocus?.updatedAt) || 0) > (Number(remoteFocus?.updatedAt) || 0) ? localFocus : remoteFocus;
 
+  const rPomoPrefs = r.pomodoroPrefs && typeof r.pomodoroPrefs === 'object' ? r.pomodoroPrefs : null;
+  const lPomoPrefs = l.pomodoroPrefs && typeof l.pomodoroPrefs === 'object' ? l.pomodoroPrefs : null;
+  if (rPomoPrefs || lPomoPrefs) {
+    merged.pomodoroPrefs = (Number(lPomoPrefs?.updatedAt) || 0) >= (Number(rPomoPrefs?.updatedAt) || 0)
+      ? (lPomoPrefs || rPomoPrefs)
+      : (rPomoPrefs || lPomoPrefs);
+  }
+
   const nowDate = typeof today === 'function' ? today() : new Date().toISOString().slice(0, 10);
   const todayLog = merged.pomodoroLog.filter(entry => entry && entry.date === nowDate);
   merged.pomodoroStats = {
@@ -405,19 +430,30 @@ function mergeClassicWorkspace(remoteRoot, localRoot, baseCanon) {
   return merged;
 }
 
+let pendingRemoteRender = false;
 function renderAfterRemoteMerge() {
   const tag = (document.activeElement && document.activeElement.tagName) || '';
   if (!/^(INPUT|TEXTAREA|SELECT)$/.test(tag)) {
+    pendingRemoteRender = false;
     try {
       if (typeof renderDashboard === 'function') renderDashboard();
       if (typeof renderKanban === 'function') renderKanban();
       if (typeof renderHabits === 'function') renderHabits();
       if (typeof renderNotes === 'function') renderNotes();
       if (typeof renderAnalytics === 'function') renderAnalytics();
+      if (typeof restoreClassicPomodoro === 'function') restoreClassicPomodoro();
+      if (typeof renderPomTimer === 'function') renderPomTimer();
+      if (typeof renderPomoStats === 'function') renderPomoStats();
       if (typeof updateContextPanel === 'function') updateContextPanel();
     } catch (_) {}
-  } else if (typeof updateStats === 'function') {
-    try { updateStats(); } catch (_) {}
+  } else {
+    pendingRemoteRender = true;
+    document.activeElement.addEventListener('blur', () => {
+      if (pendingRemoteRender) renderAfterRemoteMerge();
+    }, { once: true });
+    if (typeof updateStats === 'function') {
+      try { updateStats(); } catch (_) {}
+    }
   }
   notify('Synced updates from another tab.', { type: 'info' });
 }
@@ -457,7 +493,6 @@ async function loadState(bootstrapPayload = null) {
       saved = bootstrapPayload.state;
       serverRevision = bootstrapPayload.workspaceUpdatedAt || null;
       serverRev = Number.isInteger(bootstrapPayload.workspaceRev) ? bootstrapPayload.workspaceRev : (saved ? 1 : 0);
-      stateLoadedOk = true;
     } else {
       const res = await fetch('/api/state', { credentials: 'same-origin', cache: 'no-store' });
       if (!res.ok) { if (res.status === 401) handleSessionExpired(); throw new Error('status ' + res.status); }
@@ -465,7 +500,6 @@ async function loadState(bootstrapPayload = null) {
       saved = payload.state;
       serverRevision = payload.updatedAt || null;
       serverRev = Number.isInteger(payload.rev) ? payload.rev : (saved ? 1 : 0);
-      stateLoadedOk = true;
     }
     classicServerRev = serverRev;
 
@@ -484,6 +518,8 @@ async function loadState(bootstrapPayload = null) {
         state = localParsed;
         setClassicSyncBase({});
       }
+      stateLoadedOk = true;
+      cacheState();
       await pushState();
       return;
     }
@@ -501,16 +537,19 @@ async function loadState(bootstrapPayload = null) {
         setClassicSyncBase(saved);
         stateLoadedOk = true;
         try { localStorage.setItem(PENDING_SYNC_KEY, '1'); } catch (_) {}
+        cacheState();
         await pushState();
         return;
       }
       state = normalizeState(saved, true);
+      stateLoadedOk = true;
       setClassicSyncBase(saved);
       if (serverRevision) rememberServerRevision(serverRevision);
       clearPendingSyncFlag();
       cacheState();
       return;
     }
+    stateLoadedOk = true;
 
     // A cache in this account's own namespace is safe to recover if the server record
     // is missing. Attempt to upload it, retaining it locally if that upload fails.
@@ -569,8 +608,10 @@ async function loadState(bootstrapPayload = null) {
   }
 }
 
+let saveSeq = 0;
 function saveState() {
   if (wipingLocalData) return;
+  saveSeq++;
   cacheState();
   if (isGuest()) { if (window.NexUI) NexUI.setSync('local'); return; } // guest data is only kept in this browser
   try { localStorage.setItem(PENDING_SYNC_KEY, '1'); } catch (_) {}
@@ -596,7 +637,13 @@ async function performPushAttempt() {
   const MAX_CONFLICT_RETRIES = 3;
   try {
     for (let attempt = 0; attempt < MAX_CONFLICT_RETRIES; attempt++) {
-      const payloadObj = classicServerRev !== null ? { state, expectedRev: classicServerRev } : { state };
+      const pushSeq = saveSeq;
+      const pushedSnapshot = JSON.parse(JSON.stringify(state));
+      const payloadObj = {
+        state: pushedSnapshot,
+        ...(classicServerRev !== null ? { expectedRev: classicServerRev } : {}),
+        ...(currentUser && currentUser.email ? { accountEmail: currentUser.email } : {}),
+      };
       const body = JSON.stringify(payloadObj);
       if (body.length > 1800000) {
         console.warn(`Classic workspace JSON size is ${(body.length / 1024).toFixed(0)} KB (approaching 2 MB limit).`);
@@ -635,13 +682,18 @@ async function performPushAttempt() {
       classicServerRev = Number.isInteger(result.rev)
         ? result.rev
         : (classicServerRev !== null ? classicServerRev + 1 : 1);
-      setClassicSyncBase(state);
+      setClassicSyncBase(pushedSnapshot);
       saveRetryCount = 0;
       if (saveRetryTimer) { clearTimeout(saveRetryTimer); saveRetryTimer = null; }
       if (result.updatedAt) rememberServerRevision(result.updatedAt);
       cacheState();
-      clearPendingSyncFlag();
-      if (window.NexUI) NexUI.setSync('saved');
+      if (saveSeq === pushSeq) {
+        clearPendingSyncFlag();
+        if (window.NexUI) NexUI.setSync('saved');
+      } else {
+        try { localStorage.setItem(PENDING_SYNC_KEY, '1'); } catch (_) {}
+        pushQueued = true;
+      }
       return true;
     }
     return false;
@@ -681,6 +733,7 @@ async function retrySync() {
     if (!me.ok) return;
     await loadState();
     if (stateLoadedOk) {
+      if (typeof restoreClassicPomodoro === 'function') restoreClassicPomodoro();
       applyTheme(); renderDashboard(); renderKanban(); renderHabits(); renderNotes(); renderAnalytics(); updateContextPanel();
       if (window.NexUI) NexUI.setSync('saved');
       initChat();
@@ -701,9 +754,31 @@ function flushPendingStateOnExit() {
     pushState();
   }
 }
+let lastClassicFocusPullAt = 0;
+async function pullClassicStateOnFocus() {
+  if (!stateLoadedOk || !currentUser || isGuest() || saveTimer || (typeof classicSyncInFlight !== 'undefined' && classicSyncInFlight)) return;
+  const now = Date.now();
+  if (now - lastClassicFocusPullAt < 20000) return;
+  lastClassicFocusPullAt = now;
+  try {
+    const res = await fetch('/api/state', { credentials: 'same-origin' });
+    if (!res.ok) return;
+    const remote = await res.json();
+    if (!remote || typeof remote !== 'object') return;
+    if (Number.isFinite(Number(remote.rev)) && Number(remote.rev) <= classicServerRev) return;
+    const merged = mergeClassicWorkspace(remote, state, classicSyncBase);
+    state = normalizeState(merged, true);
+    if (Number.isFinite(Number(remote.rev))) classicServerRev = Number(remote.rev);
+    setClassicSyncBase(remote);
+    cacheState();
+    renderAfterRemoteMerge();
+  } catch (_) {}
+}
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') flushPendingStateOnExit();
+  else if (document.visibilityState === 'visible') pullClassicStateOnFocus();
 });
+window.addEventListener('focus', () => { pullClassicStateOnFocus(); });
 window.addEventListener('pagehide', flushPendingStateOnExit);
 
 // ═══════════════════════════ AUTH ═══════════════════════════
@@ -871,13 +946,18 @@ async function logout() {
     location.reload();
     return;
   }
+  if (typeof flushNoteEdits === 'function') flushNoteEdits();
   await pushState();
   // Remove this device's web-push subscription before ending the account session,
   // so a shared computer does not keep displaying the previous user's task titles.
   if (typeof window.disableSharedPush === 'function') {
     try { await window.disableSharedPush(); } catch (e) { console.warn('Could not remove this device push subscription:', e); }
   }
-  try { localStorage.removeItem('nexos_last_user_v1'); } catch (_) {}
+  try {
+    localStorage.removeItem('nexos_last_user_v1');
+    localStorage.removeItem(CLASSIC_POMO_KEY);
+    localStorage.removeItem('nexos_enterprise_pomo_v1');
+  } catch (_) {}
   await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
   if (window.google && google.accounts) google.accounts.id.disableAutoSelect();
   location.reload();
@@ -1133,7 +1213,8 @@ function applyHomeOrder() {
   const order = (GOALS[state.profile && state.profile.goal] || GOALS.explore).home;
   order.forEach((key, i) => { const el = document.querySelector('.dashboard-widgets .widget-' + key); if (el) el.style.order = String(i); });
 }
-function applyProfileTimer() {
+function applyProfileTimer(force = false) {
+  if (!force && state.pomodoroPrefs && Number.isFinite(Number(state.pomodoroPrefs.focus))) return;
   const g = GOALS[state.profile && state.profile.goal];
   if (!g || pomState.running) return;
   const put = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
@@ -1366,6 +1447,7 @@ function renderGuide() {
 function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 // Local calendar date as YYYY-MM-DD (the old code used UTC, so the day changed at 5:30 AM in India).
 function dateKey(d) {
+  if (!(d instanceof Date) || Number.isNaN(d.getTime())) return '';
   const x = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
   return x.toISOString().split('T')[0];
 }
@@ -1723,12 +1805,16 @@ function renderDashboard() {
     : '<div class="empty-state">You are all caught up. Add a task to get started.</div>';
 
   const habitList = document.getElementById('dash-habits-list');
+  const td0 = today();
   habitList.innerHTML = activeHabits().length ? activeHabits().slice(0, 4).map(h => {
-      const done = !!(h.checks && h.checks[today()]);
+      const done = !!(h.checks && h.checks[td0]);
+      const st = typeof NexHabits !== 'undefined' && NexHabits && typeof NexHabits.stats === 'function' ? NexHabits.stats(h, td0) : null;
+      const val = st ? st.current : calcStreak(h);
+      const unitLabel = st && st.mode === 'week' ? (val === 1 ? ' wk' : ' wks') : (` day${val === 1 ? '' : 's'}`);
       return `<div class="dash-habit-item">
-        <button type="button" class="habit-quick ${done ? 'checked' : ''}" style="--hc:${habitColor(h)}" onclick="toggleHabit('${h.id}','${today()}')" aria-pressed="${done}" aria-label="Mark ${escHtml(h.name)} done today">${done ? '\u2713' : ''}</button>
+        <button type="button" class="habit-quick ${done ? 'checked' : ''}" style="--hc:${habitColor(h)}" onclick="toggleHabit('${h.id}','${td0}')" aria-pressed="${done}" aria-label="Mark ${escHtml(h.name)} done today">${done ? '\u2713' : ''}</button>
         <span class="dash-habit-name ${done ? 'done' : ''}">${escHtml(h.name)}</span>
-        <span class="habit-streak-badge">${calcStreak(h)} day${calcStreak(h) === 1 ? '' : 's'}</span>
+        <span class="habit-streak-badge">${val}${unitLabel}</span>
       </div>`;
     }).join('')
     : '<div class="empty-state">No habits yet. Add one to start a streak.</div>';
@@ -2173,7 +2259,7 @@ function checkpointClassicFocusSession(now = Date.now()) {
 function persistClassicPomodoro(extra = {}) {
   if (pomFocusSession) {
     state.activeFocusSession = JSON.parse(JSON.stringify(pomFocusSession));
-  } else if (!extra.preserveClearedAt || !(state.activeFocusSession && state.activeFocusSession.cleared)) {
+  } else if (extra.explicitClear) {
     state.activeFocusSession = { cleared: true, updatedAt: Date.now() };
   }
   try {
@@ -2205,13 +2291,16 @@ function restoreClassicPomodoro() {
   const cloudFocus = cloudFresh ? rawCloud : null;
   if (!saved && (!cloudFocus || cloudFocus.cleared)) return;
 
-  if (saved && !state.profile && saved.durations && typeof saved.durations === 'object') {
+  const cloudPrefs = state.pomodoroPrefs && typeof state.pomodoroPrefs === 'object' ? state.pomodoroPrefs : null;
+  const localDur = saved && saved.durations && typeof saved.durations === 'object' ? saved.durations : null;
+  const chosenDur = (cloudPrefs && Number.isFinite(Number(cloudPrefs.focus))) ? cloudPrefs : localDur;
+  if (chosenDur) {
     const f = document.getElementById('focus-duration');
     const sh = document.getElementById('short-duration');
     const lg = document.getElementById('long-duration');
-    if (f && Number.isFinite(saved.durations.focus)) f.value = saved.durations.focus;
-    if (sh && Number.isFinite(saved.durations.short)) sh.value = saved.durations.short;
-    if (lg && Number.isFinite(saved.durations.long)) lg.value = saved.durations.long;
+    if (f && Number.isFinite(Number(chosenDur.focus))) f.value = Number(chosenDur.focus);
+    if (sh && Number.isFinite(Number(chosenDur.short))) sh.value = Number(chosenDur.short);
+    if (lg && Number.isFinite(Number(chosenDur.long))) lg.value = Number(chosenDur.long);
     // Restoring saved duration settings must not overwrite the checkpoint being restored below.
     updateDurations({ persist: false });
   }
@@ -2224,31 +2313,39 @@ function restoreClassicPomodoro() {
   let mode = (cloudWins && restoredFocus && !restoredFocus.cleared && (!saved || cloudAt >= (Number(saved.updatedAt) || 0))) ? 'focus' : savedMode;
 
   pomState.mode = mode;
-  if (saved) pomState.sessionCount = Math.max(0, Number(saved.sessionCount) || 0);
+  const todayCompleted = (window.NexFocusSession && Array.isArray(state.pomodoroLog))
+    ? NexFocusSession.completedSessionCount(state.pomodoroLog.filter(l => l && l.date === today()))
+    : 0;
+  if (saved) pomState.sessionCount = Math.max(0, Number(saved.sessionCount) || 0, todayCompleted);
+  else pomState.sessionCount = todayCompleted;
+  if (cloudWins && todayCompleted > 0) pomState.sessionCount = todayCompleted;
 
   const alreadyLoggedDone = restoredFocus && restoredFocus.id
     && (Array.isArray(state.pomodoroLog) ? state.pomodoroLog : []).some(l => l && l.sessionId === restoredFocus.id && l.completed);
   if (restoredFocus?.cleared || alreadyLoggedDone) {
     pomFocusSession = null;
-    if (cloudWins && mode === 'focus') {
+    if (alreadyLoggedDone || (cloudWins && mode === 'focus')) {
       clearInterval(pomTimer);
       pomState.running = false;
       pomState.endAt = 0;
-      pomState.remaining = (pomDurations.focus || 25) * 60;
+      pomState.remaining = (pomDurations[mode] || 25) * 60;
       const btn = document.getElementById('pomo-play-btn'), miniBtn = document.getElementById('mini-play-btn');
       if (btn) btn.textContent = '\u25B6';
       if (miniBtn) miniBtn.textContent = '\u25B6';
       document.querySelectorAll('.pomo-tab').forEach(t => t.classList.remove('active'));
       document.getElementById('tab-' + mode)?.classList.add('active');
-      persistClassicPomodoro({ preserveClearedAt: true, updatedAt: cloudAt || now });
+      persistClassicPomodoro({ preserveClearedAt: true, explicitClear: alreadyLoggedDone, updatedAt: cloudAt || now });
       renderPomTimer();
       renderFocusTask();
       return;
     }
   } else if (restoredFocus && restoredFocus.id && Array.isArray(restoredFocus.segments)) {
     pomFocusSession = JSON.parse(JSON.stringify(restoredFocus));
-    if (cloudWins && Number(pomFocusSession.durationSeconds) >= 60) {
-      pomDurations.focus = Math.max(1, Math.round(Number(pomFocusSession.durationSeconds) / 60));
+    if (cloudWins && Number(pomFocusSession.durationSeconds) >= 60 && !cloudPrefs) {
+      const fMin = Math.max(1, Math.round(Number(pomFocusSession.durationSeconds) / 60));
+      pomDurations.focus = fMin;
+      const fEl = document.getElementById('focus-duration');
+      if (fEl) fEl.value = fMin;
     }
   } else if (!restoredFocus && mode === 'focus' && saved && Number.isFinite(saved.remaining) && saved.remaining < (pomDurations.focus * 60)) {
     const elapsed = Math.max(0, pomDurations.focus * 60 - Number(saved.remaining));
@@ -2365,19 +2462,21 @@ function restoreClassicPomodoro() {
 function setMode(mode) {
   cancelClassicAutoStart();
   if (pomState.running) return;
-  if (pomState.mode === 'focus' && pomFocusSession && (mode !== 'focus' || classicFocusSessionElapsed() > 0)) finishClassicFocusSession(Date.now(), false);
+  const hadSession = !!(pomState.mode === 'focus' && pomFocusSession && (mode !== 'focus' || classicFocusSessionElapsed() > 0));
+  if (hadSession) finishClassicFocusSession(Date.now(), false);
   pomState.mode = mode;
   pomState.endAt = 0;
   pomState.remaining = (pomDurations[mode] || 25) * 60;
-  updateDurations();
+  updateDurations({ preserveSession: true, persist: false });
   document.querySelectorAll('.pomo-tab').forEach(t => t.classList.remove('active'));
   document.getElementById('tab-' + mode)?.classList.add('active');
   renderPomTimer();
-  persistClassicPomodoro();
+  persistClassicPomodoro({ explicitClear: hadSession });
 }
 
 function updateDurations(options = {}) {
-  if (!pomState.running && pomState.mode === 'focus' && pomFocusSession && classicFocusSessionElapsed() > 0) finishClassicFocusSession(Date.now(), false);
+  const preserveSession = options.preserveSession === true || options.persist === false;
+  if (!preserveSession && !pomState.running && pomState.mode === 'focus' && pomFocusSession && classicFocusSessionElapsed() > 0) finishClassicFocusSession(Date.now(), false);
   const readDuration = (id, fallback, min, max) => {
     const el = document.getElementById(id);
     const raw = parseInt(el?.value || fallback, 10);
@@ -2388,6 +2487,10 @@ function updateDurations(options = {}) {
   pomDurations.focus = readDuration('focus-duration', 25, 1, 60);
   pomDurations.short = readDuration('short-duration', 5, 1, 30);
   pomDurations.long = readDuration('long-duration', 15, 1, 60);
+  if (options.persist !== false) {
+    state.pomodoroPrefs = { focus: pomDurations.focus, short: pomDurations.short, long: pomDurations.long, updatedAt: Date.now() };
+    if (typeof saveState === 'function') saveState();
+  }
   if (!pomState.running) {
     pomState.remaining = pomDurations[pomState.mode] * 60;
     renderPomTimer();
@@ -2606,6 +2709,10 @@ function renderPomTimer() {
   if (miniRing) miniRing.style.strokeDashoffset = 264 * (1 - pct);
   const miniLabel = document.getElementById('mini-session-label');
   if (miniLabel) miniLabel.textContent = pomState.mode === 'focus' ? 'Focus' : 'Break';
+  const todayLogsCount = (window.NexFocusSession && Array.isArray(state.pomodoroLog))
+    ? NexFocusSession.completedSessionCount(state.pomodoroLog.filter(l => l && l.date === today()))
+    : 0;
+  if (todayLogsCount > (Number(pomState.sessionCount) || 0)) pomState.sessionCount = todayLogsCount;
   // Session dots
   const dots = document.getElementById('session-dots');
   if (dots) {
@@ -2830,7 +2937,7 @@ function renderHabits() {
           </div>
           <div class="habit-row-actions">
             <button class="habit-edit-btn" onclick="startEditHabit('${h.id}')" title="Edit habit" aria-label="Edit habit ${escHtml(h.name)}">✎</button>
-            <button class="habit-edit-btn habit-detail-btn${habitDetailId === h.id ? ' active' : ''}" onclick="toggleHabitDetail('${h.id}')" title="View completion stats, missed days & 12-week history" aria-label="Stats & details for ${escHtml(h.name)}" aria-expanded="${habitDetailId === h.id}">${typeof NexHabits !== 'undefined' && typeof NexHabits.detailBtnContent === 'function' ? NexHabits.detailBtnContent(habitDetailId === h.id) : 'Stats'}</button>
+            <button class="habit-edit-btn habit-detail-btn${habitDetailId === h.id ? ' active' : ''}" onclick="toggleHabitDetail('${h.id}')" title="View completion stats, missed days & 52-week history" aria-label="Stats & details for ${escHtml(h.name)}" aria-expanded="${habitDetailId === h.id}">${typeof NexHabits !== 'undefined' && typeof NexHabits.detailBtnContent === 'function' ? NexHabits.detailBtnContent(habitDetailId === h.id) : 'Stats'}</button>
           </div>
         </div>
         ${days.map(d => `
@@ -2893,7 +3000,7 @@ function renderHeatmap() {
   const grid = document.getElementById('heatmap-grid');
   if (!grid) return;
   grid.innerHTML = '';
-  const weeks = 12; const days = 7;
+  const weeks = 52; const days = 7;
   for (let w = 0; w < weeks; w++) {
     const weekEl = document.createElement('div');
     weekEl.className = 'heatmap-week';
@@ -3070,6 +3177,7 @@ function deleteCurrentNote() {
   }
   notify('Note deleted', { action: 'Undo', onAction: () => {
     if (state.notes.some(n => n.id === removed.id)) return;
+    if (typeof flushNoteEdits === 'function') flushNoteEdits();
     removeFromTrash(trashId);
     state.notes.splice(Math.min(index, state.notes.length), 0, removed);
     state.currentNoteId = removed.id;
@@ -3495,7 +3603,8 @@ function buildSystemContext() {
   const allActive = state.tasks.filter(t => t.col !== 'done');
   const tasksDoneToday = state.tasks.filter(t => t.col === 'done' && t.doneAt && dateKey(new Date(t.doneAt)) === td);
   const tasksDoneLifetime = state.tasks.filter(t => t.col === 'done');
-  const focusMins = NexFocusSession.formatMinutes(state.pomodoroLog.filter(l => l.date === td).reduce((s, l) => s + (Number(l.minutes) || 0), 0));
+  const rawFocusSum = state.pomodoroLog.filter(l => l.date === td).reduce((s, l) => s + (Number(l.minutes) || 0), 0);
+  const focusMins = (typeof NexFocusSession !== 'undefined' && typeof NexFocusSession.formatMinutes === 'function') ? NexFocusSession.formatMinutes(rawFocusSum) : Math.round(rawFocusSum * 100) / 100;
   const doneHabits = activeHabits().filter(h => h.checks && h.checks[td]);
   const pendingHabits = activeHabits().filter(h => !(h.checks && h.checks[td]));
   const recentNotes = state.notes.slice(0, 3);
@@ -3510,7 +3619,7 @@ TASKS:
 
 FOCUS:
 - Today's focus time (${td}): ${focusMins} minutes
-- Total pomodoro sessions today: ${NexFocusSession.completedSessionCount(state.pomodoroLog.filter(l => l.date === td))}
+- Total pomodoro sessions today: ${typeof NexFocusSession !== 'undefined' ? NexFocusSession.completedSessionCount(state.pomodoroLog.filter(l => l.date === td)) : state.pomodoroLog.filter(l => l.date === td && l.completed !== false).length}
 
 HABITS (today):
 - Done: ${doneHabits.map(h => h.name).join(', ') || 'None yet'}
@@ -3525,7 +3634,9 @@ Be concise, warm, and helpful. Use emojis sparingly. Format responses clearly.
 Only reference workspace tasks, habits, or notes when the user's question relates to them; for general conceptual questions, answer directly without injecting workspace data. You can only give advice. You cannot change the user's tasks, habits or notes, so tell them what to do in the app instead of saying you did it.`;
 }
 
+let classicChatInitSeq = 0;
 async function initChat() {
+  const initSeq = ++classicChatInitSeq;
   const box = document.getElementById('chat-messages');
   if (box && !welcomeHtml) welcomeHtml = box.innerHTML;
   if (isGuest()) {
@@ -3535,7 +3646,7 @@ async function initChat() {
     return;
   }
   await loadChatList();
-  if (chatList.length) await openChat(chatList[0].id);
+  if (initSeq === classicChatInitSeq && !activeChatId && chatList.length) await openChat(chatList[0].id);
 }
 
 async function loadChatList() {
@@ -3549,7 +3660,9 @@ async function loadChatList() {
 }
 
 function timeAgo(ts) {
-  const mins = Math.floor((Date.now() - new Date(ts).getTime()) / 60000);
+  const tMs = new Date(ts).getTime();
+  if (!Number.isFinite(tMs)) return 'recently';
+  const mins = Math.floor((Date.now() - tMs) / 60000);
   if (mins < 1) return 'just now';
   if (mins < 60) return mins + ' min ago';
   const hrs = Math.floor(mins / 60);
@@ -3712,19 +3825,22 @@ function closeClassicAISheet(){
  document.getElementById('classic-ai-history-btn')?.setAttribute('aria-expanded','false');
 }
 
+let classicOpenChatSeq = 0;
 async function openChat(id) {
   closeClassicAISheet();
   if (chatBusy) return;
+  const seq = ++classicOpenChatSeq;
   try {
     const res = await fetch('/api/chats/' + encodeURIComponent(id));
     if (!res.ok) throw new Error('status ' + res.status);
     const { chat } = await res.json();
+    if (seq !== classicOpenChatSeq || chatBusy) return;
     activeChatId = chat.id;
     renderMessages(chat.messages || []);
   } catch (e) {
-    appendChatMsg('assistant', 'Could not open that chat. Please try again.', 'error');
+    if (seq === classicOpenChatSeq) appendChatMsg('assistant', 'Could not open that chat. Please try again.', 'error');
   }
-  renderChatList();
+  if (seq === classicOpenChatSeq) renderChatList();
 }
 
 function newChat() {
@@ -3996,14 +4112,16 @@ async function sendMessage() {
       appendChatMsg('assistant', e.userMessage || e.message || 'Could not reach NexAI. Please try again.', 'error');
       if (!activeChatId) setChips(true);
     }
+  } finally {
+    chatBusy = false;
+    if (sendBtn) sendBtn.disabled = false;
+    scrollChat();
   }
-  chatBusy = false;
-  if (sendBtn) sendBtn.disabled = false;
-  scrollChat();
 }
 
 function sendSuggestedPrompt(text) {
   if (chatBusy) return;
+  if (isGuest()) { openLoginScreen(); notify('Sign in with Google to use NexAI.'); return; }
   switchView('ai');
   document.getElementById('chat-input').value = text;
   sendMessage();
@@ -4013,7 +4131,8 @@ function sendSuggestedPrompt(text) {
 function formatChat(text) {
   // Escape model output before applying a structured, safe Markdown subset.
   const blocks = [];
-  let withoutCode = String(text || '').replace(/```([a-zA-Z0-9_+-]*)\r?\n?([\s\S]*?)```/g, (_, _lang, code) => {
+  const cleanSource = String(text || '').replace(/[\u0000\u0001]/g, '');
+  let withoutCode = cleanSource.replace(/```([a-zA-Z0-9_+-]*)\r?\n?([\s\S]*?)```/g, (_, _lang, code) => {
     blocks.push(`<pre class="chat-code"><code>${escHtml(code.replace(/\r?\n$/, ''))}</code></pre>`);
     return `\n\u0000${blocks.length - 1}\u0000\n`;
   });
@@ -4032,7 +4151,7 @@ function formatChat(text) {
     let s = String(source || '')
       // Markdown links: allow web URLs, mailto links, and same-site absolute paths.
       .replace(/\[([^\]\n]+)\]\(((?:https?:\/\/|mailto:|\/(?!\/))[^\s)]*)\)/gi, (match, label, href) => {
-        const safeHref = href.replace(/&amp;/g, '&');
+        const safeHref = href.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
         if (!/^(https?:\/\/|mailto:|\/(?!\/))/i.test(safeHref)) return match;
         const external = /^https?:\/\//i.test(safeHref);
         return hold(`<a href="${escHtml(safeHref)}"${external ? ' target="_blank" rel="noopener noreferrer"' : ''}>${label}</a>`);
@@ -4321,7 +4440,7 @@ function updateContextPanel() {
   const active = state.tasks.filter(t => t.col !== 'done').length;
   const done = state.tasks.filter(t => t.col === 'done').length;
   const focusMins = NexFocusSession.formatMinutes(state.pomodoroLog.filter(l => l.date === today()).reduce((s, l) => s + (Number(l.minutes) || 0), 0));
-  const doneHabits = activeHabits().filter(h => h.checks[today()]).length;
+  const doneHabits = activeHabits().filter(h => h && h.checks && h.checks[today()]).length;
   const setCtx = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
   setCtx('ctx-tasks', `${active} active, ${done} done`);
   setCtx('ctx-focus', `${focusMins} min today`);
@@ -4638,9 +4757,20 @@ async function importData(event) {
       throw new Error('This file does not look like a NexOS JSON backup.');
     }
     if (!confirm('Restore this backup? Your current NexOS tasks, habits, notes and settings will be replaced. This cannot be undone unless you export a backup first.')) return;
+    clearTimeout(noteSaveTimer);
+    noteDirty = false;
+    editorNoteId = null;
+    clearInterval(pomTimer);
+    pomTimer = null;
+    pomState.running = false;
+    pomFocusSession = null;
+    try { localStorage.removeItem(CLASSIC_POMO_KEY); } catch (_) {}
     state = normalizeState(incoming, true);
     state.seeded = true;
     if (!state.currentNoteId && state.notes.length) state.currentNoteId = state.notes[0].id;
+    if (state.adaptivePrefs && typeof NexAdaptive !== 'undefined' && typeof NexAdaptive.writeDevicePrefs === 'function') {
+      try { NexAdaptive.writeDevicePrefs(classicAdaptiveIdentity(), state.adaptivePrefs); } catch (_) {}
+    }
     cacheState();
     saveState();
     applyTheme();
@@ -4857,7 +4987,14 @@ async function deleteAccount() {
   wipingLocalData = true;
   clearTimeout(saveTimer);
   saveTimer = null;
-  try { localStorage.removeItem(CACHE_KEY); localStorage.removeItem(CACHE_REVISION_KEY); localStorage.removeItem(PENDING_SYNC_KEY); localStorage.removeItem('nexos_last_user_v1'); } catch (_) {}
+  try {
+    const id = typeof classicAdaptiveIdentity === 'function' ? classicAdaptiveIdentity() : '';
+    const entKey = id && id !== 'guest' ? `nexus_enterprise_v2_user_${classicCacheHash(id)}` : '';
+    [CACHE_KEY, CACHE_BASE_KEY, CACHE_REVISION_KEY, PENDING_SYNC_KEY, 'nexos_last_user_v1', CLASSIC_POMO_KEY, 'nexos_enterprise_pomo_v1', entKey].filter(Boolean).forEach(k => localStorage.removeItem(k));
+    if (typeof NexAdaptive !== 'undefined' && typeof NexAdaptive.devicePrefsKey === 'function' && id) {
+      localStorage.removeItem(NexAdaptive.devicePrefsKey(id));
+    }
+  } catch (_) {}
   if (window.google && google.accounts && google.accounts.id) google.accounts.id.disableAutoSelect();
   alert('Your account and all its data have been deleted.');
   location.reload();
@@ -4869,7 +5006,9 @@ function clearGuestData() {
   wipingLocalData = true;
   clearTimeout(saveTimer);
   saveTimer = null;
-  try { localStorage.removeItem(GUEST_STATE_KEY); localStorage.removeItem(GUEST_FLAG_KEY); } catch (_) {}
+  try {
+    [GUEST_STATE_KEY, GUEST_FLAG_KEY, CLASSIC_POMO_KEY, 'nexos_adaptive_guest_v1', 'nexos_enterprise_pomo_v1', 'nexos_enterprise_guest_v1'].forEach(k => localStorage.removeItem(k));
+  } catch (_) {}
   location.reload();
 }
 
@@ -5363,7 +5502,9 @@ function callAIChat(chatId, message, system, attachments, onText) {
 
 // ═══════════════════════════ HELPERS ═══════════════════════════
 function escHtml(str) {
-  return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  return String(str == null ? '' : str)
+    .replace(/[\u0000\u0001]/g, '')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
 // Keyboard shortcuts
@@ -6035,10 +6176,11 @@ function applyClassicAdaptiveOnBoot(options) {
   NexAdaptive.applyDocumentTokens(state.adaptivePrefs, 'classic');
   if (typeof syncClassicThemeAccentTokens === 'function') syncClassicThemeAccentTokens();
   const p = NexAdaptive.PRESETS[state.adaptivePrefs.profileId];
-  if (p && state.adaptivePrefs.updatedAt > 0 && !pomState.running) {
+  const hasUserTimers = Boolean(state.pomodoroPrefs && Number.isFinite(Number(state.pomodoroPrefs.focus)));
+  if (p && state.adaptivePrefs.updatedAt > 0 && !pomState.running && !hasUserTimers) {
     const put = (elId, v) => { const el = document.getElementById(elId); if (el && Number(el.value) !== v) el.value = v; };
     put('focus-duration', p.timer.focus); put('short-duration', p.timer.short); put('long-duration', p.timer.long);
-    updateDurations();
+    updateDurations({ persist: false, preserveSession: true });
   }
   applyClassicAdaptiveVisuals();
   // Fresh application launches always open Home Dashboard, even when startupBehavior='last'
@@ -6082,7 +6224,7 @@ function applyClassicPreset(presetId) {
   if (p && !pomState.running) {
     const put = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
     put('focus-duration', p.timer.focus); put('short-duration', p.timer.short); put('long-duration', p.timer.long);
-    updateDurations();
+    updateDurations({ preserveSession: true });
   }
   commitClassicAdaptivePrefs(next);
   notify((p ? p.label : 'Workspace preset') + ' applied.');
@@ -6131,7 +6273,7 @@ function initClassicOnboarding() {
       if (p && !pomState.running) {
         const put = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
         put('focus-duration', p.timer.focus); put('short-duration', p.timer.short); put('long-duration', p.timer.long);
-        updateDurations();
+        updateDurations({ persist: false, preserveSession: true });
       }
       commitClassicAdaptivePrefs(nextPreview, { skipSave: true, preserveTimestamp: true });
     },
@@ -6703,7 +6845,7 @@ function resetAllClassicPreferences() {
   if (!window.confirm('Reset all workspace, navigation, appearance and accessibility preferences to defaults? Your tasks, habits and notes are preserved.')) return;
   classicDashCustomizing = false;
   document.body.classList.remove('dash-customizing');
-  if (window.NexUI) { NexUI.setDesign('google'); NexUI.setTheme('system'); }
+  if (window.NexUI) { NexUI.setDesign('apple'); NexUI.setTheme('dark'); }
   restoreClassicWorkspaceDefaults();
 }
 
@@ -6962,6 +7104,7 @@ document.addEventListener('keydown', e => {
     return;
   }
   if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyF') {
+    if (document.querySelector('.modal-overlay.is-open, #nexos-derail-modal[data-open="1"]')) return;
     e.preventDefault();
     toggleClassicFocusMode();
     return;
@@ -7032,7 +7175,7 @@ function previewClassicHorizonPreset(presetId) {
   if (p && !pomState.running) {
     const put = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
     put('focus-duration', p.timer.focus); put('short-duration', p.timer.short); put('long-duration', p.timer.long);
-    updateDurations();
+    updateDurations({ persist: false, preserveSession: true });
   }
   previewClassicHorizonChange(next);
 }

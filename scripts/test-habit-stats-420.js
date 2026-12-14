@@ -1,7 +1,7 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
-const H = require('../public/habits.js');
+const H = require('../lib/frontend/habits.js');
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const T = '2026-11-24'; // a Tuesday
 const mk = (keys, extra) => ({ checks: Object.fromEntries(keys.map((k) => [k, true])), ...(extra || {}) });
@@ -56,11 +56,11 @@ assert.strictEqual(H.GOAL_OPTIONS.length, 7); assert.strictEqual(H.GOAL_OPTIONS[
 
 // wiring in both pages, precache, goal saved from the edit bar, stored streak untouched
 const classic = read('public/app.js'), ent = read('public/enterprise.html') + '\n' + read('public/enterprise.js'), ch = read('public/index.html'), sw = read('public/sw.js');
-assert.ok(ch.includes('habits.js?v=5.3.0') && ent.includes('habits.js?v=5.3.0') && sw.includes("'/habits.js?v=5.3.0'"));
+assert.ok(ch.includes('habits.js?v=5.4.0') && ent.includes('habits.js?v=5.4.0') && sw.includes("'/lib/frontend/habits.js?v=5.4.0'"));
 assert.ok(classic.includes('habitStatsHtml(h, streak)') && classic.includes('NexHabits.renderSummary(live, today(), header)'));
 assert.ok(ent.includes('habitStatsHtml(h)') && ent.includes('NexHabits.renderSummary(live, localDateKey(), container)'));
 assert.ok(classic.includes('habit.goal = goal') && ent.includes('habit.goal = goal') && classic.includes('id="habit-edit-goal"') && ent.includes('id="habit-edit-goal"'));
 assert.ok(ch.indexOf('habits.js?v=') < ch.indexOf('app.js?v='), 'habits.js loads before app.js');
-assert.ok(!/habits\.js[\s\S]{0,40}streak\s*=/.test(read('public/habits.js')), 'module never writes the stored streak');
+assert.ok(!/habits\.js[\s\S]{0,40}streak\s*=/.test(read('lib/frontend/habits.js')), 'module never writes the stored streak');
 assert.ok(read('public/recover.html').length > 1000);
 console.log('NexOS 4.2.0 habit statistics checks passed.');
