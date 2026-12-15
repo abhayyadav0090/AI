@@ -487,8 +487,9 @@ input[type="checkbox"] { accent-color: var(--accent-violet); width: 16px; height
 .pomo-settings label { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 0; font-size: 13px; color: var(--text-secondary); border-bottom: 1px solid var(--glass-border); }
 .pomo-settings label:last-child { border-bottom: none; }
 .toggle-label { justify-content: flex-start !important; gap: 10px !important; cursor: pointer; }
-.pomo-settings input[type="number"] { width: 64px; padding: 5px 8px; text-align: center; background: var(--bg-card-active); color: var(--text-primary); border: 1px solid var(--glass-border); border-radius: var(--radius-sm); font-family: var(--font-mono); outline: none; }
-.pomo-settings input[type="number"]:focus { border-color: var(--accent-violet); }
+.pomo-settings input[type="number"] { width: 64px; padding: 5px 8px; text-align: center; background: var(--bg-card-active); color: var(--text-primary); border: 1px solid var(--glass-border); border-radius: var(--radius-sm); font-family: var(--font-mono); }
+.pomo-settings input[type="number"]:focus { border-color: var(--accent-violet); outline: none; }
+.pomo-settings input[type="number"]:focus-visible { border-color: var(--accent-violet); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-violet) 32%, transparent); }
 
 /* ---------- 9. Habits ---------- */
 .habits-week-header { display: grid; grid-template-columns: minmax(260px, 320px) repeat(7, minmax(0, 1fr)) 32px; gap: 8px; margin-bottom: 8px; padding: 0 17px; }

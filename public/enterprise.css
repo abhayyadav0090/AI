@@ -456,8 +456,10 @@ body {
 }
 .audio-select {
   background: transparent; border: none; color: inherit; font-size: 12px;
-  font-weight: 500; cursor: pointer; outline: none;
+  font-weight: 500; cursor: pointer;
 }
+.audio-select:focus:not(:focus-visible) { outline: none; }
+.audio-select:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; border-radius: 6px; }
 .audio-play-toggle {
   border: none; background: transparent; cursor: pointer; color: var(--text-main);
   font-size: 14px; padding: 0 4px;
@@ -476,11 +478,13 @@ body {
 .density-dropdown {
   height: 32px; padding: 0 28px 0 12px; line-height: 30px; border-radius: var(--radius-full);
   border: 1px solid var(--border-subtle); background: var(--bg-card);
-  color: var(--text-secondary); font-size: 12px; cursor: pointer; outline: none;
+  color: var(--text-secondary); font-size: 12px; cursor: pointer;
   appearance: none; -webkit-appearance: none;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 12 12' fill='none' stroke='%2394a3b8' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E");
   background-repeat: no-repeat; background-position: right 10px center; background-size: 11px 11px;
 }
+.density-dropdown:focus:not(:focus-visible) { outline: none; }
+.density-dropdown:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; border-color: var(--accent-primary); }
 .density-dropdown option { background: var(--bg-surface); color: var(--text-main); }
 
 .topbar-clock {

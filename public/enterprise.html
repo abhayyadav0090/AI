@@ -558,9 +558,9 @@ if(lv!=='study'){var tg=document.getElementById('pane-'+lv);if(tg){document.quer
 
             <div class="pomo-task-slot" aria-live="polite"></div>
             <div class="pomo-controls-row">
-              <button class="pomo-ctrl-btn" onclick="resetPomodoro()" title="Reset">↺</button>
-              <button class="pomo-ctrl-btn pomo-play-hero" id="pomo-hero-btn" onclick="togglePomodoro()">▶</button>
-              <button class="pomo-ctrl-btn" onclick="skipPomodoro()" title="Skip">⏭</button>
+              <button type="button" class="pomo-ctrl-btn" onclick="resetPomodoro()" title="Reset" aria-label="Reset focus timer">↺</button>
+              <button type="button" class="pomo-ctrl-btn pomo-play-hero" id="pomo-hero-btn" onclick="togglePomodoro()" title="Start or pause" aria-label="Start or pause focus timer">▶</button>
+              <button type="button" class="pomo-ctrl-btn" onclick="skipPomodoro()" title="Skip" aria-label="Skip focus session">⏭</button>
             </div>
 
             <div class="breathing-guide-box" id="breathing-guide-box">
@@ -695,9 +695,9 @@ if(lv!=='study'){var tg=document.getElementById('pane-'+lv);if(tg){document.quer
                 <button class="format-tool-btn" onclick="formatNoteInsert('*', '*')" title="Italic"><i>I</i></button>
                 <button class="format-tool-btn" onclick="formatNoteInsert('# ')" title="Heading 1">H1</button>
                 <button class="format-tool-btn" onclick="formatNoteInsert('## ')" title="Heading 2">H2</button>
-                <button class="format-tool-btn" onclick="formatNoteInsert('- ')" title="List">•</button>
-                <button class="format-tool-btn" onclick="formatNoteInsert('- [ ] ')" title="Checklist">☑</button>
-                <button class="format-tool-btn" onclick="formatNoteInsert('> [!NOTE]\n> ')" title="Callout Note">📌</button>
+                <button type="button" class="format-tool-btn" onclick="formatNoteInsert('- ')" title="List" aria-label="Insert bullet list">•</button>
+                <button type="button" class="format-tool-btn" onclick="formatNoteInsert('- [ ] ')" title="Checklist" aria-label="Insert checklist">☑</button>
+                <button type="button" class="format-tool-btn" onclick="formatNoteInsert('> [!NOTE]\n> ')" title="Callout Note" aria-label="Insert callout note">📌</button>
                 <button class="format-tool-btn" onclick="formatNoteInsert('`', '`')" title="Inline Code">&lt;/&gt;</button>
               </div>
 
@@ -840,7 +840,7 @@ if(lv!=='study'){var tg=document.getElementById('pane-'+lv);if(tg){document.quer
                 <button type="button" class="nexos-image-btn lg" id="ai-image-mode-btn" onclick="toggleEnterpriseImageMode()" aria-label="Generate an image" aria-pressed="false" title="Generate an image (/image prompt)"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></button>
                 <input type="file" id="ai-attach-input" hidden multiple accept="image/*,application/pdf,.pdf,.txt,.md,.csv,.json,.xml,.html,.css,.js,.ts,.py,.java,.c,.cpp,.h,.cs,.go,.rs,.php,.rb,.sql,.yml,.yaml,.log,.tex">
                 <textarea id="ai-chat-input" placeholder="Ask NexAI about your tasks, schedule, or notes…" class="chat-input-box" rows="1" onkeydown="handleChatInputKey(event)"></textarea>
-                <button class="voice-input-btn" id="chat-voice-btn" onclick="toggleVoiceDictation('chat')" title="Voice to text">🎙️</button>
+                <button type="button" class="voice-input-btn" id="chat-voice-btn" onclick="toggleVoiceDictation('chat')" title="Voice to text" aria-label="Voice to text">🎙️</button>
                 <button class="btn-primary" onclick="sendAIChatMessage()" id="ai-send-btn">Send ➔</button>
               </div>
             </div>
@@ -880,13 +880,13 @@ if(lv!=='study'){var tg=document.getElementById('pane-'+lv);if(tg){document.quer
 <!-- ==========================================================================
      OMNIPRESENT SLIDE-OUT COPILOT DRAWER
      ========================================================================== -->
-<div class="floating-copilot-drawer" id="floating-copilot-drawer">
+<div class="floating-copilot-drawer" id="floating-copilot-drawer" role="complementary" aria-label="NexAI Assistant">
   <div class="floating-drawer-header">
     <div style="display:flex;align-items:center;gap:8px">
-      <span style="font-size:16px;color:var(--accent-primary)">✦</span>
+      <span style="font-size:16px;color:var(--accent-primary)" aria-hidden="true">✦</span>
       <strong style="font-size:14px">NexAI Assistant</strong>
     </div>
-    <button class="modal-close-btn" onclick="toggleFloatingCopilotDrawer()">✕</button>
+    <button type="button" class="modal-close-btn" onclick="toggleFloatingCopilotDrawer()" title="Close" aria-label="Close NexAI Assistant">✕</button>
   </div>
   <div class="ai-chat-messages-box" id="floating-copilot-messages" style="flex:1">
     <div class="chat-msg-row assistant">
@@ -905,7 +905,7 @@ if(lv!=='study'){var tg=document.getElementById('pane-'+lv);if(tg){document.quer
 </div>
 
 <!-- SHARED NEXOS TASK ALERT SETTINGS -->
-<div class="modal-overlay-backdrop" id="modal-enterprise-profile" onclick="handleBackdropClick(event, 'modal-enterprise-profile')">
+<div class="modal-overlay-backdrop" id="modal-enterprise-profile" role="dialog" aria-modal="true" onclick="handleBackdropClick(event, 'modal-enterprise-profile')">
   <div class="modal-dialog-card" role="dialog" aria-modal="true" aria-labelledby="enterprise-profile-title" style="max-width:460px">
     <div class="modal-dialog-header">
       <h3 class="modal-dialog-title" id="enterprise-profile-title">Your NexOS profile</h3>
@@ -924,7 +924,7 @@ if(lv!=='study'){var tg=document.getElementById('pane-'+lv);if(tg){document.quer
   </div>
 </div>
 
-<div class="modal-overlay-backdrop" id="modal-enterprise-alerts" onclick="handleBackdropClick(event, 'modal-enterprise-alerts')">
+<div class="modal-overlay-backdrop" id="modal-enterprise-alerts" role="dialog" aria-modal="true" onclick="handleBackdropClick(event, 'modal-enterprise-alerts')">
   <div class="modal-dialog-card" role="dialog" aria-modal="true" aria-labelledby="enterprise-alert-title" style="max-width:480px">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px">
       <h3 id="enterprise-alert-title" style="font-size:19px;font-weight:800">🔔 Task alerts</h3>
@@ -952,7 +952,7 @@ if(lv!=='study'){var tg=document.getElementById('pane-'+lv);if(tg){document.quer
      ========================================================================== -->
 
 <!-- COMMAND PALETTE MODAL (Ctrl+K) -->
-<div class="modal-overlay-backdrop" id="modal-command-palette" onclick="handleBackdropClick(event, 'modal-command-palette')">
+<div class="modal-overlay-backdrop" id="modal-command-palette" role="dialog" aria-modal="true" aria-label="Command palette" onclick="handleBackdropClick(event, 'modal-command-palette')">
   <div class="modal-dialog-card command-palette-card" role="dialog" aria-modal="true" aria-label="Command Center and Global Search">
     <div class="command-search-header">
       <span style="font-size:18px" aria-hidden="true">🔍</span>
@@ -968,7 +968,7 @@ if(lv!=='study'){var tg=document.getElementById('pane-'+lv);if(tg){document.quer
 </div>
 
 <!-- SETTINGS CONTROL CENTER MODAL -->
-<div class="modal-overlay-backdrop" id="modal-enterprise-settings" onclick="handleBackdropClick(event, 'modal-enterprise-settings')">
+<div class="modal-overlay-backdrop" id="modal-enterprise-settings" role="dialog" aria-modal="true" onclick="handleBackdropClick(event, 'modal-enterprise-settings')">
   <div class="modal-dialog-card ent-settings-dialog" role="dialog" aria-modal="true" aria-labelledby="ent-settings-title">
     <div class="ent-settings-top">
       <div class="ent-settings-top-copy">
@@ -1261,7 +1261,7 @@ if(lv!=='study'){var tg=document.getElementById('pane-'+lv);if(tg){document.quer
 </div>
 
 <!-- TASK DETAIL / NEW TASK MODAL -->
-<div class="modal-overlay-backdrop" id="modal-task-editor" onclick="handleBackdropClick(event, 'modal-task-editor')">
+<div class="modal-overlay-backdrop" id="modal-task-editor" role="dialog" aria-modal="true" onclick="handleBackdropClick(event, 'modal-task-editor')">
   <div class="modal-dialog-card" role="dialog" aria-modal="true" aria-labelledby="task-modal-heading">
     <div class="modal-dialog-header">
       <h3 class="modal-dialog-title" id="task-modal-heading">Task Details</h3>
@@ -1310,7 +1310,7 @@ if(lv!=='study'){var tg=document.getElementById('pane-'+lv);if(tg){document.quer
 </div>
 
 <!-- PLAN MY DAY MODAL -->
-<div class="modal-overlay-backdrop" id="modal-plan-schedule" onclick="handleBackdropClick(event, 'modal-plan-schedule')">
+<div class="modal-overlay-backdrop" id="modal-plan-schedule" role="dialog" aria-modal="true" onclick="handleBackdropClick(event, 'modal-plan-schedule')">
   <div class="modal-dialog-card" role="dialog" aria-modal="true" aria-labelledby="plan-schedule-modal-title">
     <div class="modal-dialog-header">
       <h3 class="modal-dialog-title" id="plan-schedule-modal-title">📅 AI Day Planner</h3>
@@ -1328,7 +1328,7 @@ if(lv!=='study'){var tg=document.getElementById('pane-'+lv);if(tg){document.quer
 </div>
 
 <!-- TIMEBLOCK SLOT SCHEDULE MODAL -->
-<div class="modal-overlay-backdrop" id="modal-slot-schedule" onclick="handleBackdropClick(event, 'modal-slot-schedule')">
+<div class="modal-overlay-backdrop" id="modal-slot-schedule" role="dialog" aria-modal="true" onclick="handleBackdropClick(event, 'modal-slot-schedule')">
   <div class="modal-dialog-card" role="dialog" aria-modal="true" aria-labelledby="slot-schedule-heading" style="max-width:480px">
     <div class="modal-dialog-header">
       <h3 class="modal-dialog-title" id="slot-schedule-heading">Schedule Timeblock</h3>
@@ -1354,7 +1354,7 @@ if(lv!=='study'){var tg=document.getElementById('pane-'+lv);if(tg){document.quer
 </div>
 
 <!-- NEW HABIT MODAL -->
-<div class="modal-overlay-backdrop" id="modal-new-habit" onclick="handleBackdropClick(event, 'modal-new-habit')">
+<div class="modal-overlay-backdrop" id="modal-new-habit" role="dialog" aria-modal="true" onclick="handleBackdropClick(event, 'modal-new-habit')">
   <div class="modal-dialog-card" role="dialog" aria-modal="true" aria-labelledby="new-habit-modal-title" style="max-width:440px">
     <div class="modal-dialog-header">
       <h3 class="modal-dialog-title" id="new-habit-modal-title">◈ Track New Habit</h3>
@@ -1393,7 +1393,7 @@ if(lv!=='study'){var tg=document.getElementById('pane-'+lv);if(tg){document.quer
 </div>
 
 <!-- ACTION MODE MODAL -->
-<div class="modal-overlay-backdrop" id="modal-action-mode" onclick="handleBackdropClick(event, 'modal-action-mode')">
+<div class="modal-overlay-backdrop" id="modal-action-mode" role="dialog" aria-modal="true" onclick="handleBackdropClick(event, 'modal-action-mode')">
   <div class="modal-dialog-card" role="dialog" aria-modal="true" aria-labelledby="action-mode-modal-title" style="width:min(640px, 94vw)">
     <div class="modal-dialog-header">
       <h3 class="modal-dialog-title" id="action-mode-modal-title">⚡ NexAI Action Mode</h3>
@@ -1413,7 +1413,7 @@ if(lv!=='study'){var tg=document.getElementById('pane-'+lv);if(tg){document.quer
 </div>
 
 <!-- ENTERPRISE HORIZON EDIT HOME SHEET -->
-<div class="modal-overlay-backdrop" id="modal-ent-edit-home" onclick="if(event.target===this) closeEnterpriseEditHomeSheet(false)">
+<div class="modal-overlay-backdrop" id="modal-ent-edit-home" role="dialog" aria-modal="true" onclick="if(event.target===this) closeEnterpriseEditHomeSheet(false)">
   <div class="modal-dialog-card ent-horizon-sheet" role="dialog" aria-modal="true" aria-labelledby="ent-horizon-edit-title">
     <div class="modal-dialog-header">
       <div>

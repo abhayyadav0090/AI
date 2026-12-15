@@ -232,8 +232,8 @@
       <button class="nav-item" id="nav-profile" data-tooltip="Settings" onclick="openProfile('general')"><svg class="ic nav-icon" aria-hidden="true"><use href="#i-sliders"/></svg><span class="nav-label">Settings</span></button>
     </div>
     <div class="sidebar-footer">
-      <div class="user-avatar" id="user-avatar" onclick="openProfile()" title="Profile">U</div>
-      <div class="user-info" onclick="openProfile()" title="Profile">
+      <div class="user-avatar" id="user-avatar" role="button" tabindex="0" onclick="openProfile()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openProfile();}" title="Profile" aria-label="Open profile and settings">U</div>
+      <div class="user-info" role="button" tabindex="0" onclick="openProfile()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openProfile();}" title="Profile" aria-label="Open profile and settings">
         <span class="user-name" id="user-name">You</span>
         <span class="user-status">● Online</span>
       </div>
@@ -554,9 +554,9 @@
             </div>
             <div class="pomo-task-slot" aria-live="polite"></div>
             <div class="pomo-controls">
-              <button class="pomo-btn pomo-reset" onclick="resetPomodoro()" title="Reset">↺</button>
-              <button class="pomo-btn pomo-play" id="pomo-play-btn" onclick="togglePomodoro()">▶</button>
-              <button class="pomo-btn pomo-skip" onclick="skipPomodoro()" title="Skip">⏭</button>
+              <button type="button" class="pomo-btn pomo-reset" onclick="resetPomodoro()" title="Reset" aria-label="Reset focus timer">↺</button>
+              <button type="button" class="pomo-btn pomo-play" id="pomo-play-btn" onclick="togglePomodoro()" title="Start or pause" aria-label="Start or pause focus timer">▶</button>
+              <button type="button" class="pomo-btn pomo-skip" onclick="skipPomodoro()" title="Skip" aria-label="Skip focus session">⏭</button>
             </div>
             <div class="pomo-sessions">
               <span id="session-dots"></span>
@@ -805,7 +805,7 @@
 </div>
 
 <!-- TASK DETAIL MODAL -->
-<div class="modal-overlay" id="task-modal" style="display:none" onclick="closeTaskModal(event)">
+<div class="modal-overlay" id="task-modal" role="dialog" aria-modal="true" style="display:none" onclick="closeTaskModal(event)">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-task-title">
     <div class="modal-header">
       <h3 id="modal-task-title">Edit task</h3>
@@ -841,7 +841,7 @@
 </div>
 
 <!-- COMMAND PALETTE / SEARCH -->
-<div class="modal-overlay palette-overlay" id="search-modal" style="display:none" onclick="closeSearchModal(event)">
+<div class="modal-overlay palette-overlay" id="search-modal" role="dialog" aria-modal="true" aria-label="Search workspace" style="display:none" onclick="closeSearchModal(event)">
   <div class="modal palette" role="dialog" aria-modal="true" aria-label="Global Command Center">
     <div class="palette-input">
       <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
@@ -858,7 +858,7 @@
 </div>
 
 <!-- PLAN MY DAY MODAL -->
-<div class="modal-overlay" id="plan-modal" style="display:none" onclick="closePlanModal(event)">
+<div class="modal-overlay" id="plan-modal" role="dialog" aria-modal="true" style="display:none" onclick="closePlanModal(event)">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="plan-title">
     <div class="modal-header">
       <h3 id="plan-title">Plan my day</h3>
@@ -879,7 +879,7 @@
 </div>
 
 <!-- QUICK-START -->
-<div class="modal-overlay" id="quickstart-modal" style="display:none">
+<div class="modal-overlay" id="quickstart-modal" role="dialog" aria-modal="true" style="display:none">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="qs-title">
     <div class="modal-header">
       <h3 id="qs-title">What will you use NexOS for?</h3>
@@ -896,7 +896,7 @@
 </div>
 
 <!-- PROFILE + SETTINGS MODAL -->
-<div class="modal-overlay" id="profile-modal" style="display:none" onclick="closeProfile(event)">
+<div class="modal-overlay" id="profile-modal" role="dialog" aria-modal="true" style="display:none" onclick="closeProfile(event)">
   <div class="modal profile-modal profile-control-center" role="dialog" aria-modal="true" aria-labelledby="profile-title">
     <div class="modal-header">
       <h3 id="profile-title">Settings Control Center</h3>
@@ -1203,7 +1203,7 @@
 </div>
 
 <!-- KEYBOARD SHORTCUTS -->
-<div class="modal-overlay" id="shortcuts-modal" style="display:none" onclick="NexUI.closeShortcuts(event)">
+<div class="modal-overlay" id="shortcuts-modal" role="dialog" aria-modal="true" style="display:none" onclick="NexUI.closeShortcuts(event)">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="shortcuts-title">
     <div class="modal-header">
       <h3 id="shortcuts-title">Keyboard shortcuts</h3>
@@ -1248,7 +1248,7 @@
   <button type="button" role="menuitem" onclick="NexUI.newItem('action')"><svg class="ic" aria-hidden="true"><use href="#i-bolt"/></svg>NexAI Action Mode</button>
 </div>
 <div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
-<div class="modal-overlay" id="prompt-modal" style="display:none">
+<div class="modal-overlay" id="prompt-modal" role="dialog" aria-modal="true" style="display:none">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="prompt-title">
     <div class="modal-header"><h3 id="prompt-title">Add</h3></div>
     <form class="modal-body" id="prompt-form"><input type="text" id="prompt-input" class="modal-input" maxlength="60" autocomplete="off" aria-labelledby="prompt-title"></form>
@@ -1257,7 +1257,7 @@
 </div>
 
 <!-- HORIZON EDIT HOME SHEET -->
-<div class="modal-overlay" id="classic-horizon-edit-modal" style="display:none" onclick="if(event.target===this) closeClassicHorizonEditModal(false)">
+<div class="modal-overlay" id="classic-horizon-edit-modal" role="dialog" aria-modal="true" style="display:none" onclick="if(event.target===this) closeClassicHorizonEditModal(false)">
   <div class="modal modal-lg horizon-edit-sheet" role="dialog" aria-modal="true" aria-labelledby="classic-horizon-edit-title">
     <div class="modal-header">
       <div>
