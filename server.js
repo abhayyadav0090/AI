@@ -1261,7 +1261,7 @@ async function askGeminiStream({ system, contents, timeoutMs = 45000, firstToken
             answer += delta; emitted = true; onText(delta);
           }
           const block = packet.candidates?.[0]?.finishReason;
-          if (block) {
+          if (block && block !== 'FINISH_REASON_UNSPECIFIED') {
             sawFinishReason = true;
             if (block !== 'STOP') timings.finishReason = block;
             else if (!timings.finishReason) timings.finishReason = 'STOP';
